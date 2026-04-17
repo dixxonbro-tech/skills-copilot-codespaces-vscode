@@ -1,23 +1,36 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  /* Zyntune Core Aesthetics */
+  --color-zen-bg: #121212;
+  --color-zen-card: #1E1E1E;
+  --color-zen-text: #F5F5F5;
+  --color-zen-muted: #A3A3A3;
+  
+  /* Zyntune Accents */
+  --color-zen-emerald: #10B981;
+  --color-zen-purple: #8B5CF6;
+  --color-zen-alert: #EF4444;
+}
 
 @layer base {
   body {
-    @apply bg-zen-bg text-zen-text antialiased;
+    background-color: var(--color-zen-bg);
+    color: var(--color-zen-text);
   }
   
-  /* Custom scrollbar for an elegant, frictionless feel */
+  /* Custom scrollbar for a frictionless feel */
   ::-webkit-scrollbar {
     width: 8px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-zen-bg;
+    background-color: var(--color-zen-bg);
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-zen-card rounded-full;
+    background-color: var(--color-zen-card);
+    border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-zen-muted;
+    background-color: var(--color-zen-muted);
   }
 }
