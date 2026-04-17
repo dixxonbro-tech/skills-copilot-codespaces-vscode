@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-zen-bg text-zen-text antialiased;
+  }
+  
+  /* Custom scrollbar for an elegant, frictionless feel */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-zen-bg;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-zen-card rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-zen-muted;
+  }
+}
