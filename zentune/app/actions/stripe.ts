@@ -67,3 +67,21 @@ export async function generateStripeInvoice(params: GenerateInvoiceParams) {
     };
   }
 }
+
+export async function finalizeAndSendInvoice(invoiceId: string) {
+  try {
+    const invoice = await stripe.invoices.finalizeInvoice(invoiceId);
+    await stripe.invoices.sendInvoice(invoiceId);
+    
+    return {
+      success: true,
+      hosted_invoice_url: invoice.hosted_invoice_url,
+    };
+  } catch (error: any) {
+    console.error('Error sending Stripe invoice:', error);
+    return {
+      success: false,
+      error: error.message || 'Failed to send invoice',
+    };
+  }
+}

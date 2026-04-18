@@ -9,8 +9,9 @@ import { createClient } from "@/lib/supabase/client";
 
 interface OnboardingData {
   agencyName: string;
-  ownerName: string;
-  specialty: string;
+  industryType: string;
+  phoneNumber: string;
+  eventTypesCount: string;
   brandLogo: File | null;
   workspace: "google" | "microsoft" | "apple" | null;
 }
@@ -19,8 +20,9 @@ export function OnboardingFlow() {
   const [currentStep, setCurrentStep] = useState(0);
   const [data, setData] = useState<OnboardingData>({
     agencyName: "",
-    ownerName: "",
-    specialty: "",
+    industryType: "",
+    phoneNumber: "",
+    eventTypesCount: "",
     brandLogo: null,
     workspace: null
   });
@@ -105,8 +107,9 @@ export function OnboardingFlow() {
             },
             body: JSON.stringify({
               agencyName: data.agencyName,
-              ownerName: data.ownerName,
-              specialty: data.specialty,
+              industryType: data.industryType,
+              phoneNumber: data.phoneNumber,
+              eventTypesCount: data.eventTypesCount,
               workspace: data.workspace,
             }),
           }
@@ -172,7 +175,7 @@ export function OnboardingFlow() {
     }
   };
 
-  const canProceedStep1 = data.agencyName && data.ownerName && data.specialty;
+  const canProceedStep1 = data.agencyName && data.industryType && data.phoneNumber && data.eventTypesCount;
   const canProceedStep2 = data.brandLogo !== null;
   const canProceedStep3 = data.workspace !== null && !isSyncing;
 
@@ -234,17 +237,25 @@ export function OnboardingFlow() {
             placeholder="Zyntune Events"
           />
           <FormGroup
-            label="Owner Name"
-            value={data.ownerName}
-            onChange={(value) => setData({ ...data, ownerName: value })}
-            placeholder="Jane Smith"
-          />
-          <FormGroup
-            label="Primary Specialty"
-            value={data.specialty}
-            onChange={(value) => setData({ ...data, specialty: value })}
+            label="Industry Type"
+            value={data.industryType}
+            onChange={(value) => setData({ ...data, industryType: value })}
             placeholder={specialtyOptions[currentSpecialtyIndex]}
           />
+          <div className="grid grid-cols-2 gap-4">
+            <FormGroup
+              label="Phone Number"
+              value={data.phoneNumber}
+              onChange={(value) => setData({ ...data, phoneNumber: value })}
+              placeholder="+1 (555) 000-0000"
+            />
+            <FormGroup
+              label="Event Types / Packages"
+              value={data.eventTypesCount}
+              onChange={(value) => setData({ ...data, eventTypesCount: value })}
+              placeholder="e.g. 5"
+            />
+          </div>
         </motion.div>
       )}
 
