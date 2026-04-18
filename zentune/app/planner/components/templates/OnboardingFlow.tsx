@@ -23,7 +23,7 @@ export function OnboardingFlow() {
     agencyName: "",
     industryType: "",
     phoneNumber: "",
-    role: "Agency Owner",
+    role: "agency_owner",
     eventTypesCount: "",
     brandLogo: null,
     workspace: null
@@ -252,12 +252,6 @@ export function OnboardingFlow() {
             placeholder="+1 (555) 000-0000"
           />
           <div className="grid grid-cols-2 gap-4">
-            <FormGroup
-              label="Role"
-              value={data.role}
-              onChange={(value) => setData({ ...data, role: value })}
-              placeholder="Agency Owner"
-            />
             <FormGroup
               label="Event Types / Packages"
               value={data.eventTypesCount}

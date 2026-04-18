@@ -59,7 +59,7 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('Agency Owner');
+  const [role, setRole] = useState('agency_owner');
   const [packages, setPackages] = useState('1-5');
   const [signupError, setSignupError] = useState('');
 
@@ -311,10 +311,9 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
                         onChange={e => setRole(e.target.value)}
                         className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none"
                       >
-                        <option value="Agency Owner">Agency Owner</option>
-                        <option value="Planner">Event Planner</option>
-                        <option value="Coordinator">Coordinator</option>
-                        <option value="DJ/Entertainment">DJ/Entertainment</option>
+                        <option value="agency_owner">Agency Owner</option>
+                        <option value="staff">Event Planner / Coordinator</option>
+                        <option value="vendor">DJ / Entertainment Vendor</option>
                       </select>
                     </div>
                   </div>
