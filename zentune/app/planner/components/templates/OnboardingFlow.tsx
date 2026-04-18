@@ -11,6 +11,7 @@ interface OnboardingData {
   agencyName: string;
   industryType: string;
   phoneNumber: string;
+  role: string;
   eventTypesCount: string;
   brandLogo: File | null;
   workspace: "google" | "microsoft" | "apple" | null;
@@ -22,6 +23,7 @@ export function OnboardingFlow() {
     agencyName: "",
     industryType: "",
     phoneNumber: "",
+    role: "Agency Owner",
     eventTypesCount: "",
     brandLogo: null,
     workspace: null
@@ -109,6 +111,7 @@ export function OnboardingFlow() {
               agencyName: data.agencyName,
               industryType: data.industryType,
               phoneNumber: data.phoneNumber,
+              role: data.role,
               eventTypesCount: data.eventTypesCount,
               workspace: data.workspace,
             }),
@@ -175,7 +178,7 @@ export function OnboardingFlow() {
     }
   };
 
-  const canProceedStep1 = data.agencyName && data.industryType && data.phoneNumber && data.eventTypesCount;
+  const canProceedStep1 = data.agencyName && data.industryType && data.phoneNumber && data.role && data.eventTypesCount;
   const canProceedStep2 = data.brandLogo !== null;
   const canProceedStep3 = data.workspace !== null && !isSyncing;
 
@@ -242,12 +245,18 @@ export function OnboardingFlow() {
             onChange={(value) => setData({ ...data, industryType: value })}
             placeholder={specialtyOptions[currentSpecialtyIndex]}
           />
+          <FormGroup
+            label="Phone Number"
+            value={data.phoneNumber}
+            onChange={(value) => setData({ ...data, phoneNumber: value })}
+            placeholder="+1 (555) 000-0000"
+          />
           <div className="grid grid-cols-2 gap-4">
             <FormGroup
-              label="Phone Number"
-              value={data.phoneNumber}
-              onChange={(value) => setData({ ...data, phoneNumber: value })}
-              placeholder="+1 (555) 000-0000"
+              label="Role"
+              value={data.role}
+              onChange={(value) => setData({ ...data, role: value })}
+              placeholder="Agency Owner"
             />
             <FormGroup
               label="Event Types / Packages"

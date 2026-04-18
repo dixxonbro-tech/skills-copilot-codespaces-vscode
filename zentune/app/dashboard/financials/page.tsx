@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { CreditCard, DollarSign, FileText, SplitSquareHorizontal, Plus, ArrowRight, Lock, Loader2, X, Send, Download, Sparkles, Edit3, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { generateStripeInvoice } from '@/app/actions/stripe';
+import { toast } from 'sonner';
+import { generateStripeInvoice, finalizeAndSendInvoice } from '@/app/actions/stripe';
 import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';
 
 export default function FinancialsDashboardPage() {
@@ -25,6 +26,8 @@ export default function FinancialsDashboardPage() {
   const [isGeneratingInvoice, setIsGeneratingInvoice] = useState(false);
   const [generatedInvoiceUrl, setGeneratedInvoiceUrl] = useState<string | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [currentInvoiceId, setCurrentInvoiceId] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
   const [isZynnOpen, setIsZynnOpen] = useState(false);
   const [zynnInitialMessage, setZynnInitialMessage] = useState<string | undefined>(undefined);
 
@@ -44,7 +47,11 @@ export default function FinancialsDashboardPage() {
 
     if (res.success) {
       setGeneratedInvoiceUrl(res.hosted_invoice_url || null);
+      setCurrentInvoiceId(res.invoiceId || null);
       setShowInvoiceModal(true);
+      toast.success('Invoice Draft Created', {
+        description: 'You can now review or send the invoice to Sarah Miller.'
+      });
     } else {
       console.error(res.error);
     }
@@ -66,6 +73,32 @@ export default function FinancialsDashboardPage() {
     setZynnInitialMessage("I see you're looking at the generated invoice for Sarah Miller. What specific changes would you like to make to the line items or pricing?");
     setIsZynnOpen(true);
     setShowInvoiceModal(false);
+  };
+
+  const handleSendInvoice = async () => {
+    if (!currentInvoiceId) return;
+    setIsSending(true);
+    const res = await finalizeAndSendInvoice(currentInvoiceId);
+    setIsSending(false);
+    
+    if (res.success) {
+      setShowInvoiceModal(false);
+      toast.success('Invoice Sent!', {
+        description: 'The invoice has been finalized and emailed to the client.'
+      });
+    } else {
+      toast.error('Failed to send invoice', {
+        description: res.error
+      });
+    }
+  };
+
+  const handleDownloadPDF = () => {
+    toast.info('Downloading PDF...', {
+      description: 'The invoice document is being generated.'
+    });
+    // In a real app, we would use the invoice_pdf URL from the generated invoice
+    if (generatedInvoiceUrl) window.open(generatedInvoiceUrl, '_blank');
   };
 
   return (
@@ -310,13 +343,21 @@ export default function FinancialsDashboardPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <button className="p-4 border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-xl text-left transition-colors flex flex-col gap-2 group">
+                <button 
+                  onClick={handleSendInvoice}
+                  disabled={isSending}
+                  className="p-4 border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 rounded-xl text-left transition-colors flex flex-col gap-2 group disabled:opacity-50"
+                >
                   <span className="flex items-center gap-2 font-medium text-indigo-400 group-hover:text-indigo-300">
-                    <Send className="w-4 h-4" /> Looks Great! Send via Stripe
+                    {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    Looks Great! Send via Stripe
                   </span>
                   <span className="text-xs text-zinc-400">Finalize and email directly to client</span>
                 </button>
-                <button className="p-4 border border-white/10 bg-white/5 hover:bg-white/10 rounded-xl text-left transition-colors flex flex-col gap-2 group">
+                <button 
+                  onClick={handleDownloadPDF}
+                  className="p-4 border border-white/10 bg-white/5 hover:bg-white/10 rounded-xl text-left transition-colors flex flex-col gap-2 group"
+                >
                   <span className="flex items-center gap-2 font-medium text-white">
                     <Download className="w-4 h-4" /> Looks Great! Download PDF
                   </span>
