@@ -1,7 +1,7 @@
-import { motion } from "motion/react";
-import { ButtonHTMLAttributes, forwardRef } from "react";
+import { motion, type HTMLMotionProps } from "motion/react";
+import { forwardRef } from "react";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends HTMLMotionProps<"button"> {
   variant?: "primary" | "secondary" | "portal" | "ghost";
   children: React.ReactNode;
 }

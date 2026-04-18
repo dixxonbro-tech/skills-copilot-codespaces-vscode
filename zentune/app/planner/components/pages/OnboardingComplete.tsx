@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { supabase } from "../../../lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import { Check, Loader2 } from "lucide-react";
 
 export function OnboardingComplete() {
@@ -12,6 +12,7 @@ export function OnboardingComplete() {
     // Check for OAuth callback
     const checkSession = async () => {
       try {
+        const supabase = createClient();
         // Get the session after OAuth redirect
         const { data: { session }, error } = await supabase.auth.getSession();
 

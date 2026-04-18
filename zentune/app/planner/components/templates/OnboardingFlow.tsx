@@ -5,7 +5,7 @@ import { FormGroup } from "../molecules/FormGroup";
 import { BrandUploadZone } from "../molecules/BrandUploadZone";
 import { WorkspaceSyncCard } from "../molecules/WorkspaceSyncCard";
 import { projectId, publicAnonKey } from "../../../../utils/supabase/info";
-import { supabase } from "../../../lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 
 interface OnboardingData {
   agencyName: string;
@@ -63,6 +63,7 @@ export function OnboardingFlow() {
       };
 
       const providerId = providerMap[workspace];
+      const supabase = createClient();
 
       const { data: authData, error } = await supabase.auth.signInWithOAuth({
         provider: providerId as any,
@@ -175,7 +176,7 @@ export function OnboardingFlow() {
   const canProceedStep2 = data.brandLogo !== null;
   const canProceedStep3 = data.workspace !== null && !isSyncing;
 
-  const canProceed = [canProceedStep1, canProceedStep2, canProceedStep3][currentStep];
+  const canProceed = Boolean([canProceedStep1, canProceedStep2, canProceedStep3][currentStep]);
 
   const slideVariants = {
     enter: (direction: number) => ({

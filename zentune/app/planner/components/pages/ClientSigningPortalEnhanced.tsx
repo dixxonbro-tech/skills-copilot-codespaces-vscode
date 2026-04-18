@@ -510,7 +510,7 @@ export function ClientSigningPortalEnhanced({
                 </AnimatePresence>
 
                 {/* Security Badges */}
-                {flowState !== "success" && (
+                {(flowState as FlowState) !== "success" && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-center gap-2 text-xs text-[var(--purple)]">
                       <Shield className="w-4 h-4" />
