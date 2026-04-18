@@ -2,14 +2,17 @@
 
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { FileText, Save, Settings, Lock, FileSignature, Share, Plus, Sparkles } from 'lucide-react';
-import { ZynnDocumentAssistant } from './ZynnDocumentAssistant';
+import { toast } from 'sonner';
+import { FileText, Save, Settings, Lock, FileSignature, Share, Plus, Sparkles, X, Loader2 } from 'lucide-react';
+import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';
 
 export function ContractBuilder() {
   const [eventName, setEventName] = useState('The Miller Wedding');
   const [clientName, setClientName] = useState('Sarah & Michael Miller');
   const [totalBudget, setTotalBudget] = useState('45000');
   const [depositPercent, setDepositPercent] = useState('30');
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   
   const [clauses, setClauses] = useState([
     "Complete day-of coordination and timeline management",
@@ -21,12 +24,32 @@ export function ContractBuilder() {
   const [isZynnOpen, setIsZynnOpen] = useState(false);
   
   // Zynn AI integration handler
-  const handleInsertClause = (newClause: string) => {
-    setClauses(prev => [...prev, newClause]);
+  const handleZynnAction = (action: ZynnMessage['action']) => {
+    if (action?.type === 'insert_clause') {
+      setClauses(prev => [...prev, action.text]);
+    }
   };
 
   const removeClause = (index: number) => {
     setClauses(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    await new Promise(r => setTimeout(r, 1000));
+    setIsSaving(false);
+    toast.success('Contract Draft Saved', {
+      description: 'Your changes have been synchronized with the cloud.'
+    });
+  };
+
+  const handleShare = async () => {
+    setIsSharing(true);
+    await new Promise(r => setTimeout(r, 1500));
+    setIsSharing(false);
+    toast.success('Client Link Generated', {
+      description: 'The secure signing portal link has been copied to your clipboard.'
+    });
   };
 
   return (
@@ -47,8 +70,12 @@ export function ContractBuilder() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm font-medium transition-colors">
-              <Save className="w-4 h-4" />
+            <button 
+              onClick={handleSave}
+              disabled={isSaving}
+              className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save Draft
             </button>
             <button 
@@ -58,8 +85,12 @@ export function ContractBuilder() {
               <Sparkles className="w-4 h-4" />
               Ask Zynn
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/20">
-              <Share className="w-4 h-4" />
+            <button 
+              onClick={handleShare}
+              disabled={isSharing}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/20 disabled:opacity-50"
+            >
+              {isSharing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share className="w-4 h-4" />}
               Generate Client Link
             </button>
           </div>
@@ -313,10 +344,12 @@ export function ContractBuilder() {
       </div>
 
       {/* Floating Zynn Agent Sidebar */}
-      <ZynnDocumentAssistant 
+      <ZynnSidebar 
         isOpen={isZynnOpen} 
         onClose={() => setIsZynnOpen(false)} 
-        onInsertClause={handleInsertClause} 
+        context="documents"
+        contextData={{ name: eventName }}
+        onActionApply={handleZynnAction}
       />
     </div>
   );

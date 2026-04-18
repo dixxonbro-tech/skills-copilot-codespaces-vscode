@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CreditCard, DollarSign, FileText, SplitSquareHorizontal, Plus, ArrowRight, Lock, Loader2, X, Send, Download, Sparkles, Edit3, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { generateStripeInvoice } from '@/app/actions/stripe';
+import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';
 
 export default function FinancialsDashboardPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'splits' | 'invoices'>('splits');
@@ -24,6 +25,8 @@ export default function FinancialsDashboardPage() {
   const [isGeneratingInvoice, setIsGeneratingInvoice] = useState(false);
   const [generatedInvoiceUrl, setGeneratedInvoiceUrl] = useState<string | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const [isZynnOpen, setIsZynnOpen] = useState(false);
+  const [zynnInitialMessage, setZynnInitialMessage] = useState<string | undefined>(undefined);
 
   const handleGenerateInvoice = async () => {
     setIsGeneratingInvoice(true);
@@ -46,6 +49,23 @@ export default function FinancialsDashboardPage() {
       console.error(res.error);
     }
     setIsGeneratingInvoice(false);
+  };
+
+  const handleZynnAction = (action: ZynnMessage['action']) => {
+    if (!action) return;
+    
+    if (action.type === 'suggest_split' && action.data) {
+      const { vendorId, reduction } = action.data;
+      setVendors(prev => prev.map(v => 
+        v.id === vendorId ? { ...v, cost: v.cost * (1 - reduction) } : v
+      ));
+    }
+  };
+
+  const triggerZynnForInvoice = () => {
+    setZynnInitialMessage("I see you're looking at the generated invoice for Sarah Miller. What specific changes would you like to make to the line items or pricing?");
+    setIsZynnOpen(true);
+    setShowInvoiceModal(false);
   };
 
   return (
@@ -302,7 +322,10 @@ export default function FinancialsDashboardPage() {
                   </span>
                   <span className="text-xs text-zinc-400">Save PDF to print or email manually</span>
                 </button>
-                <button className="p-4 border border-white/10 bg-white/5 hover:bg-white/10 rounded-xl text-left transition-colors flex flex-col gap-2 group">
+                <button 
+                  onClick={triggerZynnForInvoice}
+                  className="p-4 border border-white/10 bg-white/5 hover:bg-white/10 rounded-xl text-left transition-colors flex flex-col gap-2 group"
+                >
                   <span className="flex items-center gap-2 font-medium text-white">
                     <Sparkles className="w-4 h-4 text-amber-400" /> Almost! Describe Changes
                   </span>
@@ -328,6 +351,15 @@ export default function FinancialsDashboardPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ZynnSidebar 
+        isOpen={isZynnOpen}
+        onClose={() => setIsZynnOpen(false)}
+        context="financials"
+        contextData={{ name: 'The Miller Wedding' }}
+        onActionApply={handleZynnAction}
+        initialMessage={zynnInitialMessage}
+      />
 
     </div>
   );
