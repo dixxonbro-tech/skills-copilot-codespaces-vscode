@@ -37,10 +37,12 @@ const staffNavItems = [
 ];
 
 export default function SettingsPanel() {
-  const { role } = useMastermind();
+  const { role, tier, ztBalance, setZtBalance, setTier } = useMastermind();
   const isAdmin = role === 'Mastermind';
 
   const [activeTab, setActiveTab] = useState<string>(isAdmin ? 'profile' : 'account');
+  const [showZtCheckout, setShowZtCheckout] = useState(false);
+  const [stripeConnected, setStripeConnected] = useState(false);
   
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([
     { id: "1", name: "Sarah Jenkins", email: "sarah@zyntune.com", role: "admin", avatar: "SJ", joinedDate: "2024-01-15" },
@@ -235,8 +237,162 @@ export default function SettingsPanel() {
             </motion.div>
           )}
 
+          {/* Integrations Tab */}
+          {activeTab === 'integrations' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="border-b border-white/10 pb-4">
+                <h2 className="text-xl font-semibold text-white">Integrations</h2>
+                <p className="text-sm text-zinc-400 mt-1">Connect Zyntune to your favorite tools.</p>
+              </div>
+
+              <div className="grid gap-4 max-w-3xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 border border-white/10 rounded-2xl bg-black/40">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center shrink-0">
+                      <CreditCard className="w-6 h-6 text-indigo-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-medium text-white">Stripe</h3>
+                      <p className="text-sm text-zinc-400 mt-1">Process payments, track subscription history, and send seamless invoices to clients.</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setStripeConnected(!stripeConnected)}
+                    className={`shrink-0 px-5 py-2 rounded-xl font-medium transition-colors ${stripeConnected ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}`}
+                  >
+                    {stripeConnected ? 'Disconnect' : 'Connect Stripe'}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Billing & Plans Tab */}
+          {activeTab === 'billing' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 relative">
+              <div className="border-b border-white/10 pb-4 flex justify-between items-start">
+                <div>
+                  <h2 className="text-xl font-semibold text-white">Billing & Plans</h2>
+                  <p className="text-sm text-zinc-400 mt-1">Manage your agency tier and capacity limits.</p>
+                </div>
+                <div className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-medium text-indigo-300">
+                  Current Plan: {tier}
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6 max-w-4xl">
+                {/* Z.1 Plan Card */}
+                <div className={`p-6 rounded-2xl border transition-all ${tier === 'Z.1' ? 'border-indigo-500 bg-indigo-500/5' : 'border-white/10 bg-black/20'}`}>
+                  <h3 className="text-xl font-bold text-white mb-2">Z.1 Package</h3>
+                  <p className="text-sm text-zinc-400 mb-6">Full feature access. Capacity based.</p>
+                  
+                  <ul className="space-y-3 mb-8">
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> All Platform Features</li>
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> 5 ZT Card top-ups per month</li>
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> Purchase additional capacity</li>
+                  </ul>
+
+                  {tier !== 'Z.1' && (
+                    <button onClick={() => setTier('Z.1')} className="w-full py-2.5 rounded-xl border border-white/20 hover:bg-white/5 text-white transition-colors">
+                      Downgrade to Z.1
+                    </button>
+                  )}
+                  {tier === 'Z.1' && (
+                    <div className="w-full py-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 text-center font-medium border border-indigo-500/20">
+                      Active Plan
+                    </div>
+                  )}
+                </div>
+
+                {/* Z.3 Plan Card */}
+                <div className={`p-6 rounded-2xl border transition-all ${tier === 'Z.3' ? 'border-indigo-500 bg-indigo-500/5' : 'border-white/10 bg-black/20'}`}>
+                  <h3 className="text-xl font-bold text-white mb-2">Z.3 Enterprise</h3>
+                  <p className="text-sm text-zinc-400 mb-6">Full feature access. Unlimited capacity.</p>
+                  
+                  <ul className="space-y-3 mb-8">
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> All Platform Features</li>
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> Unlimited Event Capacity</li>
+                    <li className="flex items-center gap-2 text-sm text-zinc-300"><Sparkles className="w-4 h-4 text-indigo-400" /> Dedicated Account Manager</li>
+                  </ul>
+
+                  {tier !== 'Z.3' && (
+                    <button onClick={() => setTier('Z.3')} className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+                      Upgrade to Z.3
+                    </button>
+                  )}
+                  {tier === 'Z.3' && (
+                    <div className="w-full py-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 text-center font-medium border border-indigo-500/20">
+                      Active Plan
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ZT Card System */}
+              {tier === 'Z.1' && (
+                <div className="mt-8 p-6 rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/10 to-transparent">
+                  <div className="flex flex-col md:flex-row gap-6 justify-between items-center">
+                    <div>
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                        <CreditCard className="w-5 h-5 text-indigo-400" /> ZT Capacity Cards
+                      </h3>
+                      <p className="text-sm text-zinc-400 mt-1 max-w-md">
+                        Your events require capacity to operate. You receive 5 ZT Cards every month. Need more? Masterminds can purchase ZT cards for $1 each.
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-4 bg-black/40 p-4 rounded-xl border border-white/10 shrink-0">
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-white">{ztBalance}</div>
+                        <div className="text-xs text-zinc-500 uppercase tracking-wider font-semibold mt-1">Available ZT</div>
+                      </div>
+                      
+                      {isAdmin && (
+                        <button 
+                          onClick={() => setShowZtCheckout(true)}
+                          className="ml-4 px-4 py-2 bg-white text-black font-semibold rounded-lg hover:bg-zinc-200 transition-colors shadow-lg"
+                        >
+                          Buy Cards
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ZT Checkout Modal Popout */}
+              {showZtCheckout && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl p-4">
+                  <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-[#121212] border border-white/10 p-6 rounded-2xl w-full max-w-sm shadow-2xl">
+                    <h3 className="text-xl font-bold text-white mb-2">Purchase ZT Cards</h3>
+                    <p className="text-sm text-zinc-400 mb-6">Boost your capacity immediately. $1.00 USD per card.</p>
+                    
+                    <div className="space-y-4">
+                      <button onClick={() => { setZtBalance(ztBalance + 10); toast.success("Purchased 10 ZT Cards!"); setShowZtCheckout(false); }} className="w-full flex justify-between items-center px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-colors text-white">
+                        <span className="font-medium">+10 ZT Cards</span>
+                        <span className="text-indigo-300 font-semibold">$10.00</span>
+                      </button>
+                      <button onClick={() => { setZtBalance(ztBalance + 25); toast.success("Purchased 25 ZT Cards!"); setShowZtCheckout(false); }} className="w-full flex justify-between items-center px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-colors text-white">
+                        <span className="font-medium">+25 ZT Cards</span>
+                        <span className="text-indigo-300 font-semibold">$25.00</span>
+                      </button>
+                      <button onClick={() => { setZtBalance(ztBalance + 50); toast.success("Purchased 50 ZT Cards!"); setShowZtCheckout(false); }} className="w-full flex justify-between items-center px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-colors text-white">
+                        <span className="font-medium">+50 ZT Cards</span>
+                        <span className="text-indigo-300 font-semibold">$50.00</span>
+                      </button>
+                    </div>
+
+                    <button onClick={() => setShowZtCheckout(false)} className="w-full mt-6 py-2 text-sm text-zinc-500 hover:text-white transition-colors">
+                      Cancel
+                    </button>
+                  </motion.div>
+                </div>
+              )}
+            </motion.div>
+          )}
+
           {/* Placeholders for other tabs */}
-          {['account', 'security', 'notifications', 'preferences', 'billing', 'integrations'].includes(activeTab) && (
+          {['account', 'security', 'notifications', 'preferences'].includes(activeTab) && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mb-4">
                 <Settings className="w-8 h-8 text-zinc-500" />

@@ -135,27 +135,24 @@ let _draft: Record<string, string> = {};
 function resetFlow() { _step = null; _draft = {}; }
 
 // ─── Tier Feature Access Map ─────────────────────────────────────
-type Tier = 'starter' | 'professional' | 'enterprise';
+type Tier = 'Z.1' | 'Z.3';
 
-const TIER_FEATURES: Record<string, { minTier: Tier; nav: string; label: string }> = {
-  'events':          { minTier: 'starter',      nav: '/dashboard/events',     label: 'Events Pipeline' },
-  'basic_docs':      { minTier: 'starter',      nav: '/dashboard/documents',  label: 'Document Templates' },
-  'vendors':         { minTier: 'starter',      nav: '/dashboard/vendors',    label: 'Vendor Directory' },
-  'tasks':           { minTier: 'professional', nav: '/dashboard/tasks',      label: 'Zynn Task Engine' },
-  'financials':      { minTier: 'professional', nav: '/dashboard/financials', label: 'Financial Dashboard' },
-  'advanced_docs':   { minTier: 'professional', nav: '/dashboard/documents',  label: 'E-Signature Contracts' },
-  'client_portal':   { minTier: 'professional', nav: '/signing',             label: 'Client Portal' },
-  'analytics':       { minTier: 'enterprise',   nav: '/dashboard/analytics',  label: 'Deep Analytics & ROI' },
-  'vendor_checks':   { minTier: 'enterprise',   nav: '/dashboard/vendors',    label: 'Vendor Background Checks' },
-  'custom_training': { minTier: 'enterprise',   nav: '/dashboard/settings',   label: 'Custom Zynn Training' },
-  'white_label':     { minTier: 'enterprise',   nav: '/dashboard/settings',   label: 'White-Labeled Portal' },
-  'team':            { minTier: 'professional', nav: '/dashboard/team',       label: 'Team Management' },
-  'settings':        { minTier: 'starter',      nav: '/dashboard/settings',   label: 'System Settings' },
-  'booking':         { minTier: 'starter',      nav: '/dashboard/settings/booking-widget', label: 'Booking Widget' },
+const TIER_FEATURES: Record<string, { nav: string; label: string }> = {
+  'events':          { nav: '/dashboard/events',     label: 'Events Pipeline' },
+  'basic_docs':      { nav: '/dashboard/documents',  label: 'Document Templates' },
+  'vendors':         { nav: '/dashboard/vendors',    label: 'Vendor Directory' },
+  'tasks':           { nav: '/dashboard/tasks',      label: 'Zynn Task Engine' },
+  'financials':      { nav: '/dashboard/financials', label: 'Financial Dashboard' },
+  'advanced_docs':   { nav: '/dashboard/documents',  label: 'E-Signature Contracts' },
+  'client_portal':   { nav: '/signing',             label: 'Client Portal' },
+  'analytics':       { nav: '/dashboard/analytics',  label: 'Deep Analytics & ROI' },
+  'vendor_checks':   { nav: '/dashboard/vendors',    label: 'Vendor Background Checks' },
+  'custom_training': { nav: '/dashboard/settings',   label: 'Custom Zynn Training' },
+  'white_label':     { nav: '/dashboard/settings',   label: 'White-Labeled Portal' },
+  'team':            { nav: '/dashboard/team',       label: 'Team Management' },
+  'settings':        { nav: '/dashboard/settings',   label: 'System Settings' },
+  'booking':         { nav: '/dashboard/settings/booking-widget', label: 'Booking Widget' },
 };
-
-const TIER_ORDER: Tier[] = ['starter', 'professional', 'enterprise'];
-const tierMeetsMin = (current: Tier, required: Tier) => TIER_ORDER.indexOf(current) >= TIER_ORDER.indexOf(required);
 
 // ─── Personality voice helpers ───────────────────────────────────
 const warm = (s: string) => s;
@@ -170,7 +167,7 @@ const ack = (lower: string): string => {
 function generateResponse(input: string, context: ZynnContext): Message {
   const id = `zynn-${Date.now()}`;
   const lower = input.toLowerCase();
-  const currentTier: Tier = 'professional';
+  const currentTier: Tier = 'Z.1';
   const prefix = ack(lower);
 
   // ── MULTI-STEP FLOWS ─────────────────────────────────────────
@@ -266,14 +263,6 @@ function generateResponse(input: string, context: ZynnContext): Message {
     for (const [key, feat] of Object.entries(TIER_FEATURES)) {
       const keywords = feat.label.toLowerCase().split(/[\s&]+/);
       if (keywords.some(k => k.length > 3 && lower.includes(k))) {
-        if (!tierMeetsMin(currentTier, feat.minTier)) {
-          return {
-            id, role: 'zynn',
-            content: `🔒 **${feat.label}** requires the **${feat.minTier.charAt(0).toUpperCase() + feat.minTier.slice(1)}** tier.\n\nYour current plan is **${currentTier.charAt(0).toUpperCase() + currentTier.slice(1)}**. You can upgrade in **Settings → Integrations** to unlock this feature.`,
-            action: { type: 'navigate', text: `Go to Settings to upgrade → ${feat.minTier}` },
-            status: 'pending'
-          };
-        }
         return {
           id, role: 'zynn',
           content: `📍 **${feat.label}** is available on your plan!\n\nNavigate to **${feat.nav.replace('/dashboard/', '')}** from the sidebar, or I can take you there directly.`,
@@ -284,7 +273,7 @@ function generateResponse(input: string, context: ZynnContext): Message {
     }
     return {
       id, role: 'zynn',
-      content: "Here's a quick map of your dashboard:\n\n• **Events** — Create & manage event pipeline\n• **Tasks** — AI-generated to-do engine *(Pro+)*\n• **Financials** — Invoices, splits & margins *(Pro+)*\n• **Vendors** — Your vendor & staff roster\n• **Documents** — Contracts & proposals\n• **Analytics** — Deep ROI tracking *(Enterprise)*\n• **Team** — Roles & permissions *(Pro+)*\n• **Settings** — Profile, integrations, booking widget\n\nJust tell me what you're looking for and I'll guide you there!"
+      content: "Here's a quick map of your dashboard:\n\n• **Events** — Create & manage event pipeline\n• **Tasks** — AI-generated to-do engine\n• **Financials** — Invoices, splits & margins\n• **Vendors** — Your vendor & staff roster\n• **Documents** — Contracts & proposals\n• **Analytics** — Deep ROI tracking\n• **Team** — Roles & permissions\n• **Settings** — Profile, integrations, booking widget\n\nJust tell me what you're looking for and I'll guide you there!"
     };
   }
 
@@ -320,12 +309,6 @@ function generateResponse(input: string, context: ZynnContext): Message {
 
   // ── 3. ANALYTICS & REPORTS ──
   if (lower.includes('analytic') || lower.includes('report') || lower.includes('summary') || lower.includes('snapshot') || lower.includes('performance') || lower.includes('revenue') || lower.includes('roi')) {
-    if (!tierMeetsMin(currentTier, 'professional')) {
-      return {
-        id, role: 'zynn',
-        content: "📊 Analytics requires the **Professional** tier or higher.\n\nUpgrade your plan to access:\n• Revenue trend analysis\n• Profit margin breakdowns\n• Client retention metrics\n• Event ROI calculations"
-      };
-    }
     if (lower.includes('revenue') || lower.includes('snapshot')) {
       return {
         id, role: 'zynn',
@@ -399,11 +382,10 @@ function generateResponse(input: string, context: ZynnContext): Message {
     };
   }
 
-  if (lower.includes('plan') || lower.includes('tier') || lower.includes('upgrade') || lower.includes('pricing')) {
-    const tierName = currentTier.charAt(0).toUpperCase() + currentTier.slice(1);
+  if (lower.includes('plan') || lower.includes('tier') || lower.includes('upgrade') || lower.includes('pricing') || lower.includes('zt') || lower.includes('capacity')) {
     return {
       id, role: 'zynn',
-      content: `You're currently on the **${tierName}** plan — solid choice for a growing agency. Here's the full picture:\n\n🌱 **Starter** ($49/mo)\n• Up to 5 events/mo • Basic templates • Vendor directory\n\n⚡ **Professional** ($149/mo) ← *That's you!*\n• Unlimited events • E-signatures • Full financials\n• Client portal • Zynn Task Engine • Team management\n\n🏆 **Enterprise** ($399/mo)\n• Deep analytics & ROI • Custom Zynn training\n• White-labeled portal • Vendor background checks\n• Dedicated account manager\n\nWant me to walk you through what upgrading would unlock for your agency specifically?`
+      content: `You're currently on the **${currentTier}** plan. Here's how our packages work — both include ALL Zyntune features:\n\n⚡ **Z.1 (Professional)**\n• Complete feature access\n• Capacity-based system using **ZT Cards**\n• Receive 5 ZT top-ups per month\n• Buy extra ZT cards for $1/each to expand capacity\n\n🏆 **Z.3 (Enterprise)**\n• Complete feature access\n• **Unlimited capacity** (No ZT cards required)\n• Dedicated support & white-labeling\n\nNeed more capacity? Masterminds can grab extra ZT cards in the Agency Settings!`
     };
   }
 
