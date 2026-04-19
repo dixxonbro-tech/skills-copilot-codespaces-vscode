@@ -21,7 +21,7 @@ interface PaymentRemindersModalProps {
   invoices: any[];
 }
 
-export function PaymentRemindersModal({ onClose, invoices }: PaymentRemindersModalProps) {
+export function PaymentRemindersModal({ onClose, invoices = [] }: PaymentRemindersModalProps) {
   const [reminders, setReminders] = useState<PaymentReminder[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
 

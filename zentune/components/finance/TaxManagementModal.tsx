@@ -7,7 +7,7 @@ interface TaxManagementModalProps {
   transactions: any[];
 }
 
-export function TaxManagementModal({ onClose, transactions }: TaxManagementModalProps) {
+export function TaxManagementModal({ onClose, transactions = [] }: TaxManagementModalProps) {
   const [taxYear, setTaxYear] = useState(new Date().getFullYear().toString());
   const [estimatedTaxRate, setEstimatedTaxRate] = useState("25");
 

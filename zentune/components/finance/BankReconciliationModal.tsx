@@ -17,7 +17,7 @@ interface BankReconciliationModalProps {
   transactions: any[];
 }
 
-export function BankReconciliationModal({ onClose, transactions }: BankReconciliationModalProps) {
+export function BankReconciliationModal({ onClose, transactions = [] }: BankReconciliationModalProps) {
   const [bankTransactions, setBankTransactions] = useState<BankTransaction[]>([]);
 
   const [reconciliationDate, setReconciliationDate] = useState(new Date().toISOString().split('T')[0]);
