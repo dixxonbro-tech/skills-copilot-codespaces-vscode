@@ -5,6 +5,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import { UserCircle2 } from 'lucide-react';
 
 import { MastermindProvider } from '@/context/MastermindContext';
+import { GlobalZynnFAB } from '@/components/shared/GlobalZynnFAB';
 
 export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ';
 
@@ -43,10 +44,12 @@ export default function DashboardLayout({
           </div>
         </header>
         <main className="flex-1 p-8 overflow-y-auto">
-          {/* We'll pass the role down using a React Context in a real app, but for now we can just assume the page components might read from a store or we just mock it on the pages themselves. For simplicity, we just added the visual switcher. */}
           {children}
         </main>
       </div>
+
+      {/* Global Zynn AI Assistant — available on every page */}
+      <GlobalZynnFAB />
     </div>
     </MastermindProvider>
   );

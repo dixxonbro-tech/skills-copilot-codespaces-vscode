@@ -779,18 +779,21 @@ export default function FinancialsDashboardPage() {
       </AnimatePresence>
 
       {/* Financial Modals */}
-      <CustomReportsModal 
-        isOpen={showReportsModal} 
-        onClose={() => setShowReportsModal(false)} 
-      />
-      <TaxManagementModal 
-        isOpen={showTaxModal} 
-        onClose={() => setShowTaxModal(false)} 
-      />
-      <PaymentPlanManagerModal 
-        isOpen={showPaymentPlansModal} 
-        onClose={() => setShowPaymentPlansModal(false)} 
-      />
+      {showReportsModal && (
+        <CustomReportsModal 
+          onClose={() => setShowReportsModal(false)} 
+        />
+      )}
+      {showTaxModal && (
+        <TaxManagementModal 
+          onClose={() => setShowTaxModal(false)} 
+        />
+      )}
+      {showPaymentPlansModal && (
+        <PaymentPlanManagerModal 
+          onClose={() => setShowPaymentPlansModal(false)} 
+        />
+      )}
 
       <ZynnSidebar 
         isOpen={isZynnOpen}
