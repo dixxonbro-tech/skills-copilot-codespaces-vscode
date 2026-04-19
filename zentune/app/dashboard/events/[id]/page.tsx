@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3 } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, CheckCircle2, Circle, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
@@ -12,7 +12,52 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
   // Use React.use() to unwrap the Promise
   const resolvedParams = use(params);
   const eventId = resolvedParams.id;
-  const [activeTab, setActiveTab] = useState(tabs[0]);
+  const [activeTab, setActiveTab] = useState(tabs[2]); // Default to Planning Phase for demo
+  const [expandedPhase, setExpandedPhase] = useState<number | null>(2); // Phase 2 expanded by default
+
+  // Mock Event Phases
+  const eventPhases = [
+    {
+      id: 1, title: 'Pre-booking & Onboarding', status: 'done', progress: 100, date: 'Aug 10',
+      tasks: [
+        { name: 'Signed Master Service Agreement', done: true },
+        { name: 'Initial Deposit Received', done: true },
+        { name: 'Client Questionnaire Completed', done: true },
+      ]
+    },
+    {
+      id: 2, title: 'Initial Planning & Design', status: 'active', progress: 40, date: 'Current',
+      tasks: [
+        { name: 'Create initial mood board', done: true },
+        { name: 'Draft event timeline', done: false },
+        { name: 'Define vendor requirements', done: false },
+      ]
+    },
+    {
+      id: 3, title: 'Vendor Procurement', status: 'pending', progress: 0, date: 'Oct 01',
+      tasks: [
+        { name: 'Book Catering & Bar', done: false },
+        { name: 'Secure Entertainment/DJ', done: false },
+        { name: 'Confirm Florist & Rentals', done: false },
+      ]
+    },
+    {
+      id: 4, title: 'Month-Of Coordination', status: 'pending', progress: 0, date: 'Oct 15',
+      tasks: [
+        { name: 'Final venue walk-through', done: false },
+        { name: 'Vendor timeline distribution', done: false },
+        { name: 'Final headcount & floorplan', done: false },
+      ]
+    },
+    {
+      id: 5, title: 'Event Day Execution', status: 'pending', progress: 0, date: 'Nov 02',
+      tasks: [
+        { name: 'On-site coordinator arrival', done: false },
+        { name: 'Vendor load-in management', done: false },
+        { name: 'Timeline execution', done: false },
+      ]
+    }
+  ];
 
   // In a real app, fetch event details based on eventId
   const mockEvent = {
@@ -145,8 +190,117 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </motion.div>
       )}
 
+      {activeTab === 'Planning Phase' && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-6">
+          <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-white">Event Phase Plan</h2>
+              <p className="text-sm text-zinc-400 mt-1">Track the progression of the event lifecycle.</p>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-bold text-indigo-400">28%</span>
+              <p className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">Total Progress</p>
+            </div>
+          </div>
+
+          <div className="relative pt-4">
+            {/* Vertical timeline line */}
+            <div className="absolute top-8 bottom-8 left-6 w-0.5 bg-white/10 z-0 hidden md:block"></div>
+            
+            <div className="space-y-6 relative z-10">
+              {eventPhases.map((phase) => {
+                const isExpanded = expandedPhase === phase.id;
+                const isActive = phase.status === 'active';
+                const isDone = phase.status === 'done';
+
+                return (
+                  <div key={phase.id} className="flex flex-col md:flex-row gap-4 md:gap-6 group">
+                    {/* Status Indicator */}
+                    <div className="hidden md:flex flex-col items-center mt-4">
+                      <div className={`w-12 h-12 rounded-full border-4 border-[#0a0a0a] flex items-center justify-center shrink-0 z-10 transition-colors ${
+                        isDone ? 'bg-emerald-500/20 text-emerald-400' :
+                        isActive ? 'bg-indigo-500/20 text-indigo-400 ring-2 ring-indigo-500/50' :
+                        'bg-zinc-900 text-zinc-600'
+                      }`}>
+                        <span className="text-sm font-bold">{phase.id}</span>
+                      </div>
+                    </div>
+
+                    {/* Phase Card */}
+                    <div className={`flex-1 rounded-2xl border transition-all ${
+                      isActive ? 'bg-indigo-500/[0.03] border-indigo-500/30 shadow-lg shadow-indigo-500/5' :
+                      isDone ? 'bg-white/[0.02] border-white/10' :
+                      'bg-black/20 border-white/5 opacity-70 hover:opacity-100'
+                    }`}>
+                      <button 
+                        onClick={() => setExpandedPhase(isExpanded ? null : phase.id)}
+                        className="w-full text-left px-6 py-5 flex items-center justify-between"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-3">
+                            <h3 className={`text-lg font-semibold ${isActive ? 'text-indigo-100' : 'text-zinc-200'}`}>
+                              {phase.title}
+                            </h3>
+                            {isDone && <span className="bg-emerald-500/10 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">Complete</span>}
+                            {isActive && <span className="bg-indigo-500/20 text-indigo-400 text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-bold animate-pulse">In Progress</span>}
+                          </div>
+                          <p className="text-sm text-zinc-500 flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5" />
+                            Target: {phase.date}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-6">
+                          <div className="hidden sm:block text-right">
+                            <p className="text-xs font-medium text-zinc-400 mb-1">{phase.progress}% Done</p>
+                            <div className="w-24 h-1.5 bg-black/50 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-1000 ${
+                                isDone ? 'bg-emerald-500' : isActive ? 'bg-indigo-500' : 'bg-zinc-700'
+                              }`} style={{ width: `${phase.progress}%` }} />
+                            </div>
+                          </div>
+                          <ChevronDown className={`w-5 h-5 text-zinc-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                        </div>
+                      </button>
+
+                      {/* Expanded Sub-tasks */}
+                      {isExpanded && (
+                        <div className="px-6 pb-5 pt-2 border-t border-white/5">
+                          <div className="space-y-2">
+                            {phase.tasks.map((task, idx) => (
+                              <div key={idx} className={`flex items-center gap-3 p-3 rounded-xl border ${
+                                task.done ? 'bg-emerald-500/5 border-emerald-500/10' : 'bg-black/40 border-white/5'
+                              }`}>
+                                <button className={`flex-shrink-0 transition-colors ${
+                                  task.done ? 'text-emerald-400' : 'text-zinc-600 hover:text-indigo-400'
+                                }`}>
+                                  {task.done ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
+                                </button>
+                                <span className={`text-sm ${task.done ? 'text-zinc-400 line-through' : 'text-zinc-200'}`}>
+                                  {task.name}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          
+                          {isActive && (
+                            <button className="mt-4 text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                              <ListTodo className="w-3.5 h-3.5" />
+                              Add new sub-task to this phase
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
       {/* Other tabs would follow the same parsimonious design pattern */}
-      {activeTab !== 'Overview' && (
+      {!['Overview', 'Planning Phase'].includes(activeTab) && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
            <h3 className="text-xl font-medium text-white mb-2">{activeTab}</h3>
            <p className="text-zinc-400 max-w-md mx-auto">

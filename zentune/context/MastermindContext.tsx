@@ -2,10 +2,18 @@
 
 import React, { createContext, useContext, useState } from 'react';
 
+export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ';
+
 export const MastermindContext = createContext<any>(undefined);
 
 export function MastermindProvider({ children }: { children: React.ReactNode }) {
-  const [events, setEvents] = useState([]);
+  const [role, setRole] = useState<UserRole>('Mastermind');
+  const [activeEvent, setActiveEvent] = useState<string>('all');
+  const [events, setEvents] = useState([
+    { id: '1', name: 'Smith-Johnson Wedding', date: 'Oct 15, 2026' },
+    { id: '2', name: 'TechNova Corporate Retreat', date: 'Nov 02, 2026' },
+    { id: '3', name: 'Gala of the Stars', date: 'Dec 10, 2026' },
+  ]);
   const [clients, setClients] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [venues, setVenues] = useState([]);
@@ -16,6 +24,10 @@ export function MastermindProvider({ children }: { children: React.ReactNode }) 
   });
 
   const value = {
+    role,
+    setRole,
+    activeEvent,
+    setActiveEvent,
     events,
     clients,
     vendors,
@@ -38,6 +50,10 @@ export function useMastermind() {
   if (!context) {
     // Return a mock if used outside provider for safety during migration
     return {
+      role: 'Mastermind',
+      setRole: () => {},
+      activeEvent: 'all',
+      setActiveEvent: () => {},
       events: [],
       clients: [],
       vendors: [],
