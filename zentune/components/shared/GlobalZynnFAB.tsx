@@ -105,17 +105,34 @@ function detectContext(pathname: string): ZynnContext {
 }
 
 // ─── Message Types ──────────────────────────────────────────────
+type DocumentPreview = {
+  kind: 'contract' | 'invoice' | 'proposal' | 'tasks';
+  title: string;
+  sections: { label: string; value: string }[];
+};
+
 type Message = {
   id: string;
   role: 'zynn' | 'user';
   content: string;
-  action?: {
-    type: string;
-    text: string;
-    data?: any;
-  };
+  preview?: DocumentPreview;
+  action?: { type: string; text: string; data?: any };
   status?: 'pending' | 'approved' | 'rejected';
 };
+
+// ─── Session conversation state (multi-step) ─────────────────────
+type ConversationStep =
+  | null
+  | 'awaiting_contract_client'
+  | 'awaiting_contract_event'
+  | 'awaiting_invoice_client'
+  | 'awaiting_invoice_amount'
+  | 'awaiting_proposal_event';
+
+let _step: ConversationStep = null;
+let _draft: Record<string, string> = {};
+
+function resetFlow() { _step = null; _draft = {}; }
 
 // ─── Tier Feature Access Map ─────────────────────────────────────
 type Tier = 'starter' | 'professional' | 'enterprise';
@@ -140,11 +157,108 @@ const TIER_FEATURES: Record<string, { minTier: Tier; nav: string; label: string 
 const TIER_ORDER: Tier[] = ['starter', 'professional', 'enterprise'];
 const tierMeetsMin = (current: Tier, required: Tier) => TIER_ORDER.indexOf(current) >= TIER_ORDER.indexOf(required);
 
+// ─── Personality voice helpers ───────────────────────────────────
+const warm = (s: string) => s;
+const ack = (lower: string): string => {
+  if (lower.includes('thank')) return "You're so welcome! That's what I'm here for. ";
+  if (lower.includes('great') || lower.includes('perfect') || lower.includes('awesome')) return "Love the energy! ";
+  if (lower.includes('help')) return "Absolutely, happy to help. ";
+  return '';
+};
+
 // ─── Simulated AI Responses ──────────────────────────────────────
 function generateResponse(input: string, context: ZynnContext): Message {
   const id = `zynn-${Date.now()}`;
   const lower = input.toLowerCase();
-  const currentTier: Tier = 'professional'; // TODO: pull from MastermindContext
+  const currentTier: Tier = 'professional';
+  const prefix = ack(lower);
+
+  // ── MULTI-STEP FLOWS ─────────────────────────────────────────
+  if (_step === 'awaiting_contract_client') {
+    _draft.client = input.trim();
+    _step = 'awaiting_contract_event';
+    return { id, role: 'zynn', content: `Got it — drafting for **${_draft.client}**. What's the event name and date?` };
+  }
+  if (_step === 'awaiting_contract_event') {
+    _draft.event = input.trim();
+    _step = null;
+    const preview: DocumentPreview = {
+      kind: 'contract',
+      title: `Service Agreement — ${_draft.client}`,
+      sections: [
+        { label: 'Client', value: _draft.client },
+        { label: 'Event', value: _draft.event },
+        { label: 'Engagement', value: 'Full event planning & coordination services' },
+        { label: 'Deposit', value: '50% due upon signing ($0 balance at sign)' },
+        { label: 'Cancellation', value: '30-day notice required. 50% deposit non-refundable.' },
+        { label: 'Force Majeure', value: 'Neither party liable for acts beyond reasonable control.' },
+        { label: 'Signatures', value: 'Client + Agency — digital execution via Zyntune Portal' },
+      ],
+    };
+    _draft = {};
+    return {
+      id, role: 'zynn',
+      content: `Here's your contract — looking sharp! Review the preview below, then tell me what to do with it.`,
+      preview,
+      action: { type: 'generate_document', text: 'Finalize & send to client portal' },
+      status: 'pending',
+    };
+  }
+  if (_step === 'awaiting_invoice_client') {
+    _draft.client = input.trim();
+    _step = 'awaiting_invoice_amount';
+    return { id, role: 'zynn', content: `Perfect. What's the total amount for **${_draft.client}**'s invoice?` };
+  }
+  if (_step === 'awaiting_invoice_amount') {
+    _draft.amount = input.trim();
+    _step = null;
+    const preview: DocumentPreview = {
+      kind: 'invoice',
+      title: `Invoice — ${_draft.client}`,
+      sections: [
+        { label: 'Bill To', value: _draft.client },
+        { label: 'Subtotal', value: _draft.amount },
+        { label: 'Service Fee (10%)', value: `$${(parseFloat(_draft.amount.replace(/[^0-9.]/g, '')) * 0.1).toFixed(2)}` },
+        { label: 'Tax (8.5%)', value: `$${(parseFloat(_draft.amount.replace(/[^0-9.]/g, '')) * 0.085).toFixed(2)}` },
+        { label: 'Total Due', value: `$${(parseFloat(_draft.amount.replace(/[^0-9.]/g, '')) * 1.185).toFixed(2)}` },
+        { label: 'Terms', value: 'Net 30 — Late fee 1.5%/mo after due date' },
+        { label: 'Payment', value: 'Card, ACH, or Stripe link' },
+      ],
+    };
+    _draft = {};
+    return {
+      id, role: 'zynn',
+      content: `Invoice is ready to roll! I've calculated service fee + tax automatically. Take a look:`,
+      preview,
+      action: { type: 'generate_invoice', text: 'Send invoice to client via Stripe' },
+      status: 'pending',
+    };
+  }
+  if (_step === 'awaiting_proposal_event') {
+    _draft.event = input.trim();
+    _step = null;
+    const preview: DocumentPreview = {
+      kind: 'proposal',
+      title: `Event Proposal — ${_draft.event}`,
+      sections: [
+        { label: 'Event', value: _draft.event },
+        { label: 'Agency', value: 'Zyntune Agency' },
+        { label: 'Vision', value: 'A seamless, memorable experience tailored to your guests.' },
+        { label: 'Package A', value: 'Coordination only — $2,500' },
+        { label: 'Package B', value: 'Full service planning — $6,500' },
+        { label: 'Package C', value: 'Premium + day-of staff — $12,000' },
+        { label: 'Next Step', value: 'Sign & submit 50% deposit to lock your date' },
+      ],
+    };
+    _draft = {};
+    return {
+      id, role: 'zynn',
+      content: `Your proposal is looking ✨ polished. Here's what I put together — let me know if you want to tweak any package or add custom clauses.`,
+      preview,
+      action: { type: 'generate_document', text: 'Send proposal to client for review' },
+      status: 'pending',
+    };
+  }
 
   // ── 1. NAVIGATION & FEATURE GUIDE ──
   if (lower.includes('where') || lower.includes('how do i') || lower.includes('find') || lower.includes('navigate') || lower.includes('show me') || lower.includes('go to') || lower.includes('take me')) {
@@ -174,33 +288,20 @@ function generateResponse(input: string, context: ZynnContext): Message {
     };
   }
 
-  // ── 2. DOCUMENT GENERATION ──
+  // ── 2. DOCUMENT GENERATION (multi-step kickoff) ──────────────
   if (lower.includes('draft') || lower.includes('generate') || lower.includes('write') || lower.includes('create') || lower.includes('template')) {
     if (lower.includes('contract') || lower.includes('agreement')) {
-      return {
-        id, role: 'zynn',
-        content: "I'll draft a professional service agreement. Here's the structure:\n\n**1. Engagement** — Scope of services & event details\n**2. Investment** — Total budget, deposit %, payment schedule\n**3. Cancellation** — Refund policy & force majeure\n**4. Responsibilities** — Client obligations & timelines\n**5. Liability** — Insurance & limitation clauses\n**6. Signatures** — Digital execution block\n\nI'll pre-fill it with your agency name and standard terms.",
-        action: { type: 'generate_document', text: 'Generate Master Service Agreement' },
-        status: 'pending'
-      };
+      _step = 'awaiting_contract_client';
+      return { id, role: 'zynn', content: `${prefix}Let's build that contract! I'll walk you through it in 2 quick steps.\n\nFirst — **who's this contract for?** (client name or company)` };
     }
     if (lower.includes('proposal')) {
-      return {
-        id, role: 'zynn',
-        content: "I'll create a branded event proposal with:\n\n• **Cover Page** — Agency branding & event name\n• **Vision Statement** — Creative direction overview\n• **Service Packages** — Tiered pricing options\n• **Timeline** — Key milestones & deadlines\n• **Investment Summary** — Itemized cost breakdown\n• **Next Steps** — CTA with booking link\n\nWhich event should I base this on?",
-        action: { type: 'generate_document', text: 'Generate Event Proposal Template' },
-        status: 'pending'
-      };
+      _step = 'awaiting_proposal_event';
+      return { id, role: 'zynn', content: `${prefix}A solid proposal can close the deal before the first call ends. 🎯\n\nWhat's the **event name** you'd like this proposal for?` };
     }
     if (lower.includes('invoice')) {
-      return {
-        id, role: 'zynn',
-        content: "I'll generate a Stripe-ready invoice with:\n\n• **Client Details** — Name, email, billing address\n• **Line Items** — Services rendered with unit pricing\n• **Tax Calculation** — Auto-applied based on jurisdiction\n• **Payment Terms** — Net 30 with late fee policy\n• **Branding** — Your agency logo & colors\n\nShall I include a 10% service fee and standard tax?",
-        action: { type: 'generate_invoice', text: 'Generate invoice with service fee + tax' },
-        status: 'pending'
-      };
+      _step = 'awaiting_invoice_client';
+      return { id, role: 'zynn', content: `${prefix}On it! Let me pull this together for you.\n\nWho are we **billing?** (client name)` };
     }
-    // Tasks context
     if (lower.includes('task') || context === 'tasks') {
       return {
         id, role: 'zynn',
@@ -291,9 +392,10 @@ function generateResponse(input: string, context: ZynnContext): Message {
 
   // ── 5. HELP & ONBOARDING ──
   if (lower.includes('help') || lower.includes('what can you do') || lower.includes('get started') || lower.includes('how to')) {
+    resetFlow();
     return {
       id, role: 'zynn',
-      content: "I'm Zynn — your AI-powered agency assistant. Here's what I can do:\n\n🔧 **Navigate** — \"Where do I find invoices?\" \"Show me analytics\"\n📝 **Generate** — \"Draft a contract\" \"Write a vendor email\" \"Create tasks\"\n📊 **Analyze** — \"Revenue snapshot\" \"Profit margins\" \"Monthly report\"\n🎯 **Advise** — \"Optimize my costs\" \"Best practices for weddings\"\n🔐 **Tier Guide** — \"What's in my plan?\" \"What features do I unlock?\"\n\nI adapt to whichever page you're on. Try asking me anything!"
+      content: `Hey there! I'm Zynn — think of me as your behind-the-scenes agency co-pilot. 🚀\n\nHere's my toolkit:\n\n📝 **Draft** — contracts, invoices, proposals (I'll walk you through it step by step)\n📊 **Analyze** — revenue, margins, vendor costs, ROI\n🗺️ **Navigate** — tell me what you need, I'll take you there\n✅ **Generate** — task lists, event timelines, outreach emails\n🔐 **Tier Guide** — what your plan unlocks\n\nI adapt to whatever page you're on. What are we working on today?`
     };
   }
 
@@ -301,16 +403,16 @@ function generateResponse(input: string, context: ZynnContext): Message {
     const tierName = currentTier.charAt(0).toUpperCase() + currentTier.slice(1);
     return {
       id, role: 'zynn',
-      content: `You're on the **${tierName}** plan. Here's what each tier includes:\n\n**Starter** ($49/mo)\n• Up to 5 events/mo • Basic templates • Vendor directory\n\n**Professional** ($149/mo) ← *Your plan*\n• Unlimited events • E-signatures • Full financials\n• Client portal • Zynn Task Engine • Team management\n\n**Enterprise** ($399/mo)\n• Everything in Pro • Deep analytics & ROI\n• Custom Zynn training • White-labeled portal\n• Vendor background checks • Dedicated account manager\n\nWant to explore upgrading to unlock more features?`
+      content: `You're currently on the **${tierName}** plan — solid choice for a growing agency. Here's the full picture:\n\n🌱 **Starter** ($49/mo)\n• Up to 5 events/mo • Basic templates • Vendor directory\n\n⚡ **Professional** ($149/mo) ← *That's you!*\n• Unlimited events • E-signatures • Full financials\n• Client portal • Zynn Task Engine • Team management\n\n🏆 **Enterprise** ($399/mo)\n• Deep analytics & ROI • Custom Zynn training\n• White-labeled portal • Vendor background checks\n• Dedicated account manager\n\nWant me to walk you through what upgrading would unlock for your agency specifically?`
     };
   }
 
   // ── 6. GENERAL FALLBACK ──
   const fallbacks = [
-    "That's a great question. Based on your current setup, I'd recommend reviewing your event pipeline — you have 3 events in active planning. Want me to prioritize them?",
-    "I can definitely help with that. Let me analyze your data and provide specific recommendations. Anything else on your mind?",
-    "Great idea! I've seen agencies boost efficiency by 30% with that approach. Let me draft action steps for you.",
-    "I'm here to help! Try asking me to draft a document, pull a report, or navigate to a specific feature. I adapt to whichever page you're viewing."
+    `${prefix}Good question — based on what I can see, you've got 3 events in active planning mode. Want me to help prioritize tasks across all of them?`,
+    `${prefix}I'm on it. To give you the sharpest recommendation, could you tell me a bit more about what you're trying to accomplish?`,
+    `${prefix}That's a smart move. Agencies that systematize this see 25–30% efficiency gains within the first month. Want me to put together a quick action plan?`,
+    `Totally! Just to make sure I nail this for you — are you working on a specific event, or is this more of a general workflow question?`,
   ];
   
   return {
@@ -428,18 +530,26 @@ export function GlobalZynnFAB() {
   };
 
   const handleActionReview = (msgId: string, action: Message['action'], decision: 'approved' | 'rejected') => {
-    setMessages(prev => prev.map(msg => 
+    setMessages(prev => prev.map(msg =>
       msg.id === msgId ? { ...msg, status: decision } : msg
     ));
-    
+    resetFlow();
     if (decision === 'approved') {
       setTimeout(() => {
         setMessages(prev => [...prev, {
           id: `confirm-${Date.now()}`,
           role: 'zynn',
-          content: `✅ Done! I've applied "${action?.text}" to your ${config.label}. The changes are now reflected in your workspace.`
+          content: `✅ Done and dusted! "${action?.text}" has been applied. You can find it in your ${config.label} section.\n\nAnything else I can help you knock out today?`
         }]);
       }, 600);
+    } else {
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          id: `edit-${Date.now()}`,
+          role: 'zynn',
+          content: `No worries at all — just tell me what you'd like to change and I'll revise it right away. More sections to add? Different terms? Different client details?`
+        }]);
+      }, 400);
     }
   };
 
@@ -564,44 +674,74 @@ export function GlobalZynnFAB() {
                         <Sparkles className="w-3.5 h-3.5 text-white" />
                       </div>
                     )}
-                    <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      msg.role === 'user' 
-                        ? 'bg-indigo-600 text-white rounded-tr-sm' 
+                    <div className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-indigo-600 text-white rounded-tr-sm'
                         : 'bg-white/[0.06] text-zinc-200 border border-white/10 rounded-tl-sm'
                     }`}>
                       <p className="whitespace-pre-wrap">{msg.content}</p>
-                      
+
+                      {/* ── Document / Invoice / Proposal Preview ── */}
+                      {msg.preview && (
+                        <div className="mt-3 rounded-xl border border-white/15 overflow-hidden">
+                          {/* Preview header */}
+                          <div className={`px-4 py-2.5 flex items-center gap-2 ${
+                            msg.preview.kind === 'invoice' ? 'bg-amber-500/15 border-b border-amber-500/20' :
+                            msg.preview.kind === 'proposal' ? 'bg-violet-500/15 border-b border-violet-500/20' :
+                            'bg-indigo-500/15 border-b border-indigo-500/20'
+                          }`}>
+                            <FileText className={`w-3.5 h-3.5 ${
+                              msg.preview.kind === 'invoice' ? 'text-amber-400' :
+                              msg.preview.kind === 'proposal' ? 'text-violet-400' : 'text-indigo-400'
+                            }`} />
+                            <span className="text-xs font-semibold text-white truncate">{msg.preview.title}</span>
+                            <span className={`ml-auto text-[10px] uppercase tracking-widest font-bold ${
+                              msg.preview.kind === 'invoice' ? 'text-amber-400' :
+                              msg.preview.kind === 'proposal' ? 'text-violet-400' : 'text-indigo-400'
+                            }`}>{msg.preview.kind}</span>
+                          </div>
+                          {/* Preview rows */}
+                          <div className="bg-black/40 divide-y divide-white/5">
+                            {msg.preview.sections.map((s, i) => (
+                              <div key={i} className="flex gap-3 px-4 py-2">
+                                <span className="text-[11px] text-zinc-500 w-28 shrink-0 pt-0.5">{s.label}</span>
+                                <span className="text-[11px] text-zinc-200 flex-1">{s.value}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ── Action panel (shown AFTER preview) ── */}
                       {msg.action && (
                         <div className="mt-3 p-3 bg-black/40 rounded-xl border border-white/10">
-                          <p className="text-[10px] text-zinc-500 uppercase font-bold mb-2 tracking-widest">Proposed Action</p>
-                          <p className="text-sm text-zinc-300 italic border-l-2 border-indigo-500 pl-3 mb-3">"{msg.action.text}"</p>
-                          
+                          <p className="text-[10px] text-zinc-500 uppercase font-bold mb-2 tracking-widest">Ready to proceed?</p>
+                          <p className="text-xs text-zinc-300 italic border-l-2 border-indigo-500 pl-3 mb-3">{msg.action.text}</p>
+
                           {msg.status === 'pending' && (
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleActionReview(msg.id, msg.action, 'approved')}
                                 className="flex-1 py-2 flex items-center justify-center gap-1.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 text-xs font-medium rounded-lg hover:bg-emerald-500/25 transition-colors"
                               >
-                                <Check className="w-3 h-3" /> Approve
+                                <Check className="w-3 h-3" /> Approve & Send
                               </button>
                               <button
                                 onClick={() => handleActionReview(msg.id, msg.action, 'rejected')}
-                                className="flex-1 py-2 flex items-center justify-center gap-1.5 bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-medium rounded-lg hover:bg-red-500/20 transition-colors"
+                                className="flex-1 py-2 flex items-center justify-center gap-1.5 bg-white/5 text-zinc-400 border border-white/10 text-xs font-medium rounded-lg hover:bg-white/10 transition-colors"
                               >
-                                <X className="w-3 h-3" /> Reject
+                                <X className="w-3 h-3" /> Edit First
                               </button>
                             </div>
                           )}
-
                           {msg.status === 'approved' && (
                             <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg">
-                              <Check className="w-3 h-3" /> Applied successfully
+                              <Check className="w-3 h-3" /> Sent successfully
                             </div>
                           )}
-
                           {msg.status === 'rejected' && (
                             <div className="flex items-center gap-1.5 text-xs text-zinc-500 bg-white/5 px-3 py-1.5 rounded-lg">
-                              <X className="w-3 h-3" /> Dismissed
+                              <X className="w-3 h-3" /> No problem — just tell me what to change
                             </div>
                           )}
                         </div>
