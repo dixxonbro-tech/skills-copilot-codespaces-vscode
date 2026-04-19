@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { Check, Loader2 } from "lucide-react";
 

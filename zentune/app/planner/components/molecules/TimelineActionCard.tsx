@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { GripVertical, Sparkles, Clock } from "lucide-react";
 import { TimelineAction } from "../pages/Dashboard";
 

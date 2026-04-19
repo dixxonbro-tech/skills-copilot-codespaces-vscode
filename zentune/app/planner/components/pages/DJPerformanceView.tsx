@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Music, Clock, Radio, Headphones, Volume2, AlertTriangle, MessageSquare, ChevronDown } from "lucide-react";
 

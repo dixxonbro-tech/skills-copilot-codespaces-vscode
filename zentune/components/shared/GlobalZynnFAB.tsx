@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Sparkles, X, Send, Bot, Loader2, History, Check, Shield, Info, 
-  MessageSquare, Zap, FileText, DollarSign, Users, Calendar, 
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Sparkles, X, Send, Bot, Loader2, Check,
+  Zap, FileText, DollarSign, Users, Calendar,
   BarChart3, Settings, ClipboardList, Store, Keyboard
 } from 'lucide-react';
 
@@ -454,7 +454,7 @@ export function GlobalZynnFAB() {
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: 'spring', damping: 15, stiffness: 200 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-8 right-8 z-[60] group"
+            className="fixed bottom-24 md:bottom-8 right-4 md:right-8 z-[60] group"
           >
             {/* Pulse ring */}
             {pulseVisible && (

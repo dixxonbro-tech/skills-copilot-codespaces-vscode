@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { X, CheckCircle, ArrowRight, ArrowLeft, Calendar, Users, MapPin, DollarSign, FileText, Sparkles, Briefcase, Mail, Phone, Info } from "lucide-react";
 import { toDateString } from "@/lib/date-utils";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface EventSetupWizardProps {
   isOpen: boolean;

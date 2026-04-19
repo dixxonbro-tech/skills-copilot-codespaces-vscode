@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState, useEffect, use } from "react";
 import { Music, Clock, Radio, Headphones, Volume2, AlertTriangle, MessageSquare, ChevronDown, ArrowLeft, Sparkles } from "lucide-react";
 import Link from 'next/link';

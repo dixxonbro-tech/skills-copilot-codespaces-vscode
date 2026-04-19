@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { LeftNavigation } from "../organisms/LeftNavigation";
 import { TimelineCanvas } from "../organisms/TimelineCanvas";

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { ArrowLeft, Calendar, MonitorSmartphone, Code, Save } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';

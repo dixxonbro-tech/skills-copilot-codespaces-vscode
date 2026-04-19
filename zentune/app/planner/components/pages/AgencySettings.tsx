@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { User, Mail, Building2, Plus, Trash2, Save, Link as LinkIcon } from "lucide-react";
 import { Button } from "../atoms/Button";

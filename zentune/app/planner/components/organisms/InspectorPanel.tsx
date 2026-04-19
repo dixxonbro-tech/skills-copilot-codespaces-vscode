@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { X, Link2, Music, DollarSign, Users, Sparkles, Copy, Check, Loader2 } from "lucide-react";
 import { TimelineAction } from "../pages/Dashboard";

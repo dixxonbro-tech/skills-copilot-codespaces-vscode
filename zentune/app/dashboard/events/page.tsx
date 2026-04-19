@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Plus, Search, Filter, LayoutGrid, Kanban, Calendar, User } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import EventCard, { EventData, EventType } from '@/components/events/EventCard';
 import { EventSetupWizard } from '@/components/events/EventSetupWizard';
 import { toast } from 'sonner';

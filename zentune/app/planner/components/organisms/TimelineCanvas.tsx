@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { TimelineAction, TimelineGapData } from "../pages/Dashboard";
 import { TimelineActionCard } from "../molecules/TimelineActionCard";
 import { PhaseHeader } from "../molecules/PhaseHeader";

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { ConciergeModal } from "../organisms/ConciergeModal";
 import { FormGroup } from "../molecules/FormGroup";
 import { BrandUploadZone } from "../molecules/BrandUploadZone";

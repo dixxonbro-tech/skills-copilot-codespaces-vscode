@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { Send, Mic, Sparkles, TrendingUp, FileText, DollarSign, Clock, X } from "lucide-react";
 

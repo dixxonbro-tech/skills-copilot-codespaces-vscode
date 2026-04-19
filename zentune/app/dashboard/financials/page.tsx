@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CreditCard, DollarSign, FileText, SplitSquareHorizontal, Plus, ArrowRight, Lock, Loader2, X, Send, Download, Sparkles, Edit3, Check, TrendingUp, AlertCircle, Filter } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { generateStripeInvoice, finalizeAndSendInvoice } from '@/app/actions/stripe';
 import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';

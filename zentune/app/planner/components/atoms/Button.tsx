@@ -1,7 +1,8 @@
-import { motion, type HTMLMotionProps } from "motion/react";
+import { motion } from "framer-motion";
 import { forwardRef } from "react";
+import type { ComponentPropsWithoutRef } from "react";
 
-interface ButtonProps extends HTMLMotionProps<"button"> {
+interface ButtonProps extends ComponentPropsWithoutRef<"button"> {
   variant?: "primary" | "secondary" | "portal" | "ghost";
   children: React.ReactNode;
 }
@@ -23,7 +24,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         className={`${baseStyles} ${variantStyles[variant]} ${className}`}
-        {...props}
+        {...(props as any)}
       >
         {children}
       </motion.button>

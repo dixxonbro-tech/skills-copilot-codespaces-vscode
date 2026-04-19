@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { Calendar, Clock, MapPin, Users, Music, Camera, Utensils } from "lucide-react";
 
 interface EventMilestone {

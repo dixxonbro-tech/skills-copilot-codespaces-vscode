@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { FileText, DollarSign, CheckCircle, Pen, Lock, Shield, CheckCircle2, X, Loader2, CreditCard } from "lucide-react";
 

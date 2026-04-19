@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Calendar, Clock, MapPin, CheckCircle, AlertCircle, Music, Loader2, XCircle } from "lucide-react";
 import { projectId, publicAnonKey } from "../../../../utils/supabase/info";

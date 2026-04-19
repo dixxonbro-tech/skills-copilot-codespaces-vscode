@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { FileText, Save, Settings, Lock, FileSignature, Share, Plus, Sparkles, X, Loader2 } from 'lucide-react';
 import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';

@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState, useRef } from "react";
 import { FileText, DollarSign, CheckCircle, CheckCircle2, Pen, Lock, Shield, Check } from "lucide-react";
 import { Button } from "../atoms/Button";

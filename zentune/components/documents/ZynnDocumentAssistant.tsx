@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Send, Bot, Loader2, History, Check, Shield } from 'lucide-react';
 
 interface ZynnDocumentAssistantProps {

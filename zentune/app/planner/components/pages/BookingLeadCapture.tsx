@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { Calendar as CalendarIcon, Users, Heart, MessageSquare, ArrowRight, Sparkles, CheckCircle } from "lucide-react";
 import { Button } from "../atoms/Button";

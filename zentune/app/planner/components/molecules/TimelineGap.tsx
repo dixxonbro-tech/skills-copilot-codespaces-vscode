@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "../atoms/Button";

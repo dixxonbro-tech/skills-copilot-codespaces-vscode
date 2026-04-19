@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Calendar, Clock, MapPin, CheckCircle, AlertCircle, Music, XCircle, Loader2 } from "lucide-react";
 
