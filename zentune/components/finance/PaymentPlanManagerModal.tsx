@@ -53,9 +53,9 @@ interface PaymentPlanManagerModalProps {
 
 export function PaymentPlanManagerModal({
   onClose,
-  invoices,
-  paymentPlans,
-  setPaymentPlans,
+  invoices = [],
+  paymentPlans = [],
+  setPaymentPlans = () => {},
 }: PaymentPlanManagerModalProps) {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 

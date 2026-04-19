@@ -36,11 +36,11 @@ interface InvoiceGeneratorModalProps {
 
 export function InvoiceGeneratorModal({
   onClose,
-  events,
-  invoices,
-  setInvoices,
-  eventPayments,
-  onTogglePayment,
+  events = [],
+  invoices = [],
+  setInvoices = () => {},
+  eventPayments = [],
+  onTogglePayment = () => {},
 }: InvoiceGeneratorModalProps) {
   const [selectedEvent, setSelectedEvent] = useState(events[0]?.id || "");
   const [showPreview, setShowPreview] = useState(false);

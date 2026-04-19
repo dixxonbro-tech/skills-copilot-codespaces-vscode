@@ -36,11 +36,11 @@ interface EditableInvoiceModalProps {
 
 export function EditableInvoiceModal({
   onClose,
-  events,
-  invoices,
-  setInvoices,
-  eventPayments,
-  onTogglePayment,
+  events = [],
+  invoices = [],
+  setInvoices = () => {},
+  eventPayments = [],
+  onTogglePayment = () => {},
 }: EditableInvoiceModalProps) {
   const [selectedEvent, setSelectedEvent] = useState(events[0]?.id || "");
   const [invoiceNumber, setInvoiceNumber] = useState(`INV-${Date.now()}`);

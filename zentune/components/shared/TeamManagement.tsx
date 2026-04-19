@@ -10,7 +10,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Users, UserPlus, Mail, Shield, Trash2, Crown, X, Check, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
-const API_BASE = `https://${projectId}.supabase.co/functions/v1/make-server-6c8332a9`;
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const API_BASE = `${SUPABASE_URL}/functions/v1/make-server-6c8332a9`;
+
+// Stub auth hook — will be replaced when MastermindContext auth is wired
+function useAuth() {
+  return {
+    user: { id: 'local', role: 'Mastermind' as const, email: '' },
+    accessToken: '',
+  };
+}
 
 type AppRole = 'Mastermind' | 'Coordinator' | 'Planner' | 'Assistant' | 'Viewer';
 
@@ -69,6 +78,16 @@ export function TeamManagement() {
     try {
       setLoading(true);
 
+      // Skip network requests if Supabase URL isn't configured
+      if (!SUPABASE_URL) {
+        // Use mock data for local development
+        setTeamMembers([
+          { userId: 'owner-1', email: 'owner@agency.com', name: 'Agency Owner', role: 'Mastermind', createdAt: new Date().toISOString() },
+        ]);
+        setInvitations([]);
+        return;
+      }
+
       // Fetch team members
       const membersRes = await fetch(`${API_BASE}/team/members`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -90,7 +109,10 @@ export function TeamManagement() {
       }
     } catch (error) {
       console.error('Error fetching team data:', error);
-      toast.error('Failed to load team data');
+      // Don't show toast error in dev if API isn't configured
+      if (SUPABASE_URL) {
+        toast.error('Failed to load team data');
+      }
     } finally {
       setLoading(false);
     }

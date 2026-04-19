@@ -3,6 +3,7 @@
 import { Settings, CreditCard, Users, Link as LinkIcon, Building2, CalendarDays, Mail, Plus, Trash2, Save, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { motion } from 'motion/react';
 
 interface TeamMember {
   id: string;
