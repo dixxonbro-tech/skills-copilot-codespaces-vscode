@@ -59,7 +59,8 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('agency_owner');
+  const [agencyName, setAgencyName] = useState('');
+  const [industry, setIndustry] = useState('Wedding & Events');
   const [packages, setPackages] = useState('1-5');
   const [signupError, setSignupError] = useState('');
 
@@ -89,8 +90,10 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
           data: {
             full_name: fullName,
             phone: phone,
-            role: role,
+            agency_name: agencyName,
+            industry_type: industry,
             service_packages: packages,
+            role: 'agency_owner',
           }
         }
       });
@@ -302,18 +305,35 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
                     </div>
                   </div>
 
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-zinc-400 ml-1">Your Role</label>
+                    <label className="text-xs font-medium text-zinc-400 ml-1">Agency Name</label>
                     <div className="relative">
                       <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                      <input 
+                        type="text" 
+                        required
+                        value={agencyName}
+                        onChange={e => setAgencyName(e.target.value)}
+                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                        placeholder="Elite Events Co."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-zinc-400 ml-1">Industry Type</label>
+                    <div className="relative">
+                      <Sparkles className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                       <select 
-                        value={role}
-                        onChange={e => setRole(e.target.value)}
+                        value={industry}
+                        onChange={e => setIndustry(e.target.value)}
                         className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none"
                       >
-                        <option value="agency_owner">Agency Owner</option>
-                        <option value="staff">Event Planner / Coordinator</option>
-                        <option value="vendor">DJ / Entertainment Vendor</option>
+                        <option value="Wedding & Events">Wedding & Events</option>
+                        <option value="Corporate Production">Corporate Production</option>
+                        <option value="Entertainment Agency">Entertainment Agency</option>
+                        <option value="Freelance Coordinator">Freelance Coordinator</option>
                       </select>
                     </div>
                   </div>

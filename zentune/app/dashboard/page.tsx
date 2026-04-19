@@ -1,32 +1,50 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { Sparkles, Calendar, DollarSign, Users, CheckCircle2, ArrowRight } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Sparkles, Calendar, DollarSign, Users, CheckCircle2, ArrowRight, TrendingUp, Activity, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { EventSetupWizard } from '@/components/events/EventSetupWizard';
 
 const metrics = [
-  { label: 'Upcoming Events', value: '12', change: '+2 this week', icon: Calendar, color: 'text-blue-400', bg: 'bg-blue-400/10' },
-  { label: 'Total Revenue YTD', value: '$124,500', change: '+14% vs last year', icon: DollarSign, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-  { label: 'Active Vendors', value: '48', change: '3 pending approval', icon: Users, color: 'text-purple-400', bg: 'bg-purple-400/10' },
+  { label: 'Live Events', value: '03', change: '2 starting soon', icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+  { label: 'Upcoming', value: '12', change: '+2 this week', icon: Calendar, color: 'text-purple-400', bg: 'bg-purple-400/10' },
+  { label: 'Revenue YTD', value: '$124,500', change: '+14% vs last year', icon: TrendingUp, color: 'text-white', bg: 'bg-white/10' },
 ];
 
 const generatedTasks = [
-  { id: 1, title: 'Finalize catering menu for Smith Wedding', due: 'Today', status: 'Pending' },
-  { id: 2, title: 'Send invoice to TechCorp for Annual Retreat', due: 'Tomorrow', status: 'Pending' },
-  { id: 3, title: 'Confirm AV setup with Vendor #42', due: 'In 2 days', status: 'Completed' },
+  { id: 1, title: 'Finalize catering menu for Smith Wedding', due: 'Today', status: 'Pending', type: 'High Priority' },
+  { id: 2, title: 'Send invoice to TechCorp for Annual Retreat', due: 'Tomorrow', status: 'Pending', type: 'Financial' },
+  { id: 3, title: 'Confirm AV setup with Vendor #42', due: 'In 2 days', status: 'Completed', type: 'Coordination' },
 ];
 
 export default function DashboardOverview() {
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto space-y-12 pb-20">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard Overview</h1>
-          <p className="text-zinc-400 mt-1">Here is what's happening with your events today.</p>
+          <h1 className="text-5xl font-black tracking-tighter text-white leading-none">
+            Command Center.
+          </h1>
+          <p className="text-zinc-500 mt-4 text-lg font-medium max-w-xl">
+            Your agency's operational pulse. All systems are performing optimally.
+          </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors">
-          <Calendar className="w-4 h-4" />
-          New Event
-        </button>
+        <div className="flex items-center gap-4">
+          <button className="flex items-center gap-3 px-6 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all border border-white/5">
+            <Users className="w-4 h-4" />
+            Team Activity
+          </button>
+          <button 
+            onClick={() => setIsWizardOpen(true)}
+            className="flex items-center gap-3 px-8 py-4 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-purple-600/20 active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            New Event
+          </button>
+        </div>
       </div>
 
       {/* Metrics Row */}
@@ -37,85 +55,130 @@ export default function DashboardOverview() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm"
+            className="p-8 rounded-[2rem] border border-white/5 bg-[#0A0A0A] hover:border-white/10 transition-all group"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-medium text-zinc-400">{metric.label}</p>
-                <p className="mt-2 text-3xl font-semibold text-white">{metric.value}</p>
+            <div className="flex items-start justify-between mb-8">
+              <div className={`p-4 rounded-2xl ${metric.bg} group-hover:scale-110 transition-transform`}>
+                <metric.icon className={`w-6 h-6 ${metric.color}`} />
               </div>
-              <div className={`p-3 rounded-xl ${metric.bg}`}>
-                <metric.icon className={`w-5 h-5 ${metric.color}`} />
+              <div className="text-right">
+                 <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">{metric.label}</p>
+                 <p className="text-4xl font-black text-white tracking-tighter mt-1">{metric.value}</p>
               </div>
             </div>
-            <p className="mt-4 text-xs font-medium text-zinc-500">{metric.change}</p>
+            <div className="flex items-center gap-2">
+              <div className="h-1 flex-1 bg-white/5 rounded-full overflow-hidden">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: '70%' }}
+                  className="h-full bg-white/20"
+                />
+              </div>
+              <span className="text-[10px] font-black text-zinc-500 uppercase">{metric.change}</span>
+            </div>
           </motion.div>
         ))}
       </div>
 
       {/* Main Content Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Zynn Task Generator Widget */}
-        <div className="col-span-1 lg:col-span-2">
-          <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm h-full">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-indigo-400" />
-                </div>
-                <h2 className="text-lg font-semibold text-white">Zynn Generated Tasks</h2>
-              </div>
-              <button className="text-sm text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1">
-                View all <ArrowRight className="w-4 h-4" />
-              </button>
+        <div className="lg:col-span-8">
+          <div className="p-10 rounded-[2.5rem] border border-white/5 bg-[#0A0A0A] h-full relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+              <Sparkles className="w-32 h-32 text-purple-600" />
             </div>
-            
-            <div className="space-y-4">
-              {generatedTasks.map((task) => (
-                <div key={task.id} className="group flex items-center justify-between p-4 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors cursor-pointer">
-                  <div className="flex items-center gap-4">
-                    <button className={`w-5 h-5 rounded-full border flex items-center justify-center ${task.status === 'Completed' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'border-zinc-600 group-hover:border-indigo-400'}`}>
-                      {task.status === 'Completed' && <CheckCircle2 className="w-3 h-3" />}
-                    </button>
-                    <div>
-                      <p className={`font-medium ${task.status === 'Completed' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
-                        {task.title}
-                      </p>
-                      <p className="text-xs text-zinc-500 mt-1">Due {task.due}</p>
-                    </div>
+
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-10">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-600/20 flex items-center justify-center border border-purple-500/20">
+                    <Sparkles className="w-6 h-6 text-purple-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-black text-white tracking-tight">AI Task Engine</h2>
+                    <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest mt-1">Zynn Intelligence Active</p>
                   </div>
                 </div>
-              ))}
+                <button className="px-5 py-2 rounded-full border border-white/5 hover:bg-white/5 text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all">
+                  Manage Queue
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                {generatedTasks.map((task) => (
+                  <div key={task.id} className="group flex items-center justify-between p-6 rounded-3xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] transition-all cursor-pointer">
+                    <div className="flex items-center gap-6">
+                      <button className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${task.status === 'Completed' ? 'bg-emerald-500 border-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'border-white/10 group-hover:border-purple-500 group-hover:bg-purple-600/10'}`}>
+                        {task.status === 'Completed' && <CheckCircle2 className="w-4 h-4" />}
+                      </button>
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <p className={`text-lg font-black tracking-tight ${task.status === 'Completed' ? 'text-zinc-600' : 'text-white'}`}>
+                            {task.title}
+                          </p>
+                          <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${task.type === 'High Priority' ? 'bg-red-500/10 text-red-500' : 'bg-white/10 text-zinc-400'}`}>
+                            {task.type}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest mt-1">Due {task.due}</p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-zinc-800 group-hover:text-white transition-colors" />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Quick Actions / Recent Activity */}
-        <div className="col-span-1">
-           <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm h-full">
-             <h2 className="text-lg font-semibold text-white mb-6">Recent Activity</h2>
-             <div className="relative pl-4 space-y-6 before:absolute before:inset-y-0 before:left-[11px] before:w-[2px] before:bg-white/10">
+        {/* Recent Activity Feed */}
+        <div className="lg:col-span-4">
+           <div className="p-10 rounded-[2.5rem] border border-white/5 bg-[#0A0A0A] h-full">
+             <h2 className="text-2xl font-black text-white tracking-tight mb-10">Live Stream</h2>
+             <div className="relative pl-6 space-y-8 before:absolute before:inset-y-0 before:left-[11px] before:w-[2px] before:bg-white/5">
                 <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">Invoice #1024 Paid</p>
-                  <p className="text-xs text-zinc-500 mt-1">10 mins ago</p>
+                  <div className="absolute -left-[18px] w-3 h-3 rounded-full bg-emerald-500 ring-[8px] ring-black shadow-lg shadow-emerald-500/20" />
+                  <p className="text-sm font-black text-white tracking-tight">Invoice #1024 Paid</p>
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mt-1">10 mins ago • Client Portal</p>
                 </div>
                 <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-blue-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">New Vendor Proposal</p>
-                  <p className="text-xs text-zinc-500 mt-1">2 hours ago</p>
+                  <div className="absolute -left-[18px] w-3 h-3 rounded-full bg-blue-500 ring-[8px] ring-black" />
+                  <p className="text-sm font-black text-white tracking-tight">New Vendor Proposal</p>
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mt-1">2 hours ago • System</p>
                 </div>
-                <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-purple-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">Client Portal Accessed</p>
-                  <p className="text-xs text-zinc-500 mt-1">5 hours ago</p>
+                <div className="relative opacity-60">
+                  <div className="absolute -left-[18px] w-3 h-3 rounded-full bg-purple-500 ring-[8px] ring-black" />
+                  <p className="text-sm font-black text-white tracking-tight">Portal Accessed</p>
+                  <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mt-1">5 hours ago • IP: 192.168.1.1</p>
+                </div>
+             </div>
+
+             <div className="mt-12 p-6 rounded-3xl bg-white/5 border border-white/5">
+                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-4">Storage Usage</p>
+                <div className="flex items-center justify-between text-xs font-black mb-2">
+                  <span className="text-white">42.8 GB / 100 GB</span>
+                  <span className="text-zinc-500">42%</span>
+                </div>
+                <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-full w-[42%] bg-gradient-to-r from-purple-500 to-indigo-600" />
                 </div>
              </div>
            </div>
         </div>
 
       </div>
+
+      <EventSetupWizard 
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        importedEvents={[{ name: 'New Event', date: new Date().toISOString() }]}
+        onComplete={() => {
+          setIsWizardOpen(false);
+          // Refresh dashboard data
+        }}
+      />
     </div>
   );
 }

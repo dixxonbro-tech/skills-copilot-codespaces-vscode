@@ -1,11 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { CreditCard, DollarSign, FileText, SplitSquareHorizontal, Plus, ArrowRight, Lock, Loader2, X, Send, Download, Sparkles, Edit3, Check } from 'lucide-react';
+import { CreditCard, DollarSign, FileText, SplitSquareHorizontal, Plus, ArrowRight, Lock, Loader2, X, Send, Download, Sparkles, Edit3, Check, TrendingUp, AlertCircle, Filter } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { generateStripeInvoice, finalizeAndSendInvoice } from '@/app/actions/stripe';
 import { ZynnSidebar, ZynnMessage } from '@/components/shared/ZynnSidebar';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, LineChart, Line, AreaChart, Area
+} from 'recharts';
+import { CustomReportsModal } from '@/components/finance/CustomReportsModal';
+import { TaxManagementModal } from '@/components/finance/TaxManagementModal';
+import { PaymentPlanManagerModal } from '@/components/finance/PaymentPlanManagerModal';
+
+const REVENUE_DATA = [
+  { name: 'Jan', revenue: 45000, profit: 12000 },
+  { name: 'Feb', revenue: 52000, profit: 15000 },
+  { name: 'Mar', revenue: 48000, profit: 11000 },
+  { name: 'Apr', revenue: 61000, profit: 19000 },
+  { name: 'May', revenue: 55000, profit: 16000 },
+  { name: 'Jun', revenue: 67000, profit: 21000 },
+];
+
+const MARGIN_DATA = [
+  { name: 'Direct Costs', value: 65 },
+  { name: 'Overhead', value: 15 },
+  { name: 'Net Profit', value: 20 },
+];
+
+const COLORS = ['#ef4444', '#f59e0b', '#10b981'];
 
 export default function FinancialsDashboardPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'splits' | 'invoices'>('splits');
@@ -30,6 +54,11 @@ export default function FinancialsDashboardPage() {
   const [isSending, setIsSending] = useState(false);
   const [isZynnOpen, setIsZynnOpen] = useState(false);
   const [zynnInitialMessage, setZynnInitialMessage] = useState<string | undefined>(undefined);
+
+  // New Modal States
+  const [showReportsModal, setShowReportsModal] = useState(false);
+  const [showTaxModal, setShowTaxModal] = useState(false);
+  const [showPaymentPlansModal, setShowPaymentPlansModal] = useState(false);
 
   const handleGenerateInvoice = async () => {
     setIsGeneratingInvoice(true);
@@ -305,10 +334,351 @@ export default function FinancialsDashboardPage() {
         </div>
       )}
       
-      {(activeTab === 'overview' || activeTab === 'events') && (
-        <div className="flex flex-col items-center justify-center h-64 text-zinc-500">
-          <SplitSquareHorizontal className="w-12 h-12 mb-4 opacity-20" />
-          <p>This view is under construction. Please use Vendor Splits or Invoices.</p>
+      {activeTab === 'overview' && (
+        <div className="space-y-8 pb-20">
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* YTD Revenue */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-[#121212] rounded-2xl p-6 border border-white/10 shadow-xl relative overflow-hidden group"
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-emerald-500/10 transition-colors" />
+              <div className="flex items-start justify-between mb-4 relative z-10">
+                <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center border border-emerald-500/30">
+                  <DollarSign className="w-6 h-6 text-emerald-400" />
+                </div>
+                <div className="px-3 py-1 bg-emerald-500/20 rounded-full text-xs text-emerald-400 flex items-center gap-1 border border-emerald-500/30">
+                  <TrendingUp className="w-3 h-3" />
+                  +24.8%
+                </div>
+              </div>
+              <div className="mb-4 relative z-10">
+                <p className="text-sm text-zinc-400 mb-1">YTD Gross Revenue</p>
+                <p className="text-4xl text-white font-bold tracking-tight">$287,500.00</p>
+              </div>
+              <div className="flex items-center gap-2 relative z-10">
+                <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-500 w-3/4 rounded-full" />
+                </div>
+                <span className="text-[10px] text-zinc-500 font-bold uppercase">75% of Goal</span>
+              </div>
+            </motion.div>
+
+            {/* Projected Pipeline */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-[#121212] rounded-2xl p-6 border border-white/10 shadow-xl relative overflow-hidden group"
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-indigo-500/10 transition-colors" />
+              <div className="flex items-start justify-between mb-4 relative z-10">
+                <div className="w-12 h-12 bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30">
+                  <TrendingUp className="w-6 h-6 text-indigo-400" />
+                </div>
+                <div className="px-3 py-1 bg-indigo-500/20 rounded-full text-xs text-indigo-400 border border-indigo-500/30">
+                  Q2 2026
+                </div>
+              </div>
+              <div className="mb-4 relative z-10">
+                <p className="text-sm text-zinc-400 mb-1">Projected Pipeline</p>
+                <p className="text-4xl text-white font-bold tracking-tight">$425,000.00</p>
+              </div>
+              <div className="flex items-center gap-2 relative z-10">
+                <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-full bg-indigo-500 w-2/3 rounded-full" />
+                </div>
+                <span className="text-[10px] text-zinc-500 font-bold uppercase">In Negotiation</span>
+              </div>
+            </motion.div>
+
+            {/* Outstanding Invoices */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-[#121212] rounded-2xl p-6 border border-white/10 shadow-xl relative overflow-hidden group"
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-red-500/10 transition-colors" />
+              <div className="flex items-start justify-between mb-4 relative z-10">
+                <div className="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center border border-red-500/30">
+                  <AlertCircle className="w-6 h-6 text-red-400" />
+                </div>
+                <div className="px-3 py-1 bg-red-500/20 rounded-full text-xs text-red-400 border border-red-500/30">
+                  3 Overdue
+                </div>
+              </div>
+              <div className="mb-4 relative z-10">
+                <p className="text-sm text-zinc-400 mb-1">Outstanding Receivables</p>
+                <p className="text-4xl text-white font-bold tracking-tight">$38,200.00</p>
+              </div>
+              <div className="flex items-center gap-2 relative z-10">
+                <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-full bg-red-500 w-1/4 rounded-full" />
+                </div>
+                <span className="text-[10px] text-zinc-500 font-bold uppercase">Critical Follow-up</span>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Charts Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-[#121212] p-6 rounded-2xl border border-white/10 shadow-xl">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-medium text-white">Revenue vs Profit</h3>
+                  <p className="text-sm text-zinc-500">Monthly performance analytics for the current fiscal year.</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 bg-indigo-500 rounded-full" />
+                    <span className="text-xs text-zinc-400">Revenue</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 bg-emerald-500 rounded-full" />
+                    <span className="text-xs text-zinc-400">Profit</span>
+                  </div>
+                </div>
+              </div>
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={REVENUE_DATA}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
+                    <XAxis 
+                      dataKey="name" 
+                      stroke="#71717a" 
+                      fontSize={12} 
+                      tickLine={false} 
+                      axisLine={false}
+                    />
+                    <YAxis 
+                      stroke="#71717a" 
+                      fontSize={12} 
+                      tickLine={false} 
+                      axisLine={false}
+                      tickFormatter={(value) => `$${value/1000}k`}
+                    />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#18181b', border: '1px solid #3f3f46', borderRadius: '8px' }}
+                      itemStyle={{ fontSize: '12px' }}
+                    />
+                    <Area type="monotone" dataKey="revenue" stroke="#6366f1" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="profit" stroke="#10b981" fillOpacity={1} fill="url(#colorProfit)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-[#121212] p-6 rounded-2xl border border-white/10 shadow-xl">
+              <h3 className="text-lg font-medium text-white mb-6">Expense Distribution</h3>
+              <div className="h-[240px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={MARGIN_DATA}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {MARGIN_DATA.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#18181b', border: '1px solid #3f3f46', borderRadius: '8px' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="space-y-3 mt-4">
+                {MARGIN_DATA.map((item, index) => (
+                  <div key={item.name} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index] }} />
+                      <span className="text-sm text-zinc-400">{item.name}</span>
+                    </div>
+                    <span className="text-sm font-medium text-white">{item.value}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Actions & Modals Section */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <button 
+              onClick={() => setShowReportsModal(true)}
+              className="flex flex-col items-center justify-center gap-3 p-6 bg-[#121212] hover:bg-white/5 border border-white/10 rounded-2xl transition-all group"
+            >
+              <div className="w-10 h-10 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
+                <FileText className="w-5 h-5" />
+              </div>
+              <span className="text-sm font-medium">Financial Reports</span>
+            </button>
+            <button 
+              onClick={() => toast.info("Bank Reconciliation feature coming soon.")}
+              className="flex flex-col items-center justify-center gap-3 p-6 bg-[#121212] hover:bg-white/5 border border-white/10 rounded-2xl transition-all group"
+            >
+              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                <Check className="w-5 h-5" />
+              </div>
+              <span className="text-sm font-medium">Bank Reconciliation</span>
+            </button>
+            <button 
+              onClick={() => setShowTaxModal(true)}
+              className="flex flex-col items-center justify-center gap-3 p-6 bg-[#121212] hover:bg-white/5 border border-white/10 rounded-2xl transition-all group"
+            >
+              <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
+                <DollarSign className="w-5 h-5" />
+              </div>
+              <span className="text-sm font-medium">Tax Management</span>
+            </button>
+            <button 
+              onClick={() => setShowPaymentPlansModal(true)}
+              className="flex flex-col items-center justify-center gap-3 p-6 bg-[#121212] hover:bg-white/5 border border-white/10 rounded-2xl transition-all group"
+            >
+              <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <span className="text-sm font-medium">Payment Plans</span>
+            </button>
+          </div>
+
+          {/* Detailed Ledger Section */}
+          <div className="bg-[#121212] rounded-2xl border border-white/10 overflow-hidden shadow-xl">
+            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+              <div>
+                <h2 className="text-xl text-white font-medium">Global Transaction Ledger</h2>
+                <p className="text-sm text-zinc-500">Real-time stream of all financial activity across your agency.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                  <select className="pl-9 pr-4 py-2 bg-black/40 border border-white/10 rounded-lg text-sm text-zinc-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all appearance-none cursor-pointer">
+                    <option>All Transactions</option>
+                    <option>Inbound (Revenue)</option>
+                    <option>Outbound (Expenses)</option>
+                  </select>
+                </div>
+                <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-white text-sm flex items-center gap-2 border border-white/10 transition-colors">
+                  <Download className="w-4 h-4" /> Export Ledger
+                </button>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-white/5">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Entity / Event</th>
+                    <th className="px-6 py-4 text-left text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Vendor / Recipient</th>
+                    <th className="px-6 py-4 text-left text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Category</th>
+                    <th className="px-6 py-4 text-left text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Amount</th>
+                    <th className="px-6 py-4 text-left text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Status</th>
+                    <th className="px-6 py-4 text-right text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {[
+                    { event: 'Miller Wedding', vendor: 'Mike Torres DJ', amount: 1800, status: 'paid', category: 'Entertainment', date: '2026-05-12' },
+                    { event: 'Johnson Gala', vendor: 'Premier Catering', amount: 8500, status: 'overdue', category: 'Catering', date: '2026-05-15' },
+                    { event: 'Chen Anniversary', vendor: 'Elegant Florals', amount: 2400, status: 'pending', category: 'Decor', date: '2026-05-18' },
+                    { event: 'Vanguard Conf', vendor: 'Convention Center', amount: 12500, status: 'paid', category: 'Venue', date: '2026-05-20' },
+                    { event: 'Sarah Birthday', vendor: 'Bake My Day', amount: 450, status: 'paid', category: 'Food', date: '2026-05-22' },
+                  ].map((p, i) => (
+                    <tr key={i} className="hover:bg-white/5 transition-colors group">
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="text-sm text-white font-medium">{p.event}</span>
+                          <span className="text-[10px] text-zinc-500 font-mono uppercase">{p.date}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-zinc-300">{p.vendor}</td>
+                      <td className="px-6 py-4">
+                        <span className="px-2 py-1 bg-white/5 rounded text-[10px] text-zinc-400 font-medium">{p.category}</span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`text-sm font-mono font-bold ${p.status === 'overdue' ? 'text-red-400' : 'text-emerald-400'}`}>
+                          ${p.amount.toLocaleString()}.00
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
+                          p.status === 'paid' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 
+                          p.status === 'pending' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 
+                          'bg-red-500/10 text-red-400 border-red-500/20'
+                        }`}>
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button className="text-zinc-500 hover:text-white transition-colors">
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-6 py-4 bg-white/5 border-t border-white/5 flex items-center justify-between">
+              <p className="text-xs text-zinc-500">Showing 5 of 142 transactions</p>
+              <div className="flex gap-2">
+                <button className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Previous</button>
+                <button className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'events' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[
+            { name: 'The Miller Wedding', budget: 45000, profit: 12500, status: 'Active' },
+            { name: 'Johnson Corporate Gala', budget: 120000, profit: 32000, status: 'Lead' },
+            { name: 'Chen Anniversary Party', budget: 15000, profit: 4500, status: 'Completed' },
+          ].map((event, i) => (
+            <div key={i} className="bg-[#121212] p-6 rounded-2xl border border-white/10 hover:border-emerald/30 transition-all cursor-pointer group">
+              <div className="flex justify-between items-start mb-6">
+                <div>
+                  <h3 className="text-xl font-medium text-white group-hover:text-emerald transition-colors">{event.name}</h3>
+                  <span className={`inline-block mt-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-widest ${
+                    event.status === 'Active' ? 'bg-emerald/10 text-emerald' : 
+                    event.status === 'Lead' ? 'bg-purple/10 text-purple' : 
+                    'bg-zinc-800 text-zinc-400'
+                  }`}>
+                    {event.status}
+                  </span>
+                </div>
+                <ArrowRight className="w-5 h-5 text-zinc-600 group-hover:text-emerald transition-all transform group-hover:translate-x-1" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 bg-white/5 rounded-xl">
+                  <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1">Total Budget</p>
+                  <p className="text-lg font-mono text-white">${event.budget.toLocaleString()}</p>
+                </div>
+                <div className="p-3 bg-emerald/5 rounded-xl border border-emerald/10">
+                  <p className="text-[10px] text-emerald/50 uppercase font-bold mb-1">Net Margin</p>
+                  <p className="text-lg font-mono text-emerald">${event.profit.toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -392,6 +762,20 @@ export default function FinancialsDashboardPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Financial Modals */}
+      <CustomReportsModal 
+        isOpen={showReportsModal} 
+        onClose={() => setShowReportsModal(false)} 
+      />
+      <TaxManagementModal 
+        isOpen={showTaxModal} 
+        onClose={() => setShowTaxModal(false)} 
+      />
+      <PaymentPlanManagerModal 
+        isOpen={showPaymentPlansModal} 
+        onClose={() => setShowPaymentPlansModal(false)} 
+      />
 
       <ZynnSidebar 
         isOpen={isZynnOpen}

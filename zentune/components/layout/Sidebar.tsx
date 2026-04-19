@@ -18,6 +18,7 @@ const navItems = [
   { name: 'Events', href: '/dashboard/events', icon: CalendarDays },
   { name: 'Tasks', href: '/dashboard/tasks', icon: Sparkles },
   { name: 'Financials', href: '/dashboard/financials', icon: CreditCard },
+  { name: 'Team', href: '/dashboard/team', icon: Users },
   { name: 'Vendors & Staff', href: '/dashboard/vendors', icon: Users },
   { name: 'Documents', href: '/dashboard/documents', icon: FileText },
   { name: 'Analytics', href: '/dashboard/analytics', icon: PieChart },

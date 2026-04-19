@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import { UserCircle2 } from 'lucide-react';
 
+import { MastermindProvider } from '@/context/MastermindContext';
+
 export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ';
 
 export default function DashboardLayout({
@@ -14,7 +16,8 @@ export default function DashboardLayout({
   const [role, setRole] = useState<UserRole>('Mastermind');
 
   return (
-    <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
+    <MastermindProvider>
+      <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 relative">
         <header className="h-16 border-b border-white/10 flex items-center px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50">
@@ -44,6 +47,6 @@ export default function DashboardLayout({
           {children}
         </main>
       </div>
-    </div>
+    </MastermindProvider>
   );
 }

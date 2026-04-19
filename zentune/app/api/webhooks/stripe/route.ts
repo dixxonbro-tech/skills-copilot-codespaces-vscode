@@ -40,11 +40,11 @@ export async function POST(req: Request) {
         // 1. Fetch user data to get the company name from full_name or email
         const { data: userProfile } = await supabaseAdmin
           .from('user_profiles')
-          .select('full_name')
+          .select('full_name, agency_name')
           .eq('id', userId)
           .single();
 
-        const companyName = userProfile?.full_name ? `${userProfile.full_name}'s Agency` : 'My Zyntune Agency';
+        const companyName = userProfile?.agency_name || (userProfile?.full_name ? `${userProfile.full_name}'s Agency` : 'My Zyntune Agency');
 
         // 2. Create an Agency record
         const { data: agency, error: agencyError } = await supabaseAdmin
