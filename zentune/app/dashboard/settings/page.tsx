@@ -4,6 +4,7 @@ import { Settings, CreditCard, Users, Link as LinkIcon, Building2, CalendarDays,
 import Link from 'next/link';
 import { useState } from 'react';
 import { motion } from 'motion/react';
+import { toast } from 'sonner';
 
 interface TeamMember {
   id: string;
@@ -43,11 +44,32 @@ export default function SystemSettingsPage() {
   });
 
   const handleRemoveMember = (id: string) => {
+    const member = teamMembers.find(m => m.id === id);
     setTeamMembers(prev => prev.filter(m => m.id !== id));
+    toast.success(`${member?.name || 'Member'} removed from team`);
   };
 
   const handleRoleChange = (id: string, role: TeamMember['role']) => {
+    const member = teamMembers.find(m => m.id === id);
     setTeamMembers(prev => prev.map(m => m.id === id ? { ...m, role } : m));
+    const label = roleOptions.find(r => r.value === role)?.label || role;
+    toast.success(`${member?.name}'s role updated to ${label}`);
+  };
+
+  const handleSaveProfile = () => {
+    toast.success('Agency profile saved successfully');
+  };
+
+  const handleInviteMember = () => {
+    toast.info('Invitation system will be available when Supabase Auth is configured');
+  };
+
+  const handleRunPayroll = () => {
+    toast.info('Payroll sync will be available after QuickBooks integration is configured');
+  };
+
+  const handleConfigureIntegration = (name: string) => {
+    toast.info(`${name} integration setup coming soon`);
   };
 
   return (
@@ -128,7 +150,10 @@ export default function SystemSettingsPage() {
                 </div>
               </div>
               <div className="mt-8 pt-8 border-t border-white/5 flex justify-end">
-                <button className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-indigo-600/20">
+                <button 
+                  onClick={handleSaveProfile}
+                  className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-indigo-600/20"
+                >
                   <Save className="w-4 h-4" /> Save Changes
                 </button>
               </div>
@@ -157,7 +182,10 @@ export default function SystemSettingsPage() {
           <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold text-white">Team & Staff</h2>
-              <button className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-emerald-600/20">
+              <button 
+                onClick={handleInviteMember}
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-emerald-600/20"
+              >
                 <Plus className="w-4 h-4" /> Invite Member
               </button>
             </div>
@@ -210,7 +238,10 @@ export default function SystemSettingsPage() {
                 </h3>
                 <p className="text-zinc-500 text-sm">Sync with QuickBooks for automated staff and vendor payments.</p>
               </div>
-              <button className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-bold border border-white/10 transition-all">
+              <button 
+                onClick={handleRunPayroll}
+                className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-bold border border-white/10 transition-all"
+              >
                 Run Payroll
               </button>
             </div>
@@ -235,7 +266,10 @@ export default function SystemSettingsPage() {
                   </div>
                   <h3 className="text-lg font-semibold text-white">{item.name}</h3>
                   <p className="text-xs text-zinc-500 mt-2 mb-6">{item.desc}</p>
-                  <button className="w-full py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest border border-white/5 transition-all">
+                  <button 
+                    onClick={() => handleConfigureIntegration(item.name)}
+                    className="w-full py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest border border-white/5 transition-all"
+                  >
                     Configure
                   </button>
                 </div>

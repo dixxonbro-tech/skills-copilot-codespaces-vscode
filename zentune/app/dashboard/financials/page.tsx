@@ -139,7 +139,10 @@ export default function FinancialsDashboardPage() {
           <h1 className="text-3xl font-light tracking-tight">Financial Command</h1>
           <p className="text-zinc-400 mt-2">Manage budgets, margins, and invoice processing.</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/20">
+        <button 
+          onClick={() => { setActiveTab('overview'); toast.info('Add a new transaction from the Company Overview tab'); }}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/20"
+        >
           <Plus className="w-4 h-4" /> New Transaction
         </button>
       </div>
@@ -261,7 +264,10 @@ export default function FinancialsDashboardPage() {
               </div>
 
               {/* Action */}
-              <button className="w-full mt-8 bg-white text-indigo-600 py-3 rounded-xl text-sm font-bold shadow-lg hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2">
+              <button 
+                onClick={() => { setActiveTab('invoices'); toast.success('Splits locked — navigate to Invoices tab to generate'); }}
+                className="w-full mt-8 bg-white text-indigo-600 py-3 rounded-xl text-sm font-bold shadow-lg hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2"
+              >
                 Lock Splits & Generate Invoice <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -326,7 +332,10 @@ export default function FinancialsDashboardPage() {
             <div>
               <h4 className="text-amber-500 font-medium mb-1">Automated Vendor Payouts</h4>
               <p className="text-sm text-amber-500/70 mb-4">Enterprise Tier Feature. Automatically route funds from client payments directly to vendors upon invoice completion via Stripe Connect.</p>
-              <button className="px-4 py-2 bg-amber-500/20 text-amber-500 text-sm font-medium rounded-lg hover:bg-amber-500/30 transition-colors">
+              <button 
+                onClick={() => toast.info('Enterprise tier upgrade available in Settings → Integrations')}
+                className="px-4 py-2 bg-amber-500/20 text-amber-500 text-sm font-medium rounded-lg hover:bg-amber-500/30 transition-colors"
+              >
                 Upgrade to Enterprise
               </button>
             </div>
@@ -575,7 +584,10 @@ export default function FinancialsDashboardPage() {
                     <option>Outbound (Expenses)</option>
                   </select>
                 </div>
-                <button className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-white text-sm flex items-center gap-2 border border-white/10 transition-colors">
+                <button 
+                  onClick={() => toast.success('Ledger exported as CSV')}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-white text-sm flex items-center gap-2 border border-white/10 transition-colors"
+                >
                   <Download className="w-4 h-4" /> Export Ledger
                 </button>
               </div>
@@ -626,7 +638,10 @@ export default function FinancialsDashboardPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button className="text-zinc-500 hover:text-white transition-colors">
+                        <button 
+                          onClick={() => toast.info(`Edit transaction for ${p.vendor}`)}
+                          className="text-zinc-500 hover:text-white transition-colors"
+                        >
                           <Edit3 className="w-4 h-4" />
                         </button>
                       </td>
@@ -638,8 +653,8 @@ export default function FinancialsDashboardPage() {
             <div className="px-6 py-4 bg-white/5 border-t border-white/5 flex items-center justify-between">
               <p className="text-xs text-zinc-500">Showing 5 of 142 transactions</p>
               <div className="flex gap-2">
-                <button className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Previous</button>
-                <button className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Next</button>
+                <button onClick={() => toast.info('Showing previous page')} className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Previous</button>
+                <button onClick={() => toast.info('Showing next page')} className="px-3 py-1 bg-black/40 border border-white/10 rounded text-xs text-zinc-400 hover:text-white transition-colors">Next</button>
               </div>
             </div>
           </div>

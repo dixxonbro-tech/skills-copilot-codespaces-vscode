@@ -3,7 +3,9 @@
 import { motion } from 'motion/react';
 import { Sparkles, Calendar, DollarSign, Users, CheckCircle2, ArrowRight, TrendingUp, Activity, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { EventSetupWizard } from '@/components/events/EventSetupWizard';
+import { toast } from 'sonner';
 
 const metrics = [
   { label: 'Live Events', value: '03', change: '2 starting soon', icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
@@ -19,6 +21,18 @@ const generatedTasks = [
 
 export default function DashboardOverview() {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [tasks, setTasks] = useState(generatedTasks);
+  const router = useRouter();
+
+  const toggleTask = (id: number) => {
+    setTasks(prev => prev.map(t => 
+      t.id === id ? { ...t, status: t.status === 'Completed' ? 'Pending' : 'Completed' } : t
+    ));
+    const task = tasks.find(t => t.id === id);
+    if (task?.status === 'Pending') {
+      toast.success(`"${task.title}" marked as complete`);
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto space-y-12 pb-20">
@@ -33,7 +47,10 @@ export default function DashboardOverview() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <button className="flex items-center gap-3 px-6 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all border border-white/5">
+          <button 
+            onClick={() => router.push('/dashboard/team')}
+            className="flex items-center gap-3 px-6 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all border border-white/5"
+          >
             <Users className="w-4 h-4" />
             Team Activity
           </button>
@@ -101,16 +118,26 @@ export default function DashboardOverview() {
                     <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest mt-1">Zynn Intelligence Active</p>
                   </div>
                 </div>
-                <button className="px-5 py-2 rounded-full border border-white/5 hover:bg-white/5 text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all">
+                <button 
+                  onClick={() => router.push('/dashboard/tasks')}
+                  className="px-5 py-2 rounded-full border border-white/5 hover:bg-white/5 text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all"
+                >
                   Manage Queue
                 </button>
               </div>
               
               <div className="space-y-4">
-                {generatedTasks.map((task) => (
-                  <div key={task.id} className="group flex items-center justify-between p-6 rounded-3xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] transition-all cursor-pointer">
+                {tasks.map((task) => (
+                  <div 
+                    key={task.id} 
+                    onClick={() => router.push('/dashboard/tasks')}
+                    className="group flex items-center justify-between p-6 rounded-3xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] transition-all cursor-pointer"
+                  >
                     <div className="flex items-center gap-6">
-                      <button className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${task.status === 'Completed' ? 'bg-emerald-500 border-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'border-white/10 group-hover:border-purple-500 group-hover:bg-purple-600/10'}`}>
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); toggleTask(task.id); }}
+                        className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${task.status === 'Completed' ? 'bg-emerald-500 border-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'border-white/10 group-hover:border-purple-500 group-hover:bg-purple-600/10'}`}
+                      >
                         {task.status === 'Completed' && <CheckCircle2 className="w-4 h-4" />}
                       </button>
                       <div>

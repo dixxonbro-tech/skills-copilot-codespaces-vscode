@@ -133,6 +133,12 @@ export function TeamManagement() {
       return;
     }
 
+    if (!SUPABASE_URL) {
+      toast.info('Team invitations will be available once the API is configured');
+      setInviteDialogOpen(false);
+      return;
+    }
+
     try {
       const res = await fetch(`${API_BASE}/team/invite`, {
         method: 'POST',
@@ -189,6 +195,7 @@ export function TeamManagement() {
   };
 
   const handleCancelInvitation = async (invitationId: string) => {
+    if (!SUPABASE_URL) { toast.info('API not configured'); return; }
     try {
       const res = await fetch(`${API_BASE}/team/invitation/${invitationId}`, {
         method: 'DELETE',
@@ -216,6 +223,7 @@ export function TeamManagement() {
   };
 
   const handleUpdateRole = async (userId: string, newRole: AppRole) => {
+    if (!SUPABASE_URL) { toast.info('API not configured'); return; }
     try {
       const res = await fetch(`${API_BASE}/team/member/${userId}/role`, {
         method: 'PUT',
@@ -241,6 +249,7 @@ export function TeamManagement() {
   };
 
   const handleRemoveMember = async (userId: string, name: string) => {
+    if (!SUPABASE_URL) { toast.info('API not configured'); return; }
     if (!confirm(`Are you sure you want to remove ${name} from the team?`)) {
       return;
     }

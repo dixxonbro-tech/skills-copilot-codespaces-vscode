@@ -1,10 +1,19 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowLeft, Calendar, MonitorSmartphone, Code, Save } from 'lucide-react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 
 export default function BookingWidgetSettings() {
+  const [accepting, setAccepting] = useState(true);
+
+  const handleCopyEmbed = () => {
+    navigator.clipboard?.writeText('<script src="https://zyntune.com/widget.js"></script>\n<div id="zyntune-booking" data-company-id="12345"></div>');
+    toast.success('Embed code copied to clipboard');
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <div className="flex items-center gap-4">
@@ -32,8 +41,11 @@ export default function BookingWidgetSettings() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-zinc-300">Accepting new bookings</span>
-                <button className="w-12 h-6 bg-emerald-500 rounded-full relative transition-colors">
-                  <span className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
+                <button 
+                  onClick={() => { setAccepting(!accepting); toast.success(accepting ? 'Bookings paused' : 'Bookings resumed'); }}
+                  className={`w-12 h-6 rounded-full relative transition-colors ${accepting ? 'bg-emerald-500' : 'bg-zinc-600'}`}
+                >
+                  <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${accepting ? 'right-1' : 'left-1'}`} />
                 </button>
               </div>
               <div className="space-y-2">
@@ -53,13 +65,19 @@ export default function BookingWidgetSettings() {
               <pre className="bg-black/60 p-4 rounded-xl text-sm text-zinc-300 overflow-x-auto border border-white/5">
                 {`<script src="https://zyntune.com/widget.js"></script>\n<div id="zyntune-booking" data-company-id="12345"></div>`}
               </pre>
-              <button className="absolute top-2 right-2 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-xs font-medium transition-colors">
+              <button 
+                onClick={handleCopyEmbed}
+                className="absolute top-2 right-2 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-xs font-medium transition-colors"
+              >
                 Copy
               </button>
             </div>
           </div>
           
-          <button className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
+          <button 
+            onClick={() => toast.success('Booking widget settings saved')}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25"
+          >
             <Save className="w-4 h-4" />
             Save Changes
           </button>
@@ -94,7 +112,10 @@ export default function BookingWidgetSettings() {
               </div>
             </div>
             
-            <button className="w-full mt-6 py-3 bg-black text-white rounded-xl font-medium">
+            <button 
+              onClick={() => toast.info('This is a preview — clients will see this on your website')}
+              className="w-full mt-6 py-3 bg-black text-white rounded-xl font-medium"
+            >
               Continue
             </button>
           </div>

@@ -5,6 +5,7 @@ import { Plus, Search, Filter, LayoutGrid, Kanban, Calendar, User } from 'lucide
 import { motion } from 'motion/react';
 import EventCard, { EventData, EventType } from '@/components/events/EventCard';
 import { EventSetupWizard } from '@/components/events/EventSetupWizard';
+import { toast } from 'sonner';
 
 const columns = [
   { id: 'Lead', title: 'Leads', color: '#8B5CF6' },
@@ -216,7 +217,10 @@ export default function EventsHub() {
                       </motion.div>
                     ))}
                     
-                    <button className="w-full py-2 border border-dashed border-white/5 hover:border-white/10 rounded-lg text-[11px] text-zinc-600 hover:text-zinc-400 transition-all flex items-center justify-center gap-2 group">
+                    <button 
+                      onClick={() => setIsWizardOpen(true)}
+                      className="w-full py-2 border border-dashed border-white/5 hover:border-white/10 rounded-lg text-[11px] text-zinc-600 hover:text-zinc-400 transition-all flex items-center justify-center gap-2 group"
+                    >
                       <Plus className="w-3 h-3 group-hover:scale-110 transition-transform" />
                       Add to {column.title}
                     </button>
