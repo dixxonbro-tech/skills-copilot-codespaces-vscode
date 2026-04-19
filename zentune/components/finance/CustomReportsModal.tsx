@@ -167,7 +167,7 @@ export function CustomReportsModal({ onClose, transactions, invoices }: CustomRe
   );
 }
 
-function ProfitLossPreview({ transactions }: { transactions: any[] }) {
+function ProfitLossPreview({ transactions = [] }: { transactions: any[] }) {
   const income = transactions.filter(t => t.type === "income" && t.status === "paid").reduce((sum, t) => sum + t.amount, 0);
   const expenses = transactions.filter(t => t.type === "expense" && t.status === "paid").reduce((sum, t) => sum + t.amount, 0);
   const netProfit = income - expenses;
@@ -211,7 +211,7 @@ function ProfitLossPreview({ transactions }: { transactions: any[] }) {
   );
 }
 
-function CashFlowPreview({ transactions }: { transactions: any[] }) {
+function CashFlowPreview({ transactions = [] }: { transactions: any[] }) {
   const cashIn = transactions.filter(t => t.type === "income" && t.status === "paid").reduce((sum, t) => sum + t.amount, 0);
   const cashOut = transactions.filter(t => t.type === "expense" && t.status === "paid").reduce((sum, t) => sum + t.amount, 0);
   const netCashFlow = cashIn - cashOut;
@@ -238,7 +238,7 @@ function CashFlowPreview({ transactions }: { transactions: any[] }) {
   );
 }
 
-function ExpenseBreakdownPreview({ transactions }: { transactions: any[] }) {
+function ExpenseBreakdownPreview({ transactions = [] }: { transactions: any[] }) {
   const categories: Record<string, number> = {};
   transactions
     .filter(t => t.type === "expense" && t.status === "paid")
@@ -275,7 +275,7 @@ function ExpenseBreakdownPreview({ transactions }: { transactions: any[] }) {
   );
 }
 
-function ClientRevenuePreview({ invoices }: { invoices: any[] }) {
+function ClientRevenuePreview({ invoices = [] }: { invoices: any[] }) {
   const totalRevenue = invoices.reduce((sum, inv) => sum + inv.total, 0);
   const paidInvoices = invoices.filter(inv => inv.status === "paid").length;
   const pendingInvoices = invoices.filter(inv => inv.status !== "paid").length;
@@ -300,7 +300,7 @@ function ClientRevenuePreview({ invoices }: { invoices: any[] }) {
   );
 }
 
-function TaxSummaryPreview({ transactions }: { transactions: any[] }) {
+function TaxSummaryPreview({ transactions = [] }: { transactions: any[] }) {
   const deductibleExpenses = transactions
     .filter(t => t.type === "expense" && t.status === "paid")
     .reduce((sum, t) => sum + t.amount, 0);
