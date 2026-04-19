@@ -78,26 +78,18 @@ export function TeamManagement() {
     try {
       setLoading(true);
 
-      // Skip network requests if Supabase URL isn't configured
-      if (!SUPABASE_URL) {
-        // Use mock data for local development
-        setTeamMembers([
-          { userId: 'owner-1', email: 'owner@agency.com', name: 'Agency Owner', role: 'Mastermind', createdAt: new Date().toISOString() },
-        ]);
-        setInvitations([]);
-        return;
-      }
+      // Edge Function not yet deployed — use mock data for now.
+      // TODO: Remove this guard once make-server-6c8332a9 is live.
+      setTeamMembers([
+        { userId: 'owner-1', email: 'owner@agency.com', name: 'Agency Owner', role: 'Mastermind', createdAt: new Date().toISOString() },
+        { userId: 'coord-1', email: 'sarah@agency.com', name: 'Sarah Chen', role: 'Coordinator', addedAt: new Date().toISOString() },
+        { userId: 'plan-1', email: 'mike@agency.com', name: 'Mike Torres', role: 'Planner', addedAt: new Date().toISOString() },
+      ]);
+      setInvitations([]);
+      return;
 
+      // ── Live fetch (uncomment when Edge Function is deployed) ──
       // Fetch team members
-      const membersRes = await fetch(`${API_BASE}/team/members`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (membersRes.ok) {
-        const data = await membersRes.json();
-        setTeamMembers(data.members || []);
-      }
-
-      // Fetch invitations (if user has permission)
       if (canInvite) {
         const invitesRes = await fetch(`${API_BASE}/team/invitations`, {
           headers: { Authorization: `Bearer ${accessToken}` },

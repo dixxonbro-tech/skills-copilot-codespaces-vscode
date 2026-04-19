@@ -108,6 +108,7 @@ export default function ClientSigningPortal() {
   };
 
   const isSuccessState = flowState === "success";
+  const isPostSign = (s: FlowState) => s === 'payment' || s === 'processing' || s === 'success';
 
   return (
     <div className={`min-h-screen bg-black text-white selection:bg-purple-500/30 overflow-hidden`}>
@@ -290,10 +291,10 @@ export default function ClientSigningPortal() {
                         </div>
                       </div>
                       
-                      <div className={`p-5 rounded-2xl border transition-all duration-300 ${flowState === 'signing' ? 'bg-white/5 border-white/10' : flowState === 'payment' || flowState === 'processing' || flowState === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 opacity-60' : 'bg-black border-white/5 opacity-40'}`}>
+                      <div className={`p-5 rounded-2xl border transition-all duration-300 ${flowState === 'signing' ? 'bg-white/5 border-white/10' : isPostSign(flowState) ? 'bg-emerald-500/10 border-emerald-500/20 opacity-60' : 'bg-black border-white/5 opacity-40'}`}>
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${flowState === 'signing' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30' : flowState === 'payment' || flowState === 'processing' || flowState === 'success' ? 'bg-emerald-500 text-black' : 'bg-white/5 text-zinc-700'}`}>
-                            {flowState === 'payment' || flowState === 'processing' || flowState === 'success' ? <CheckCircle2 className="w-4 h-4" /> : '2'}
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${flowState === 'signing' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30' : isPostSign(flowState) ? 'bg-emerald-500 text-black' : 'bg-white/5 text-zinc-700'}`}>
+                            {isPostSign(flowState) ? <CheckCircle2 className="w-4 h-4" /> : '2'}
                           </div>
                           <span className="text-xs font-black uppercase tracking-widest">Sign Document</span>
                         </div>
