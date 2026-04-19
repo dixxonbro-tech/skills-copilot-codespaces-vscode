@@ -781,17 +781,23 @@ export default function FinancialsDashboardPage() {
       {/* Financial Modals */}
       {showReportsModal && (
         <CustomReportsModal 
-          onClose={() => setShowReportsModal(false)} 
+          onClose={() => setShowReportsModal(false)}
+          transactions={[]}
+          invoices={[]}
         />
       )}
       {showTaxModal && (
         <TaxManagementModal 
-          onClose={() => setShowTaxModal(false)} 
+          onClose={() => setShowTaxModal(false)}
+          transactions={[]}
         />
       )}
       {showPaymentPlansModal && (
         <PaymentPlanManagerModal 
-          onClose={() => setShowPaymentPlansModal(false)} 
+          onClose={() => setShowPaymentPlansModal(false)}
+          invoices={[]}
+          paymentPlans={[]}
+          setPaymentPlans={() => {}}
         />
       )}
 
