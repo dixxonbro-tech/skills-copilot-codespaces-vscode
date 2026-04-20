@@ -154,6 +154,59 @@ export default function ZynnAIPage() {
         </motion.div>
 
       </div>
+
+      {/* Zynn Knowledge Base */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }} 
+        animate={{ opacity: 1, y: 0 }} 
+        transition={{ delay: 0.5 }} 
+        className="p-8 border border-indigo-500/30 rounded-2xl bg-gradient-to-br from-indigo-500/5 to-purple-500/5 backdrop-blur-md relative overflow-hidden"
+      >
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-32 -mt-32" />
+        
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+          <div>
+            <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+              <Bot className="w-6 h-6 text-indigo-400" />
+              Zynn Knowledge Base
+            </h2>
+            <p className="text-zinc-400 mt-1">Upload and manage the intelligence that drives your agency's AI core.</p>
+          </div>
+          <button className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
+            <Plus className="w-5 h-5" />
+            Update Knowledge
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-4 bg-black/40 rounded-xl border border-white/5 space-y-3">
+            <div className="flex items-center gap-3 text-indigo-300">
+              <FileText className="w-4 h-4" />
+              <span className="text-sm font-bold uppercase tracking-wider">Company Guidelines</span>
+            </div>
+            <p className="text-xs text-zinc-500">Standard operating procedures, brand tone, and mission statement.</p>
+            <div className="text-xs font-medium text-zinc-300">3 Documents • Last updated 2 days ago</div>
+          </div>
+
+          <div className="p-4 bg-black/40 rounded-xl border border-white/5 space-y-3">
+            <div className="flex items-center gap-3 text-purple-300">
+              <MessageSquare className="w-4 h-4" />
+              <span className="text-sm font-bold uppercase tracking-wider">FAQ Repository</span>
+            </div>
+            <p className="text-xs text-zinc-500">Common client questions, pricing logic, and service descriptions.</p>
+            <div className="text-xs font-medium text-zinc-300">124 Q&A Pairs • Last updated 1 week ago</div>
+          </div>
+
+          <div className="p-4 bg-black/40 rounded-xl border border-white/5 space-y-3">
+            <div className="flex items-center gap-3 text-amber-300">
+              <Cloud className="w-4 h-4" />
+              <span className="text-sm font-bold uppercase tracking-wider">External Context</span>
+            </div>
+            <p className="text-xs text-zinc-500">Linked websites, partner documentation, and industry resources.</p>
+            <div className="text-xs font-medium text-zinc-300">2 Sources • Active Sync</div>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

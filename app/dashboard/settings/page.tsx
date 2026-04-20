@@ -122,6 +122,36 @@ export default function SystemSettingsPage() {
             <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
                 <Building className="w-5 h-5 text-indigo-400" />
+                Basic Info
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-400">Company Name</label>
+                  <input type="text" defaultValue="Zyntune Events LLC" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-400">Industry Classification</label>
+                  <select defaultValue="DJ/Audio" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50 appearance-none">
+                    <option value="DJ/Audio">DJ / Audio Services</option>
+                    <option value="Event Coordinator">Event Coordinator/Planner</option>
+                    <option value="Photography">Photography / Videography</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-400">Company Size (Payrolled staff)</label>
+                  <select defaultValue="2-5" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50 appearance-none">
+                    <option value="1">1 (Solo Proprietor)</option>
+                    <option value="2-5">2-5 staff</option>
+                    <option value="6-15">6-15 staff</option>
+                    <option value="16+">16+ staff</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
+                <Building className="w-5 h-5 text-indigo-400" />
                 Identity & Access
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

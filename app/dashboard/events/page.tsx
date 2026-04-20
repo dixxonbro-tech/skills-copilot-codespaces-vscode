@@ -56,7 +56,7 @@ const mockEvents: EventData[] = [
   },
 ];
 
-const eventTypes: EventType[] | 'All'[] = ['All', 'Wedding', 'Corporate', 'Concert', 'Private Party'];
+const eventTypes: (EventType | 'All')[] = ['All', 'Wedding', 'Corporate', 'Concert', 'Private Party'];
 
 export default function EventsHub() {
   const [filter, setFilter] = useState<EventType | 'All'>('All');
