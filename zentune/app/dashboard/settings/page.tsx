@@ -1,6 +1,6 @@
 'use client';
 
-import { Settings, CreditCard, Users, Link as LinkIcon, Building2, CalendarDays, Mail, Plus, Trash2, Save, User, Shield, Key, Bell, Briefcase } from 'lucide-react';
+import { Settings, CreditCard, Users, Link as LinkIcon, Building2, CalendarDays, Mail, Plus, Trash2, Save, User, Shield, Key, Bell, Briefcase, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
