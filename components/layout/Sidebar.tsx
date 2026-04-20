@@ -15,8 +15,8 @@ import {
 
 const navItems = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Zynn AI', href: '/dashboard/zynn-ai', icon: Sparkles },
   { name: 'Events', href: '/dashboard/events', icon: CalendarDays },
-  { name: 'Tasks', href: '/dashboard/tasks', icon: Sparkles },
   { name: 'Financials', href: '/dashboard/financials', icon: CreditCard },
   { name: 'Vendors & Staff', href: '/dashboard/vendors', icon: Users },
   { name: 'Documents', href: '/dashboard/documents', icon: FileText },
