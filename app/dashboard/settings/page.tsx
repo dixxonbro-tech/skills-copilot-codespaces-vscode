@@ -3,12 +3,27 @@
 import { motion } from 'framer-motion';
 import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Smartphone, Globe, Cloud, Bot, QrCode } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAppStore } from '@/lib/store';
 
-const tabs = ['Owner Profile', 'Company Settings', 'Extended Settings'];
+const tabs = ['Owner Profile', 'Company Settings', 'Extended Settings', 'Resilience & AI'];
 
 export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
+  const { isOnline, setIsOnline, lastSyncedAt, pendingChangesCount } = useAppStore();
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [setIsOnline]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
@@ -238,71 +253,100 @@ export default function SystemSettingsPage() {
           </motion.div>
         )}
 
-        {/* EXTENDED SETTINGS */}
-        {activeTab === 'Extended Settings' && (
+        {/* RESILIENCE & AI SETTINGS */}
+        {activeTab === 'Resilience & AI' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-            <div className="p-6 border border-indigo-500/30 rounded-2xl bg-indigo-500/5 backdrop-blur-sm">
-              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-4">
-                <Sparkles className="w-5 h-5 text-indigo-400" />
-                Premium Upgrades
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button className="p-4 border border-indigo-500/20 hover:border-indigo-500/50 rounded-xl bg-black/40 text-left transition-colors">
-                  <p className="font-semibold text-white">White-label Brand Settings</p>
-                  <p className="text-xs text-zinc-400 mt-1">Remove Zyntune branding</p>
-                </button>
-                <button className="p-4 border border-indigo-500/20 hover:border-indigo-500/50 rounded-xl bg-black/40 text-left transition-colors">
-                  <p className="font-semibold text-white">Storage & Staff Logins</p>
-                  <p className="text-xs text-zinc-400 mt-1">Upgrade capacity limits</p>
+            {/* Sync & Connectivity */}
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                  <Cloud className="w-5 h-5 text-blue-400" />
+                  System Resilience (Offline-First)
+                </h2>
+                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+                  <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+                  <span className="text-xs font-medium text-zinc-300">{isOnline ? 'Cloud Synced' : 'Offline Mode'}</span>
+                </div>
+              </div>
+              
+              <div className="space-y-6">
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/5">
+                  <div>
+                    <p className="text-sm font-semibold text-white">Background Syncing</p>
+                    <p className="text-xs text-zinc-500">Automatically sync changes when connectivity is restored.</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" defaultChecked className="sr-only peer" />
+                    <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 bg-black/40 rounded-xl border border-white/5">
+                    <p className="text-xs text-zinc-500 uppercase tracking-wider font-bold mb-1">Last Successful Sync</p>
+                    <p className="text-sm text-zinc-200">{lastSyncedAt || 'Never'}</p>
+                  </div>
+                  <div className="p-4 bg-black/40 rounded-xl border border-white/5">
+                    <p className="text-xs text-zinc-500 uppercase tracking-wider font-bold mb-1">Local Changes Pending</p>
+                    <p className="text-sm text-zinc-200">{pendingChangesCount} mutations</p>
+                  </div>
+                </div>
+
+                <button className="w-full py-2 text-sm font-medium text-indigo-400 hover:text-indigo-300 border border-indigo-500/30 hover:border-indigo-500/50 rounded-lg transition-colors">
+                  Force Re-Sync All Local Data
                 </button>
               </div>
             </div>
 
-            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+            {/* Zynn AI Triage Preferences */}
+            <div className="p-6 border border-purple-500/20 rounded-2xl bg-purple-500/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
                 <Bot className="w-5 h-5 text-purple-400" />
-                Workflow & Automation
+                Zynn AI Triage & Automation
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <button className="py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors border border-white/5">
-                  CRM Automations
-                </button>
-                <button className="py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors border border-white/5">
-                  Workflow Manager
-                </button>
-                <button className="py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors border border-white/5">
-                  Zynn AI Preferences
-                </button>
+
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-zinc-300">Automation Confidence Threshold</label>
+                    <span className="text-sm font-bold text-purple-400">85%</span>
+                  </div>
+                  <input type="range" min="50" max="100" defaultValue="85" className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+                  <p className="text-xs text-zinc-500">Zynn will only act autonomously if its confidence in the solution exceeds this value. Otherwise, it will flag the event for human review.</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-black/40 rounded-xl border border-white/5">
+                    <span className="text-sm text-zinc-300">Auto-resolve Guest RSVP updates</span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" defaultChecked className="sr-only peer" />
+                      <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-black/40 rounded-xl border border-white/5">
+                    <span className="text-sm text-zinc-300">Auto-update Timeline for logistics (Venue/Caterer)</span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" className="sr-only peer" />
+                      <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+            {/* Profitability Thresholds */}
+            <div className="p-6 border border-amber-500/20 rounded-2xl bg-amber-500/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
-                <QrCode className="w-5 h-5 text-emerald-400" />
-                Ticketing & Events
+                <Sparkles className="w-5 h-5 text-amber-400" />
+                Real-Time Profitability Alerts
               </h2>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <button className="flex-1 py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors border border-white/5">
-                  Registration Preferences
-                </button>
-                <button className="flex-1 py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors border border-white/5 flex items-center justify-center gap-2">
-                  <QrCode className="w-4 h-4" /> Timeline QR Generator
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
-                <Shield className="w-5 h-5 text-zinc-400" />
-                Admin, Security & Utilities
-              </h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Subscription History</button>
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Audit Log</button>
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Magic Link Creation</button>
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Contract Signatures</button>
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Zoom Integration</button>
-                <button className="p-3 text-sm text-zinc-300 hover:text-white bg-black/40 rounded-lg border border-white/5 text-left">Help / Support</button>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-zinc-300">Minimum Margin Alert</label>
+                  <span className="text-sm font-bold text-amber-400">20%</span>
+                </div>
+                <input type="range" min="5" max="50" defaultValue="20" className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
+                <p className="text-xs text-zinc-500">Zynn AI will immediately notify you if an event's net profit margin falls below this threshold due to vendor invoice increases.</p>
               </div>
             </div>
           </motion.div>
