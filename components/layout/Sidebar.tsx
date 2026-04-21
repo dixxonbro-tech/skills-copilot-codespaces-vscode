@@ -28,15 +28,15 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { name: 'Overview', href: '/dashboard', icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
-  { name: 'Zynn AI', href: '/dashboard/zynn-ai', icon: Sparkles, roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
-  { name: 'Event Hub', href: '/dashboard/events', icon: CalendarDays, roles: ['Mastermind', 'Coordinator', 'Client'] },
-  { name: 'DJ Booth', href: '/dashboard/dj-booth', icon: Music, roles: ['Mastermind', 'DJ'] },
-  { name: 'Live Timeline', href: '/dashboard/events/1/timeline', icon: Radio, roles: ['Mastermind', 'Coordinator', 'DJ', 'Vendor'], badge: 'LIVE', badgeColor: 'rose' },
-  { name: 'Financials', href: '/dashboard/financials', icon: CreditCard, roles: ['Mastermind'] },
-  { name: 'Vendors & Staff', href: '/dashboard/vendors', icon: Users, roles: ['Mastermind', 'Coordinator'] },
-  { name: 'Documents', href: '/dashboard/documents', icon: FileText, roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
-  { name: 'Analytics', href: '/dashboard/analytics', icon: PieChart, roles: ['Mastermind'] },
+  { name: 'Overview',      href: '/dashboard',                    icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
+  { name: 'Zynn AI',       href: '/dashboard/zynn-ai',            icon: Sparkles,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
+  { name: 'Event Hub',     href: '/dashboard/events',             icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client'] },
+  { name: 'DJ Booth',      href: '/dashboard/dj-booth',           icon: Music,           roles: ['Mastermind', 'DJ'] },
+  { name: 'Live Timeline', href: '/dashboard/events/1/timeline',  icon: Radio,           roles: ['Mastermind', 'Coordinator', 'DJ', 'Vendor'], badge: 'LIVE', badgeColor: 'rose' },
+  { name: 'Financials',    href: '/dashboard/financials',         icon: CreditCard,      roles: ['Mastermind'] },
+  { name: 'Vendors & Staff',href: '/dashboard/vendors',           icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Documents',     href: '/dashboard/documents',          icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
+  { name: 'Analytics',     href: '/dashboard/analytics',          icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
 ];
 
 const roleColors: Record<UserRole, { bg: string; text: string; border: string }> = {
@@ -115,7 +115,8 @@ export default function Sidebar() {
 
       {/* Bottom Actions */}
       <div className="p-4 border-t border-white/10 space-y-1">
-        {role === 'Mastermind' && (
+        {/* Settings — Mastermind ONLY (no Coordinator access) */}
+      {role === 'Mastermind' && (
           <Link
             href="/dashboard/settings"
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent ${
