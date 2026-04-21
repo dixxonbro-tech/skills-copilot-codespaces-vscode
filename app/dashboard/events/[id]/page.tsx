@@ -7,7 +7,7 @@ import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
 
 
-const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Analysis', 'Timeline'];
+const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Guests', 'Timeline'];
 
 export default function EventDetailView({ params }: { params: Promise<{ id: string }> }) {
   // Use React.use() to unwrap the Promise
@@ -244,6 +244,22 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
               </div>
             </div>
           </div>
+        </motion.div>
+      )}
+
+      {activeTab === 'Guests' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-16 text-center border border-purple-500/20 rounded-2xl bg-purple-500/5 space-y-4">
+          <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center">
+            <Users className="w-7 h-7 text-purple-400" />
+          </div>
+          <h3 className="text-xl font-bold text-white">Guest List & RSVP</h3>
+          <p className="text-zinc-400 max-w-sm">Manage confirmations, meal selections, headcount vs. capacity, and let Zynn auto-chase pending RSVPs.</p>
+          <Link
+            href={`/dashboard/events/${eventId}/guests`}
+            className="flex items-center gap-2 px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-purple-500/25"
+          >
+            <Users className="w-4 h-4" /> Open Guest Manager
+          </Link>
         </motion.div>
       )}
 
