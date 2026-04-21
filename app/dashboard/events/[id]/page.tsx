@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3 } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
@@ -120,6 +120,32 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
           </div>
 
           <div className="space-y-8">
+            <div className="p-6 border border-purple-500/20 rounded-2xl bg-purple-500/5 backdrop-blur-sm">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                  <Bot className="w-4 h-4 text-purple-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-white">Zynn Triage</h3>
+              </div>
+              <div className="space-y-4">
+                <div className="p-3 bg-black/40 rounded-xl border border-white/5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold text-purple-400 uppercase tracking-widest">Active Suggestion</span>
+                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">92% Confidence</span>
+                  </div>
+                  <p className="text-xs text-zinc-300 mb-3">Zynn intercepted a dietary update for 12 guests. Suggesting Menu Revision B (Gluten-Free).</p>
+                  <div className="flex gap-2">
+                    <button className="flex-1 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[10px] font-bold transition-all">
+                      Approve Sync
+                    </button>
+                    <button className="flex-1 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-400 border border-white/10 rounded-lg text-[10px] font-bold transition-all">
+                      Review
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <AssignedStaffList />
             
             <div className="p-6 border border-white/10 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 backdrop-blur-sm">
@@ -145,8 +171,76 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </motion.div>
       )}
 
-      {/* Other tabs would follow the same parsimonious design pattern */}
-      {activeTab !== 'Overview' && (
+      {activeTab === 'Planning Phase' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <div className="p-6 border border-white/10 rounded-2xl bg-white/5">
+                <h3 className="text-lg font-semibold text-white mb-6">Logistics Triage Log</h3>
+                <div className="space-y-4">
+                  {[
+                    { id: 1, type: 'Venue', action: 'Floor plan update requested by coordinator', confidence: 98, status: 'Synced' },
+                    { id: 2, type: 'Catering', action: 'Menu revision for dietary restrictions', confidence: 92, status: 'Pending Approval' },
+                    { id: 3, type: 'Timeline', action: 'Shift "First Dance" by +15 mins due to delay', confidence: 85, status: 'Flagged for Review' },
+                  ].map((item) => (
+                    <div key={item.id} className="p-4 bg-black/40 rounded-xl border border-white/5 flex items-center justify-between group hover:border-indigo-500/30 transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          item.status === 'Synced' ? 'bg-emerald-500/10' : 
+                          item.status === 'Pending Approval' ? 'bg-purple-500/10' : 'bg-amber-500/10'
+                        }`}>
+                          {item.status === 'Synced' ? <Check className="w-5 h-5 text-emerald-500" /> : 
+                           item.status === 'Pending Approval' ? <Sparkles className="w-5 h-5 text-purple-500" /> : 
+                           <AlertTriangle className="w-5 h-5 text-amber-500" />}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{item.type}</span>
+                            <span className="text-[10px] font-bold text-zinc-600">•</span>
+                            <span className="text-[10px] font-bold text-zinc-500">{item.confidence}% Match</span>
+                          </div>
+                          <p className="text-sm font-medium text-white mt-0.5">{item.action}</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {item.status !== 'Synced' && (
+                          <>
+                            <button className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg border border-emerald-500/30 hover:bg-emerald-500 hover:text-white transition-all">
+                              <Check className="w-4 h-4" />
+                            </button>
+                            <button className="p-2 bg-red-500/20 text-red-400 rounded-lg border border-red-500/30 hover:bg-red-500 hover:text-white transition-all">
+                              <X className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="p-6 border border-white/10 rounded-2xl bg-white/5">
+                <h3 className="text-sm font-semibold text-white mb-4 uppercase tracking-widest">Planning Resources</h3>
+                <div className="space-y-2">
+                  <button className="w-full flex items-center justify-between p-3 bg-black/40 rounded-xl border border-white/5 hover:border-indigo-500/30 transition-all text-left">
+                    <span className="text-xs text-zinc-300">Floor Plan V2.pdf</span>
+                    <LinkIcon className="w-3 h-3 text-zinc-500" />
+                  </button>
+                  <button className="w-full flex items-center justify-between p-3 bg-black/40 rounded-xl border border-white/5 hover:border-indigo-500/30 transition-all text-left">
+                    <span className="text-xs text-zinc-300">Catering Contract.docx</span>
+                    <LinkIcon className="w-3 h-3 text-zinc-500" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Other tabs follow same design pattern */}
+      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
            <h3 className="text-xl font-medium text-white mb-2">{activeTab}</h3>
            <p className="text-zinc-400 max-w-md mx-auto">

@@ -1,7 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Sparkles, Calendar, DollarSign, Users, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Sparkles, Calendar, DollarSign, Users, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { useAppStore } from '@/lib/store';
+import { useRouter } from 'next/navigation';
 
 const metrics = [
   { label: 'Upcoming Events', value: '12', change: '+2 this week', icon: Calendar, color: 'text-blue-400', bg: 'bg-blue-400/10' },
@@ -16,7 +19,25 @@ const generatedTasks = [
 ];
 
 export default function DashboardOverview() {
-  return (
+  const { setActiveEventId, addToast } = useAppStore();
+  const router = useRouter();
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  const handleInitializeEvent = async () => {
+    setIsInitializing(true);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setActiveEventId('event_robinson_jones_2026');
+    addToast('Robinson-Jones Wedding initialized successfully!', 'success');
+    setIsInitializing(false);
+    setHasInitialized(true);
+    
+    // Auto redirect after a delay
+    setTimeout(() => {
+      router.push('/dashboard/dj-booth');
+    }, 2000);
+  };
     <div className="max-w-6xl mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div>
@@ -57,8 +78,8 @@ export default function DashboardOverview() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Zynn Task Generator Widget */}
-        <div className="col-span-1 lg:col-span-2">
-          <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm h-full">
+        <div className="col-span-1 lg:col-span-2 space-y-8">
+          <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
@@ -87,6 +108,75 @@ export default function DashboardOverview() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* NEW: Leads & Inquiries Section (Phase 1) */}
+          <div className="p-6 rounded-2xl border border-purple-500/20 bg-purple-500/5 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                  <Users className="w-4 h-4 text-purple-400" />
+                </div>
+                <h2 className="text-lg font-semibold text-white">Leads & Inquiries</h2>
+              </div>
+              <div className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-bold text-purple-400 uppercase tracking-widest">
+                3 New Inquiries
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all group">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                      RJ
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-white">Robinson-Jones Wedding</h3>
+                      <p className="text-xs text-zinc-500">Inquiry received 2 hours ago</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-white">$4,500.00</p>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-bold">Est. Value</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 mt-4">
+                  <button 
+                    onClick={handleInitializeEvent}
+                    disabled={isInitializing || hasInitialized}
+                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg ${
+                      hasInitialized 
+                        ? 'bg-emerald-500 text-white shadow-emerald-500/20' 
+                        : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
+                    } disabled:opacity-70`}
+                  >
+                    {isInitializing ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Initializing...
+                      </>
+                    ) : hasInitialized ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3" />
+                        Event Active
+                      </>
+                    ) : (
+                      'Initialize Event'
+                    )}
+                  </button>
+                  <button className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-lg text-xs font-bold transition-colors">
+                    Review Quote
+                  </button>
+                </div>
+                <div className="mt-4 pt-4 border-t border-white/5 flex items-start gap-2">
+                  <Sparkles className="w-3 h-3 text-purple-400 mt-0.5" />
+                  <p className="text-[10px] text-zinc-400">
+                    <span className="text-purple-400 font-bold">Zynn Intelligence:</span> Customer has viewed the quote 3 times. High likelihood of conversion if initialized today.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

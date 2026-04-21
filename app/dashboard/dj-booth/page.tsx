@@ -21,6 +21,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import { useAppStore } from '@/lib/store';
+import Link from 'next/link';
 
 // --- Types ---
 interface Song {
@@ -56,6 +58,7 @@ const MOCK_QUEUE: Song[] = [
 const QUICK_REPLIES = ["Roger that", "Music started", "Mic hot", "Crowd is ready", "Wait 5 mins"];
 
 export default function DJBoothPage() {
+  const { activeEventId, addToast } = useAppStore();
   const [isTestMode, setIsTestMode] = useState(false);
   const [softwareDetected, setSoftwareDetected] = useState("Serato DJ Pro");
   const [ioStatus, setIoStatus] = useState("AudioBox USB 96 (Input 1/2)");
@@ -82,6 +85,28 @@ export default function DJBoothPage() {
     }
   }, [showSpeechCard]);
 
+  if (!activeEventId) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center text-center space-y-6">
+        <div className="w-24 h-24 bg-indigo-500/10 rounded-full flex items-center justify-center animate-pulse">
+          <Music className="w-12 h-12 text-indigo-500" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-2xl font-bold text-white">No Active Event Detected</h2>
+          <p className="text-zinc-500 max-w-sm">
+            To use the DJ Booth, you must first initialize an event from your dashboard or select an upcoming event from the hub.
+          </p>
+        </div>
+        <Link 
+          href="/dashboard"
+          className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold transition-all shadow-xl shadow-indigo-500/25"
+        >
+          Go to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="h-[calc(100vh-120px)] flex flex-col gap-4 overflow-hidden">
       {/* HEADER: Software & I/O Status */}
@@ -106,6 +131,14 @@ export default function DJBoothPage() {
         </div>
 
         <div className="flex items-center gap-4">
+          <button 
+            onClick={() => addToast('DJ Booth synced with Robinson-Jones Timeline', 'success')}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20"
+          >
+            <Activity className="w-3.5 h-3.5" />
+            SYNC WITH TIMELINE
+          </button>
+          <div className="h-8 w-[1px] bg-white/10" />
           <div className="flex flex-col items-end">
             <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold">Sound Check</span>
             <button 

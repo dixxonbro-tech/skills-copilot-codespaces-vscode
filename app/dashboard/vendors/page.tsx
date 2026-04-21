@@ -1,6 +1,6 @@
 'use client';
 
-import { Users, UserPlus, Search } from 'lucide-react';
+import { Users, UserPlus, Search, Bot, Sparkles } from 'lucide-react';
 
 export default function VendorsPage() {
   return (
@@ -28,17 +28,53 @@ export default function VendorsPage() {
         />
       </div>
 
+      {/* Zynn AI Scout Recommendation */}
+      <div className="p-6 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 backdrop-blur-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 p-4">
+          <Sparkles className="w-6 h-6 text-indigo-400 opacity-20 group-hover:opacity-100 transition-opacity" />
+        </div>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Bot className="w-5 h-5 text-indigo-400" />
+              Zynn AI Scout
+            </h3>
+            <p className="text-sm text-zinc-400 max-w-xl">
+              I've identified a gap in your "Lighting & AV" coverage for the October season. 
+              Based on your budget and preferred brand style, I recommend reaching out to <span className="text-indigo-400 font-bold">Lumina Pro Audio</span>.
+            </p>
+          </div>
+          <button className="px-6 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 whitespace-nowrap">
+            Scout Details
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm animate-pulse">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-full bg-white/10" />
-              <div className="space-y-2">
-                <div className="h-4 w-24 bg-white/10 rounded" />
-                <div className="h-3 w-16 bg-white/5 rounded" />
+        {[
+          { name: 'Elite Catering NY', role: 'Catering', status: 'Preferred', color: 'bg-emerald-500' },
+          { name: 'Grand Estate Venue', role: 'Venue', status: 'Verified', color: 'bg-blue-500' },
+          { name: 'DJ Marcus', role: 'Lead DJ', status: 'Staff', color: 'bg-indigo-500' },
+          { name: 'Floral Dreams', role: 'Decor', status: 'Pending', color: 'bg-amber-500' },
+        ].map((vendor, i) => (
+          <div key={i} className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm group hover:border-indigo-500/50 transition-all">
+            <div className="flex items-center gap-4 mb-6">
+              <div className={`w-12 h-12 rounded-full ${vendor.color}/20 flex items-center justify-center text-xl font-bold ${vendor.color.replace('bg-', 'text-')}`}>
+                {vendor.name[0]}
+              </div>
+              <div>
+                <h4 className="font-bold text-white group-hover:text-indigo-400 transition-colors">{vendor.name}</h4>
+                <p className="text-xs text-zinc-500">{vendor.role} • {vendor.status}</p>
               </div>
             </div>
-            <div className="h-20 w-full bg-white/5 rounded-xl" />
+            <div className="flex gap-2">
+              <button className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-lg text-xs font-bold transition-all">
+                Message
+              </button>
+              <button className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-lg text-xs font-bold transition-all">
+                Manage
+              </button>
+            </div>
           </div>
         ))}
       </div>

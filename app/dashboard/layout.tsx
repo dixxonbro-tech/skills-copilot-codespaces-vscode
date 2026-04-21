@@ -3,13 +3,16 @@
 import Sidebar from '@/components/layout/Sidebar';
 import { UserCircle2 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
+import ToastContainer from '@/components/ui/ToastContainer';
+import { AnimatePresence, motion } from 'framer-motion';
+import { usePathname } from 'next/navigation';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { role, setRole } = useAppStore();
+  const { role, setRole, isOnline, lastSyncedAt } = useAppStore();
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
@@ -18,7 +21,19 @@ export default function DashboardLayout({
         <header className="h-16 border-b border-white/10 flex items-center px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50">
           <div className="flex-1" />
           <div className="flex items-center gap-6">
-            
+            {/* Sync Status Indicator (Phase 3) */}
+            <div className="flex items-center gap-4 px-4 py-2 bg-white/5 border border-white/10 rounded-full">
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]'}`} />
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{isOnline ? 'Synced' : 'Offline'}</span>
+              </div>
+              <div className="h-4 w-[1px] bg-white/10" />
+              <div className="flex flex-col">
+                <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tight">Last Activity</span>
+                <span className="text-[10px] text-zinc-300 font-medium">{lastSyncedAt || 'Just now'}</span>
+              </div>
+            </div>
+
             {/* Mock Role Switcher (For Development) */}
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full p-1 pr-4">
               <div className="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-500/50 flex items-center justify-center text-indigo-400">
@@ -40,9 +55,20 @@ export default function DashboardLayout({
           </div>
         </header>
         <main className="flex-1 p-8 overflow-y-auto">
-          {children}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={usePathname()}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
+      <ToastContainer />
     </div>
   );
 }
