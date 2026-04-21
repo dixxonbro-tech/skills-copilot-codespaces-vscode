@@ -38,6 +38,8 @@ export default function DashboardOverview() {
       router.push('/dashboard/dj-booth');
     }, 2000);
   };
+
+  return (
     <div className="max-w-6xl mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div>
