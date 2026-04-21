@@ -10,11 +10,13 @@ import {
   CreditCard, 
   Settings, 
   Sparkles,
-  LayoutDashboard
+  LayoutDashboard,
+  Music
 } from 'lucide-react';
 
 const navItems = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'DJ Booth', href: '/dashboard/dj-booth', icon: Music },
   { name: 'Zynn AI', href: '/dashboard/zynn-ai', icon: Sparkles },
   { name: 'Events', href: '/dashboard/events', icon: CalendarDays },
   { name: 'Financials', href: '/dashboard/financials', icon: CreditCard },

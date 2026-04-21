@@ -14,6 +14,7 @@
     "@supabase/supabase-js": "^2.103.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dexie": "^4.4.2",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.8.0",
     "motion": "^12.38.0",
@@ -21,7 +22,9 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "stripe": "^22.0.2",
-    "tailwind-merge": "^3.5.0"
+    "swr": "^2.4.1",
+    "tailwind-merge": "^3.5.0",
+    "zustand": "^5.0.12"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

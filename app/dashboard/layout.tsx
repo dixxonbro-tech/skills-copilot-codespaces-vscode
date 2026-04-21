@@ -1,17 +1,15 @@
 'use client';
 
-import { useState } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import { UserCircle2 } from 'lucide-react';
-
-export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ';
+import { useAppStore, UserRole } from '@/lib/store';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [role, setRole] = useState<UserRole>('Mastermind');
+  const { role, setRole } = useAppStore();
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
@@ -34,13 +32,14 @@ export default function DashboardLayout({
                 <option value="Mastermind" className="bg-zinc-900">Mastermind</option>
                 <option value="Coordinator" className="bg-zinc-900">Coordinator</option>
                 <option value="DJ" className="bg-zinc-900">DJ (Co-coordinator)</option>
+                <option value="Client" className="bg-zinc-900">Client</option>
+                <option value="Vendor" className="bg-zinc-900">Vendor</option>
               </select>
             </div>
 
           </div>
         </header>
         <main className="flex-1 p-8 overflow-y-auto">
-          {/* We'll pass the role down using a React Context in a real app, but for now we can just assume the page components might read from a store or we just mock it on the pages themselves. For simplicity, we just added the visual switcher. */}
           {children}
         </main>
       </div>
