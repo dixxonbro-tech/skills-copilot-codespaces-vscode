@@ -1,72 +1,280 @@
 'use client';
 
-import { PieChart, BarChart2, Calendar, Target, Bot, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  PieChart, TrendingUp, TrendingDown, DollarSign, Calendar,
+  Users, Star, BarChart3, ArrowUpRight, ArrowDownRight,
+  Sparkles, Target, Award, Clock
+} from 'lucide-react';
+
+const monthlyRevenue = [
+  { month: 'Jan', revenue: 8200, events: 2, margin: 38 },
+  { month: 'Feb', revenue: 11400, events: 3, margin: 41 },
+  { month: 'Mar', revenue: 9800, events: 2, margin: 35 },
+  { month: 'Apr', revenue: 15600, events: 4, margin: 43 },
+  { month: 'May', revenue: 21000, events: 5, margin: 45 },
+  { month: 'Jun', revenue: 18500, events: 4, margin: 42 },
+  { month: 'Jul', revenue: 24800, events: 6, margin: 47 },
+  { month: 'Aug', revenue: 19200, events: 5, margin: 39 },
+  { month: 'Sep', revenue: 22400, events: 5, margin: 44 },
+  { month: 'Oct', revenue: 31000, events: 7, margin: 46 },
+  { month: 'Nov', revenue: 28600, events: 6, margin: 43 },
+  { month: 'Dec', revenue: 35200, events: 8, margin: 48 },
+];
+
+const eventTypeBreakdown = [
+  { type: 'Weddings', revenue: 89400, count: 18, margin: 47, color: 'from-rose-500 to-pink-600', bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-400' },
+  { type: 'Corporate', revenue: 64200, count: 12, margin: 41, color: 'from-blue-500 to-indigo-600', bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400' },
+  { type: 'Concerts', revenue: 48600, count: 6, margin: 38, color: 'from-purple-500 to-violet-600', bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400' },
+  { type: 'Private', revenue: 21300, count: 9, margin: 52, color: 'from-emerald-500 to-teal-600', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400' },
+];
+
+const topVendors = [
+  { name: 'Elite Catering NY', spend: 28400, events: 14, rating: 4.9, onTime: 98 },
+  { name: 'Grand Estate Venue', spend: 41200, events: 8, rating: 4.8, onTime: 100 },
+  { name: 'Lumina Pro Audio', spend: 14600, events: 11, rating: 4.7, onTime: 94 },
+  { name: 'Bloom Florals', spend: 9800, events: 16, rating: 4.9, onTime: 97 },
+];
+
+const maxRevenue = Math.max(...monthlyRevenue.map(m => m.revenue));
 
 export default function AnalyticsPage() {
+  const totalRevenue = monthlyRevenue.reduce((s, m) => s + m.revenue, 0);
+  const avgMargin = Math.round(monthlyRevenue.reduce((s, m) => s + m.margin, 0) / monthlyRevenue.length);
+  const totalEvents = monthlyRevenue.reduce((s, m) => s + m.events, 0);
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="max-w-7xl mx-auto space-y-8">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <PieChart className="w-8 h-8 text-pink-400" />
-            Insight Analytics
+            <BarChart3 className="w-8 h-8 text-indigo-400" />
+            Business Analytics
           </h1>
-          <p className="text-zinc-400 mt-1">Data-driven performance metrics for your agency.</p>
+          <p className="text-zinc-400 mt-1">Year-to-date performance, profitability, and vendor intelligence.</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-bold transition-all border border-white/10">
-          Export Report
-        </button>
+        <div className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-sm font-bold text-indigo-400">
+          FY 2026
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Conversion Rate', value: '64.2%', icon: Target, color: 'text-pink-400', trend: '+4.1%' },
-          { label: 'Avg Event Profit', value: '$2,840', icon: BarChart2, color: 'text-indigo-400', trend: '+12.5%' },
-          { label: 'Lead Velocity', value: '1.2d', icon: Calendar, color: 'text-amber-400', trend: '-0.3d' },
-          { label: 'Agency Rating', value: '4.95/5', icon: Sparkles, color: 'text-emerald-400', trend: '+0.1' },
-        ].map((stat, i) => (
-          <div key={i} className="p-4 rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm">
-            <div className="flex items-center justify-between mb-2">
-              <stat.icon className={`w-4 h-4 ${stat.color}`} />
-              <span className={`text-[10px] font-bold ${stat.trend.startsWith('+') ? 'text-emerald-400' : 'text-zinc-500'}`}>{stat.trend}</span>
+          { label: 'Total Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, change: '+14%', up: true, icon: DollarSign, color: 'emerald' },
+          { label: 'Net Margin (Avg)', value: `${avgMargin}%`, change: '+3.2pts', up: true, icon: TrendingUp, color: 'indigo' },
+          { label: 'Events Managed', value: String(totalEvents), change: '+8 YoY', up: true, icon: Calendar, color: 'purple' },
+          { label: 'Vendor On-Time Rate', value: '96.4%', change: '+1.2%', up: true, icon: Clock, color: 'blue' },
+        ].map((kpi, i) => (
+          <motion.div
+            key={kpi.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.08 }}
+            className="p-5 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm"
+          >
+            <div className="flex items-start justify-between mb-3">
+              <span className="text-xs font-medium text-zinc-400">{kpi.label}</span>
+              <div className={`p-2 rounded-lg bg-${kpi.color}-500/10`}>
+                <kpi.icon className={`w-4 h-4 text-${kpi.color}-400`} />
+              </div>
             </div>
-            <p className="text-xl font-bold text-white">{stat.value}</p>
-            <p className="text-xs text-zinc-500 mt-1">{stat.label}</p>
-          </div>
+            <p className="text-2xl font-black text-white">{kpi.value}</p>
+            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${kpi.up ? 'text-emerald-400' : 'text-red-400'}`}>
+              {kpi.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+              {kpi.change} vs last year
+            </div>
+          </motion.div>
         ))}
       </div>
 
-      {/* Zynn Performance Forecast */}
-      <div className="p-6 border border-pink-500/20 rounded-3xl bg-pink-500/5 backdrop-blur-sm relative overflow-hidden group">
-        <div className="absolute top-0 right-0 p-6">
-          <Bot className="w-8 h-8 text-pink-400 opacity-20 group-hover:opacity-100 transition-opacity" />
+      {/* Revenue Bar Chart */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm"
+      >
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-indigo-400" />
+            Monthly Revenue
+          </h2>
+          <div className="flex items-center gap-4 text-xs">
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm bg-indigo-500/60" />
+              <span className="text-zinc-400">Revenue</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm bg-emerald-500/60" />
+              <span className="text-zinc-400">Margin %</span>
+            </div>
+          </div>
         </div>
-        <div className="space-y-4 max-w-2xl">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-pink-400" />
-            Zynn Performance Forecast
-          </h3>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Based on current inquiry velocity and conversion trends, your revenue is projected to hit <span className="text-pink-400 font-bold">$142,000</span> by EOY. 
-            I recommend increasing "Wedding" package availability for Q4 to capture the current market spike.
-          </p>
-          <button className="px-6 py-2 bg-pink-500 hover:bg-pink-400 text-black rounded-lg text-sm font-bold transition-all shadow-lg shadow-pink-500/20">
-            View Deep Dive
-          </button>
+        <div className="flex items-end gap-2 h-48">
+          {monthlyRevenue.map((m, i) => (
+            <motion.div
+              key={m.month}
+              className="flex-1 flex flex-col items-center gap-1"
+              initial={{ opacity: 0, scaleY: 0 }}
+              animate={{ opacity: 1, scaleY: 1 }}
+              transition={{ delay: 0.3 + i * 0.04, duration: 0.4 }}
+              style={{ transformOrigin: 'bottom' }}
+            >
+              <div className="w-full flex flex-col items-stretch gap-0.5 justify-end" style={{ height: '180px' }}>
+                {/* Margin bar */}
+                <div
+                  className="w-full bg-emerald-500/40 rounded-t-sm"
+                  style={{ height: `${(m.margin / 60) * 40}px` }}
+                  title={`Margin: ${m.margin}%`}
+                />
+                {/* Revenue bar */}
+                <div
+                  className="w-full bg-indigo-500/70 hover:bg-indigo-500 transition-colors rounded-t-sm cursor-pointer"
+                  style={{ height: `${(m.revenue / maxRevenue) * 130}px` }}
+                  title={`$${(m.revenue / 1000).toFixed(1)}K`}
+                />
+              </div>
+              <span className="text-[9px] text-zinc-500 font-bold">{m.month}</span>
+            </motion.div>
+          ))}
         </div>
+      </motion.div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Revenue by Event Type */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm"
+        >
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-6">
+            <PieChart className="w-5 h-5 text-purple-400" />
+            Revenue by Event Type
+          </h2>
+          <div className="space-y-4">
+            {eventTypeBreakdown.map((et, i) => {
+              const totalAllRevenue = eventTypeBreakdown.reduce((s, e) => s + e.revenue, 0);
+              const pct = Math.round((et.revenue / totalAllRevenue) * 100);
+              return (
+                <motion.div key={et.type} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 + i * 0.1 }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${et.color}`} />
+                      <span className="text-sm font-medium text-zinc-300">{et.type}</span>
+                      <span className="text-[10px] text-zinc-500">({et.count} events)</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-sm font-bold text-white">${(et.revenue / 1000).toFixed(0)}K</span>
+                      <span className={`text-[10px] ml-2 ${et.text}`}>{et.margin}% margin</span>
+                    </div>
+                  </div>
+                  <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ delay: 0.6 + i * 0.1, duration: 0.6 }}
+                      className={`h-full bg-gradient-to-r ${et.color} rounded-full`}
+                    />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Top Vendor Performance */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm"
+        >
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-6">
+            <Award className="w-5 h-5 text-amber-400" />
+            Top Vendor Performance
+          </h2>
+          <div className="space-y-3">
+            {topVendors.map((vendor, i) => (
+              <motion.div
+                key={vendor.name}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.6 + i * 0.08 }}
+                className="flex items-center justify-between p-3 bg-black/30 rounded-xl border border-white/5 hover:border-white/10 transition-all"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-sm font-black text-white">
+                    {i + 1}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">{vendor.name}</p>
+                    <p className="text-[10px] text-zinc-500">{vendor.events} events • ${(vendor.spend / 1000).toFixed(0)}K spend</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1 justify-end">
+                    <Star className="w-3 h-3 text-amber-400 fill-current" />
+                    <span className="text-sm font-bold text-white">{vendor.rating}</span>
+                  </div>
+                  <p className="text-[10px] text-emerald-400 font-bold">{vendor.onTime}% on-time</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
       </div>
 
-      <div className="h-96 w-full rounded-3xl border border-white/10 bg-black/40 flex items-center justify-center relative overflow-hidden group">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-        <div className="text-center z-10">
-          <BarChart2 className="w-12 h-12 text-zinc-700 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">Interactive Analytics Engine</h3>
-          <p className="text-zinc-500 text-sm max-w-xs mx-auto">
-            Visualizing your event performance and financial growth. 
-            Engine activation in progress.
-          </p>
+      {/* Zynn Weekly Intelligence Report */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className="p-8 border border-indigo-500/30 rounded-2xl bg-gradient-to-br from-indigo-500/5 to-purple-500/5 backdrop-blur-md relative overflow-hidden"
+      >
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none" />
+        <div className="flex items-start gap-4 mb-6">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+            <Sparkles className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-white">Zynn Weekly Business Intelligence</h2>
+            <p className="text-zinc-400 text-sm mt-1">Auto-generated · Week of Apr 21, 2026</p>
+          </div>
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 bg-black/30 rounded-xl border border-white/5">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Strong Signal</span>
+            </div>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Wedding margin is up <span className="text-emerald-400 font-bold">5.3%</span> this quarter. Primary driver: optimized vendor sourcing with Elite Catering's new bulk-rate agreement.
+            </p>
+          </div>
+          <div className="p-4 bg-black/30 rounded-xl border border-white/5">
+            <div className="flex items-center gap-2 mb-2">
+              <Target className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">Action Required</span>
+            </div>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Corporate events average <span className="text-amber-400 font-bold">41% margin</span> vs your 45% target. 3 upcoming corporate events with uncapped vendor budgets need review.
+            </p>
+          </div>
+          <div className="p-4 bg-black/30 rounded-xl border border-white/5">
+            <div className="flex items-center gap-2 mb-2">
+              <Star className="w-4 h-4 text-blue-400" />
+              <span className="text-xs font-bold text-blue-400 uppercase tracking-widest">Opportunity</span>
+            </div>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Private parties yield <span className="text-blue-400 font-bold">52% margin</span> — your highest category. Zynn recommends increasing private event intake by 20% in Q3.
+            </p>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

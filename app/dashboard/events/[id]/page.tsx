@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
 
-const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Analysis'];
+
+const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Analysis', 'Timeline'];
 
 export default function EventDetailView({ params }: { params: Promise<{ id: string }> }) {
   // Use React.use() to unwrap the Promise
@@ -48,6 +49,13 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <Link 
+            href={`/dashboard/events/${eventId}/timeline`}
+            className="flex items-center gap-2 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-sm font-medium transition-colors"
+          >
+            <Clock className="w-4 h-4" />
+            Day-of Timeline
+          </Link>
           <Link 
             href={`/dj-booth/${eventId}`}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-lg text-sm font-medium transition-colors"
@@ -239,8 +247,24 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </motion.div>
       )}
 
+      {activeTab === 'Timeline' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-16 text-center border border-rose-500/20 rounded-2xl bg-rose-500/5 space-y-4">
+          <div className="w-14 h-14 rounded-full bg-rose-500/10 flex items-center justify-center">
+            <Clock className="w-7 h-7 text-rose-400" />
+          </div>
+          <h3 className="text-xl font-bold text-white">Day-of Timeline</h3>
+          <p className="text-zinc-400 max-w-sm">The full two-column live timeline with auto-completion and vendor cascade alerts lives on a dedicated page.</p>
+          <Link
+            href={`/dashboard/events/${eventId}/timeline`}
+            className="flex items-center gap-2 px-6 py-2.5 bg-rose-500 hover:bg-rose-400 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-rose-500/25"
+          >
+            <Clock className="w-4 h-4" /> Open Live Timeline
+          </Link>
+        </motion.div>
+      )}
+
       {/* Other tabs follow same design pattern */}
-      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && (
+      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && activeTab !== 'Timeline' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
            <h3 className="text-xl font-medium text-white mb-2">{activeTab}</h3>
            <p className="text-zinc-400 max-w-md mx-auto">
