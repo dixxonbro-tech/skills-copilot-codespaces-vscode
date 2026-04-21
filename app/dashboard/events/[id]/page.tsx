@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
