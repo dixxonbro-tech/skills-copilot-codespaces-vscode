@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "name": "zyntune",
   "regions": ["iad1"],
   "framework": "nextjs",
   "buildCommand": "npm run build",
