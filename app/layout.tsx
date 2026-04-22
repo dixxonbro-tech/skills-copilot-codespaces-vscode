@@ -7,9 +7,60 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://zyntune.site";
+
 export const metadata: Metadata = {
-  title: "Zyntune | AI Event Management",
-  description: "Event management dashboard powered by the Zyntune AI Assistant, Zynn.",
+  metadataBase: new URL(APP_URL),
+  title: {
+    default: "Zyntune | AI-Powered Event Management",
+    template: "%s | Zyntune",
+  },
+  description:
+    "Zyntune streamlines event coordination for Masterminds, Coordinators, DJs, Clients, and Vendors — powered by Zynn AI.",
+  applicationName: "Zyntune",
+  keywords: [
+    "event management",
+    "AI assistant",
+    "DJ booking",
+    "event coordination",
+    "vendor management",
+    "Zynn AI",
+  ],
+  authors: [{ name: "Zyntune", url: "https://zyntune.site" }],
+  creator: "Zyntune",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: APP_URL,
+    siteName: "Zyntune",
+    title: "Zyntune | AI-Powered Event Management",
+    description:
+      "Streamline your events with Zynn AI — automated guest management, vendor coordination, and real-time timelines.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Zyntune | AI-Powered Event Management",
+    description:
+      "Streamline your events with Zynn AI — automated guest management, vendor coordination, and real-time timelines.",
+    site: "@zyntune",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
+  alternates: {
+    canonical: APP_URL,
+  },
 };
 
 export default function RootLayout({

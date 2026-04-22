@@ -1,0 +1,195 @@
+/**
+ * Resend email client for Zynn AI transactional emails.
+ * Docs: https://resend.com/docs/send-with-nextjs
+ */
+
+export interface ZynnEmailPayload {
+  to: string | string[];
+  subject: string;
+  html: string;
+  replyTo?: string;
+}
+
+/**
+ * Send a transactional email via Resend.
+ * Returns the message ID on success, throws on failure.
+ */
+export async function sendEmail(payload: ZynnEmailPayload): Promise<string> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY is not set");
+  }
+
+  const from = `${process.env.RESEND_FROM_NAME ?? "Zynn from Zyntune"} <${
+    process.env.RESEND_FROM_EMAIL ?? "zynn@zyntune.site"
+  }>`;
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: payload.to,
+      subject: payload.subject,
+      html: payload.html,
+      reply_to: payload.replyTo,
+    }),
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: res.statusText }));
+    throw new Error(`Resend error: ${error.message ?? res.statusText}`);
+  }
+
+  const data = await res.json();
+  return data.id as string;
+}
+
+// ── Email Templates ─────────────────────────────────────────────────────────
+
+export function guestInviteTemplate(params: {
+  guestName: string;
+  eventName: string;
+  eventDate: string;
+  eventLocation: string;
+  rsvpUrl: string;
+}): string {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You're Invited – ${params.eventName}</title>
+</head>
+<body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #1e1e2e;border-radius:12px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#6c3bff,#a855f7);padding:32px;text-align:center;">
+              <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Powered by</p>
+              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">Zyntune</h1>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding:40px 48px;">
+              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.guestName},</h2>
+              <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
+                You've been invited to <strong style="color:#a855f7;">${params.eventName}</strong>.
+              </p>
+              <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;padding:20px 24px;width:100%;box-sizing:border-box;margin:0 0 32px;">
+                <tr>
+                  <td style="padding:6px 0;">
+                    <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
+                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventDate}</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 0;border-top:1px solid #1e1e2e;">
+                    <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Location</span>
+                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventLocation}</p>
+                  </td>
+                </tr>
+              </table>
+              <table cellpadding="0" cellspacing="0" width="100%">
+                <tr>
+                  <td align="center">
+                    <a href="${params.rsvpUrl}" style="display:inline-block;background:linear-gradient(135deg,#6c3bff,#a855f7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;letter-spacing:0.3px;">
+                      RSVP Now
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
+              <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">
+                This invitation was sent by Zynn, your AI event assistant at <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">zyntune.site</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+export function vendorConfirmationTemplate(params: {
+  vendorName: string;
+  eventName: string;
+  eventDate: string;
+  role: string;
+  contactEmail: string;
+}): string {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Confirmed – ${params.eventName}</title>
+</head>
+<body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #1e1e2e;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a6c3b,#22c55e);padding:32px;text-align:center;">
+              <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Vendor Confirmation</p>
+              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">Zyntune</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 48px;">
+              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.vendorName},</h2>
+              <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
+                Your booking as <strong style="color:#22c55e;">${params.role}</strong> for <strong style="color:#e2e2e8;">${params.eventName}</strong> has been confirmed.
+              </p>
+              <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;padding:20px 24px;width:100%;box-sizing:border-box;margin:0 0 32px;">
+                <tr><td style="padding:6px 0;">
+                  <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Event</span>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventName}</p>
+                </td></tr>
+                <tr><td style="padding:6px 0;border-top:1px solid #1e1e2e;">
+                  <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventDate}</p>
+                </td></tr>
+                <tr><td style="padding:6px 0;border-top:1px solid #1e1e2e;">
+                  <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Your Role</span>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.role}</p>
+                </td></tr>
+              </table>
+              <p style="margin:0;color:#6b6b80;font-size:13px;">
+                Questions? Reply to this email or contact your coordinator at 
+                <a href="mailto:${params.contactEmail}" style="color:#22c55e;">${params.contactEmail}</a>.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
+              <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">
+                Automated by Zynn AI · <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">zyntune.site</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
