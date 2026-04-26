@@ -33,7 +33,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-md shadow-2xl p-8">
+    <div className="w-full max-w-2xl mx-auto bg-black/40 border border-white/10 rounded-2xl backdrop-blur-md shadow-2xl p-4 sm:p-8">
       <div className="mb-8 border-b border-white/10 pb-6">
         <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
           <Building className="w-6 h-6 text-indigo-400" />
@@ -82,7 +82,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
 
           <div className="space-y-3">
             <label className="text-sm font-medium text-zinc-400">Is this an existing company?</label>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="radio" name="isExistingCompany" value="yes" checked={formData.isExistingCompany === 'yes'} onChange={handleChange} className="text-indigo-500 focus:ring-indigo-500/50 bg-black border-white/20" />
                 <span className="text-zinc-300">Yes</span>
@@ -124,7 +124,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-4 bg-white/5 p-4 rounded-xl border border-white/10">
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-zinc-400">Would you like to purchase a custom domain through a trusted partner?</label>
-                  <div className="flex gap-4">
+                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="buyDomain" value="yes" checked={formData.buyDomain === 'yes'} onChange={handleChange} className="text-indigo-500" />
                       <span className="text-zinc-300">Yes, show recommendations</span>
