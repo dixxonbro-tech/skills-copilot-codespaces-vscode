@@ -57,7 +57,9 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/favicon.ico",
+    apple: "/icons/icon-192.png",
   },
+  manifest: "/manifest.json",
   alternates: {
     canonical: APP_URL,
   },

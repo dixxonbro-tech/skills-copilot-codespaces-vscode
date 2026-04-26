@@ -1,0 +1,146 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Download, X, Sparkles } from 'lucide-react';
+
+// ── Service Worker Registration ──────────────────────────────────────────────
+
+export function useServiceWorker() {
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => {
+        console.log('[Zyntune] Service worker registered:', reg.scope);
+      })
+      .catch((err) => {
+        console.warn('[Zyntune] Service worker registration failed:', err);
+      });
+  }, []);
+}
+
+// ── Push Notification Permission ─────────────────────────────────────────────
+
+export function usePushNotifications() {
+  const [permission, setPermission] = useState<NotificationPermission>('default');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setPermission(Notification.permission);
+    }
+  }, []);
+
+  const requestPermission = useCallback(async () => {
+    if (!('Notification' in window)) return 'denied' as const;
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    return result;
+  }, []);
+
+  const sendLocalNotification = useCallback(
+    (title: string, body: string, url?: string) => {
+      if (permission !== 'granted') return;
+      const reg = navigator.serviceWorker?.controller;
+      if (reg) {
+        // Use service worker for persistent notifications
+        navigator.serviceWorker.ready.then((sw) => {
+          sw.showNotification(title, {
+            body,
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+            tag: `zyntune-${Date.now()}`,
+            data: { url: url || '/dashboard' },
+          });
+        });
+      } else {
+        // Fallback to basic Notification API
+        new Notification(title, { body, icon: '/icons/icon-192.png' });
+      }
+    },
+    [permission]
+  );
+
+  return { permission, requestPermission, sendLocalNotification };
+}
+
+// ── PWA Install Prompt ───────────────────────────────────────────────────────
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+export function PWAInstallBanner() {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    // Check if already installed (standalone mode)
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setInstalled(true);
+      return;
+    }
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    window.addEventListener('beforeinstallprompt', handler);
+    window.addEventListener('appinstalled', () => setInstalled(true));
+
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') setInstalled(true);
+    setDeferredPrompt(null);
+  };
+
+  // Don't show if installed, dismissed, or no prompt available
+  if (installed || dismissed || !deferredPrompt) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0, y: 60 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 60 }}
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] w-[90vw] max-w-md"
+      >
+        <div className="bg-[#111] border border-indigo-500/30 rounded-2xl p-4 shadow-2xl shadow-indigo-500/10 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/25">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-white">Install Zyntune</p>
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              Get push notifications, offline access, and native app feel.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={handleInstall}
+              className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-indigo-500/20"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Install
+            </button>
+            <button
+              onClick={() => setDismissed(true)}
+              className="p-2 text-zinc-600 hover:text-zinc-400 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}

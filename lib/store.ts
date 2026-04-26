@@ -2,12 +2,33 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor';
+export type SubscriptionTier = 'none' | 'Z1' | 'Z3';
+export type SubscriptionStatus = 'active' | 'inactive' | 'past_due' | 'canceled' | 'trialing';
+
+// ── State slices ──────────────────────────────────────────────────────────────
 
 interface UserState {
-  role: UserRole;
-  setRole: (role: UserRole) => void;
   userId: string | null;
   setUserId: (id: string | null) => void;
+  role: UserRole;
+  setRole: (role: UserRole) => void;
+}
+
+interface AgencyState {
+  agencyId: string | null;
+  setAgencyId: (id: string | null) => void;
+  agencyName: string | null;
+  setAgencyName: (name: string | null) => void;
+  subscriptionTier: SubscriptionTier;
+  setSubscriptionTier: (tier: SubscriptionTier) => void;
+  subscriptionStatus: SubscriptionStatus;
+  setSubscriptionStatus: (status: SubscriptionStatus) => void;
+  /** Minimum margin % alert threshold (set in Settings → Resilience & AI) */
+  minMarginAlertPct: number;
+  setMinMarginAlertPct: (pct: number) => void;
+  /** Zynn AI confidence threshold for auto-acting (0–100) */
+  zynnConfidenceThreshold: number;
+  setZynnConfidenceThreshold: (pct: number) => void;
 }
 
 interface SyncState {
@@ -27,7 +48,7 @@ export interface Toast {
   type: ToastType;
 }
 
-interface AppState extends UserState, SyncState {
+interface AppState extends UserState, AgencyState, SyncState {
   activeEventId: string | null;
   setActiveEventId: (id: string | null) => void;
   toasts: Toast[];
@@ -35,16 +56,32 @@ interface AppState extends UserState, SyncState {
   removeToast: (id: string) => void;
 }
 
+// ── Store ─────────────────────────────────────────────────────────────────────
+
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      // User State
-      role: 'Mastermind',
-      setRole: (role) => set({ role }),
+      // User state
       userId: null,
       setUserId: (userId) => set({ userId }),
+      role: 'Mastermind',
+      setRole: (role) => set({ role }),
 
-      // Sync State
+      // Agency state
+      agencyId: null,
+      setAgencyId: (agencyId) => set({ agencyId }),
+      agencyName: null,
+      setAgencyName: (agencyName) => set({ agencyName }),
+      subscriptionTier: 'none',
+      setSubscriptionTier: (subscriptionTier) => set({ subscriptionTier }),
+      subscriptionStatus: 'inactive',
+      setSubscriptionStatus: (subscriptionStatus) => set({ subscriptionStatus }),
+      minMarginAlertPct: 20,
+      setMinMarginAlertPct: (minMarginAlertPct) => set({ minMarginAlertPct }),
+      zynnConfidenceThreshold: 85,
+      setZynnConfidenceThreshold: (zynnConfidenceThreshold) => set({ zynnConfidenceThreshold }),
+
+      // Sync / resilience state
       isOnline: true,
       setIsOnline: (isOnline) => set({ isOnline }),
       lastSyncedAt: null,
@@ -52,7 +89,7 @@ export const useAppStore = create<AppState>()(
       pendingChangesCount: 0,
       setPendingChangesCount: (pendingChangesCount) => set({ pendingChangesCount }),
 
-      // App Context
+      // App context
       activeEventId: null,
       setActiveEventId: (activeEventId) => set({ activeEventId }),
 
@@ -65,7 +102,8 @@ export const useAppStore = create<AppState>()(
           set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
         }, 3000);
       },
-      removeToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+      removeToast: (id) =>
+        set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
     }),
     {
       name: 'zyntune-storage',

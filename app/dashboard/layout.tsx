@@ -5,11 +5,13 @@ import { UserCircle2 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 import ToastContainer from '@/components/ui/ToastContainer';
 import OfflineBanner from '@/components/ui/OfflineBanner';
+import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, setRole, isOnline, lastSyncedAt } = useAppStore();
+  useServiceWorker();
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
@@ -77,6 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <ToastContainer />
+      <PWAInstallBanner />
     </div>
   );
 }

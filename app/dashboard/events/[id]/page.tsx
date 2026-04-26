@@ -1,10 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users, Copy, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use } from 'react';
+import { useRouter } from 'next/navigation';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
+import { useAppStore } from '@/lib/store';
+import { exportTimelinePDF } from '@/lib/pdf';
 
 
 const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Guests', 'Timeline', 'Collaboration'];
@@ -14,6 +17,34 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
   const resolvedParams = use(params);
   const eventId = resolvedParams.id;
   const [activeTab, setActiveTab] = useState(tabs[0]);
+  const { addToast } = useAppStore();
+  const router = useRouter();
+
+  const handleCloneEvent = () => {
+    addToast('✨ Event cloned as template! Redirecting to new event…', 'success');
+    setTimeout(() => router.push('/dashboard/events'), 1200);
+  };
+
+  const handleExportPDF = () => {
+    exportTimelinePDF({
+      eventName: 'Smith-Johnson Wedding',
+      eventDate: 'October 15, 2026',
+      venue: 'The Grand Estate, NY',
+      coordinator: 'Sarah J.',
+      items: [
+        { time: '2:00 PM', label: 'Vendor Load-In Begins', assignedTo: 'All Vendors', status: 'done' },
+        { time: '3:30 PM', label: 'Ceremony Rehearsal', assignedTo: 'Coordinator Team', status: 'done' },
+        { time: '4:00 PM', label: 'Ceremony Begins', assignedTo: 'DJ Marcus', status: 'active', notes: 'Processional: "Can\'t Help Falling in Love"' },
+        { time: '4:30 PM', label: 'Cocktail Hour', assignedTo: 'Elite Catering', status: 'upcoming' },
+        { time: '5:30 PM', label: 'Reception Grand Entrance', assignedTo: 'DJ Marcus', status: 'upcoming' },
+        { time: '6:00 PM', label: 'Dinner Service', assignedTo: 'Elite Catering', status: 'upcoming' },
+        { time: '7:00 PM', label: 'First Dance', assignedTo: 'DJ Marcus', notes: '"Thinking Out Loud" - Ed Sheeran', status: 'upcoming' },
+        { time: '7:30 PM', label: 'Cake Cutting', assignedTo: 'Coordinator', status: 'upcoming' },
+        { time: '10:00 PM', label: 'Last Song & Send-Off', assignedTo: 'DJ Marcus', status: 'upcoming' },
+      ],
+    });
+    addToast('📄 Timeline PDF opened for print/save.', 'info');
+  };
 
   // In a real app, fetch event details based on eventId
   const mockEvent = {
@@ -70,6 +101,14 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
             <Presentation className="w-4 h-4" />
             Collab Station
           </Link>
+          <button onClick={handleCloneEvent} className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-sm font-medium transition-colors">
+            <Copy className="w-4 h-4" />
+            Clone as Template
+          </button>
+          <button onClick={handleExportPDF} className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg text-sm font-medium transition-colors">
+            <Download className="w-4 h-4" />
+            Export PDF
+          </button>
           <button className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors">
             <Edit3 className="w-4 h-4" />
             Edit Event
