@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, UserPlus, Search, CheckCircle2, Clock, XCircle,
   Mail, Phone, Sparkles, AlertTriangle, Download, Upload,
-  ChevronDown, Filter, Bell
+  ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp,
+  Radio, Mic2, Plus, X
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -47,6 +48,226 @@ const STATUS_CONFIG: Record<RSVPStatus, { label: string; color: string; bg: stri
 };
 
 const CAPACITY = 150;
+
+// ── Music Request types ───────────────────────────────────────────────────────
+
+interface MusicRequest {
+  id: string;
+  song: string;
+  artist: string;
+  requestedBy: string;
+  votes: number;
+  category: 'Must Play' | 'If Possible' | 'Do Not Play';
+  hasVoted: boolean;
+}
+
+const MOCK_REQUESTS: MusicRequest[] = [
+  { id: 'r1', song: 'Can\'t Help Falling in Love', artist: 'Elvis Presley',    requestedBy: 'Sarah (Bride)',     votes: 12, category: 'Must Play',    hasVoted: false },
+  { id: 'r2', song: 'Thinking Out Loud',           artist: 'Ed Sheeran',       requestedBy: 'James Morris',      votes: 9,  category: 'Must Play',    hasVoted: true  },
+  { id: 'r3', song: 'Brown Eyed Girl',             artist: 'Van Morrison',      requestedBy: 'Patricia Hammond',  votes: 7,  category: 'If Possible',  hasVoted: false },
+  { id: 'r4', song: 'Uptown Funk',                 artist: 'Bruno Mars',        requestedBy: 'Dr. Kevin Park',    votes: 11, category: 'If Possible',  hasVoted: false },
+  { id: 'r5', song: 'Wonderwall',                  artist: 'Oasis',             requestedBy: 'Zoe Andersen',      votes: 2,  category: 'Do Not Play',  hasVoted: false },
+  { id: 'r6', song: 'September',                   artist: 'Earth Wind & Fire', requestedBy: 'Robert Hughes',     votes: 8,  category: 'If Possible',  hasVoted: false },
+  { id: 'r7', song: 'At Last',                     artist: 'Etta James',        requestedBy: 'Eleanor Watts',     votes: 5,  category: 'Must Play',    hasVoted: true  },
+];
+
+const REQ_CAT_CONFIG = {
+  'Must Play':   { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+  'If Possible': { color: 'text-indigo-400',  bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20'  },
+  'Do Not Play': { color: 'text-red-400',     bg: 'bg-red-500/10',     border: 'border-red-500/20'     },
+};
+
+// ── Music Request List component ──────────────────────────────────────────────
+
+function MusicRequestList() {
+  const [requests, setRequests]   = useState<MusicRequest[]>(MOCK_REQUESTS);
+  const [newSong, setNewSong]     = useState('');
+  const [newArtist, setNewArtist] = useState('');
+  const [newCat, setNewCat]       = useState<MusicRequest['category']>('If Possible');
+  const [showAdd, setShowAdd]     = useState(false);
+  const [filter, setFilter]       = useState<MusicRequest['category'] | 'All'>('All');
+
+  const filtered = filter === 'All' ? requests : requests.filter(r => r.category === filter);
+  const sorted   = [...filtered].sort((a, b) => b.votes - a.votes);
+
+  const vote = (id: string) => {
+    setRequests(prev => prev.map(r =>
+      r.id === id
+        ? { ...r, votes: r.hasVoted ? r.votes - 1 : r.votes + 1, hasVoted: !r.hasVoted }
+        : r
+    ));
+  };
+
+  const addRequest = () => {
+    if (!newSong.trim() || !newArtist.trim()) return;
+    const req: MusicRequest = {
+      id: Date.now().toString(),
+      song: newSong.trim(),
+      artist: newArtist.trim(),
+      requestedBy: 'Coordinator',
+      votes: 0,
+      category: newCat,
+      hasVoted: false,
+    };
+    setRequests(prev => [...prev, req]);
+    setNewSong('');
+    setNewArtist('');
+    setShowAdd(false);
+  };
+
+  return (
+    <div className="p-6 border border-white/10 rounded-2xl bg-white/5 space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <Music className="w-4 h-4 text-purple-400" />
+            Music Request List
+          </h2>
+          <p className="text-[11px] text-zinc-500 mt-0.5">
+            {requests.filter(r => r.category === 'Must Play').length} must-plays · shared with DJ
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {(['All', 'Must Play', 'If Possible', 'Do Not Play'] as const).map(cat => (
+            <button
+              key={cat}
+              onClick={() => setFilter(cat)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border whitespace-nowrap transition-all ${
+                filter === cat
+                  ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
+                  : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+          <button
+            onClick={() => setShowAdd(!showAdd)}
+            className="flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[10px] font-black transition-all"
+          >
+            <Plus className="w-3 h-3" /> Add
+          </button>
+        </div>
+      </div>
+
+      {/* Add form */}
+      <AnimatePresence>
+        {showAdd && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={newSong}
+                  onChange={e => setNewSong(e.target.value)}
+                  placeholder="Song name..."
+                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
+                />
+                <input
+                  type="text"
+                  value={newArtist}
+                  onChange={e => setNewArtist(e.target.value)}
+                  placeholder="Artist..."
+                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
+                />
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {(['Must Play', 'If Possible', 'Do Not Play'] as const).map(cat => {
+                  const c = REQ_CAT_CONFIG[cat];
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setNewCat(cat)}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all ${
+                        newCat === cat ? `${c.bg} ${c.border} ${c.color}` : 'bg-transparent border-white/10 text-zinc-500'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={addRequest}
+                  className="ml-auto px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black transition-all"
+                >
+                  Add Request
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Request list — sorted by votes */}
+      <div className="space-y-2">
+        {sorted.map((req, i) => {
+          const c = REQ_CAT_CONFIG[req.category];
+          return (
+            <motion.div
+              key={req.id}
+              layout
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: i * 0.04 }}
+              className={`flex items-center gap-3 p-3 rounded-xl border transition-all group ${
+                req.category === 'Do Not Play'
+                  ? 'border-red-500/20 bg-red-500/5 opacity-60'
+                  : 'border-white/10 bg-black/20 hover:border-white/20'
+              }`}
+            >
+              {/* Rank */}
+              <div className="w-5 text-center shrink-0">
+                <span className="text-[10px] font-black text-zinc-600">#{i + 1}</span>
+              </div>
+
+              {/* Song info */}
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm font-bold truncate ${
+                  req.category === 'Do Not Play' ? 'text-zinc-500 line-through' : 'text-white'
+                }`}>{req.song}</p>
+                <p className="text-[10px] text-zinc-500 truncate">{req.artist} · requested by {req.requestedBy}</p>
+              </div>
+
+              {/* Category badge */}
+              <span className={`hidden sm:block text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${c.color} ${c.bg} ${c.border}`}>
+                {req.category}
+              </span>
+
+              {/* Vote button */}
+              <button
+                onClick={() => vote(req.id)}
+                disabled={req.category === 'Do Not Play'}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black border transition-all shrink-0 disabled:opacity-30 ${
+                  req.hasVoted
+                    ? 'bg-purple-500/20 border-purple-500/30 text-purple-300'
+                    : 'bg-white/5 border-white/10 text-zinc-400 hover:border-purple-500/30 hover:text-purple-300'
+                }`}
+              >
+                <ThumbsUp className="w-3 h-3" />
+                {req.votes}
+              </button>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Zynn AI note */}
+      <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl">
+        <Sparkles className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
+        <p className="text-[11px] text-zinc-500">
+          <span className="text-purple-400 font-bold">Zynn AI:</span> Music requests automatically sync to the DJ Booth playlist.
+          {' '}"Must Play" tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function RSVPPage() {
   const { addToast } = useAppStore();
@@ -292,6 +513,8 @@ export default function RSVPPage() {
           )}
         </div>
       </div>
+      {/* Music Request List */}
+      <MusicRequestList />
     </div>
   );
 }

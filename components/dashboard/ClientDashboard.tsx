@@ -3,7 +3,8 @@
 import { motion } from 'framer-motion';
 import {
   Clock, Radio, Calendar, CheckCircle2, ArrowRight, Sparkles,
-  Music, Camera, UtensilsCrossed, MessageSquare
+  Music, Camera, UtensilsCrossed, MessageSquare, HelpCircle,
+  Users, Globe
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -101,16 +102,52 @@ export default function ClientDashboard() {
             <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-rose-400 transition-colors" />
           </Link>
 
+          <Link href="/dashboard/events/1/portal"
+            className="flex items-center justify-between p-4 border border-emerald-500/20 bg-emerald-500/5 rounded-2xl hover:bg-emerald-500/10 transition-all group">
+            <div className="flex items-center gap-3">
+              <Globe className="w-5 h-5 text-emerald-400" />
+              <div>
+                <p className="text-sm font-bold text-white">My Event Portal</p>
+                <p className="text-[10px] text-zinc-500">Mood board, billing &amp; diary</p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-emerald-400 transition-colors" />
+          </Link>
+
+          <Link href="/dashboard/events/1/collab"
+            className="flex items-center justify-between p-4 border border-purple-500/20 bg-purple-500/5 rounded-2xl hover:bg-purple-500/10 transition-all group">
+            <div className="flex items-center gap-3">
+              <Users className="w-5 h-5 text-purple-400" />
+              <div>
+                <p className="text-sm font-bold text-white">Manage My Event</p>
+                <p className="text-[10px] text-zinc-500">Collaboration station</p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-purple-400 transition-colors" />
+          </Link>
+
           <Link href="/dashboard/documents"
             className="flex items-center justify-between p-4 border border-white/10 bg-white/5 rounded-2xl hover:bg-white/10 transition-all group">
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-indigo-400" />
               <div>
                 <p className="text-sm font-bold text-white">My Documents</p>
-                <p className="text-[10px] text-zinc-500">Contract & invoice</p>
+                <p className="text-[10px] text-zinc-500">Contract &amp; invoice</p>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-indigo-400 transition-colors" />
+          </Link>
+
+          <Link href="/dashboard/support"
+            className="flex items-center justify-between p-4 border border-white/10 bg-white/5 rounded-2xl hover:bg-white/10 transition-all group">
+            <div className="flex items-center gap-3">
+              <HelpCircle className="w-5 h-5 text-zinc-400" />
+              <div>
+                <p className="text-sm font-bold text-white">Support</p>
+                <p className="text-[10px] text-zinc-500">Help &amp; live chat</p>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-zinc-600 group-hover:text-white transition-colors" />
           </Link>
 
           <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-2xl">

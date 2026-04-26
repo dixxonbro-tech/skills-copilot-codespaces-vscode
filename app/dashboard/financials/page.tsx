@@ -4,10 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight,
   Upload, AlertTriangle, Users, Plus, Filter, ChevronDown,
-  CheckCircle2, Clock, Sparkles, FileText, BarChart3, Lock
+  CheckCircle2, Clock, Sparkles, FileText, BarChart3, Lock, Activity
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 type LedgerItemStatus = 'paid' | 'pending' | 'overdue' | 'disputed';
 type LedgerItemType = 'income' | 'expense';
@@ -63,6 +63,17 @@ export default function FinancialsPage() {
   const { addToast } = useAppStore();
   const [filter, setFilter] = useState<'all' | LedgerItemType>('all');
   const [uploadLoading, setUploadLoading] = useState(false);
+  const [liveMargin, setLiveMargin] = useState(31.2);
+  const [syncTick, setSyncTick] = useState(0);
+
+  // Simulate live margin sync every 8 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLiveMargin((prev) => +(prev + (Math.random() * 0.4 - 0.2)).toFixed(1));
+      setSyncTick((t) => t + 1);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, []);
 
   const filtered = LEDGER_ITEMS.filter(i => filter === 'all' || i.type === filter);
   const totalRevenue = LEDGER_ITEMS.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
@@ -134,6 +145,51 @@ export default function FinancialsPage() {
           </button>
         </motion.div>
       </AnimatePresence>
+
+      {/* Live Profit Margin Sync Banner */}
+      <motion.div
+        key={syncTick}
+        initial={{ opacity: 0.8 }}
+        animate={{ opacity: 1 }}
+        className="p-5 border border-emerald-500/20 bg-gradient-to-r from-emerald-500/5 to-teal-500/5 rounded-2xl"
+      >
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <Activity className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-white">Live Profit Margin</span>
+                <div className="flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                  <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest">Live Sync</span>
+                </div>
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-0.5">Syncing across all active events · Updates every 8s</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-6">
+            {EVENT_PROFITABILITY.map((ep) => {
+              const sc = marginStatusColor(ep.status);
+              const liveVal = ep.event === 'Smith-Johnson Wedding' ? liveMargin : ep.margin;
+              return (
+                <div key={ep.event} className="text-center">
+                  <motion.p
+                    key={`${ep.event}-${syncTick}`}
+                    initial={{ scale: 1.1 }}
+                    animate={{ scale: 1 }}
+                    className={`text-lg font-black tabular-nums ${sc.text}`}
+                  >
+                    {liveVal.toFixed(1)}%
+                  </motion.p>
+                  <p className="text-[9px] text-zinc-600 truncate max-w-[80px]">{ep.event.split(' ')[0]}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </motion.div>
 
       {/* KPI Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

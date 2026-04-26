@@ -7,7 +7,7 @@ import { useState, use } from 'react';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
 
 
-const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Guests', 'Timeline'];
+const tabs = ['Overview', 'Budget', 'Planning Phase', 'Vendors', 'Guests', 'Timeline', 'Collaboration'];
 
 export default function EventDetailView({ params }: { params: Promise<{ id: string }> }) {
   // Use React.use() to unwrap the Promise
@@ -50,6 +50,13 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </div>
         <div className="flex items-center gap-3">
           <Link 
+            href={`/dashboard/events/${eventId}/editor`}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-lg text-sm font-medium transition-colors"
+          >
+            <Edit3 className="w-4 h-4" />
+            Timeline Editor
+          </Link>
+          <Link 
             href={`/dashboard/events/${eventId}/timeline`}
             className="flex items-center gap-2 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-sm font-medium transition-colors"
           >
@@ -57,11 +64,11 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
             Day-of Timeline
           </Link>
           <Link 
-            href={`/dj-booth/${eventId}`}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-lg text-sm font-medium transition-colors"
+            href={`/dashboard/events/${eventId}/collab`}
+            className="flex items-center gap-2 px-4 py-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 border border-purple-500/30 rounded-lg text-sm font-medium transition-colors"
           >
             <Presentation className="w-4 h-4" />
-            Launch DJ Booth
+            Collab Station
           </Link>
           <button className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition-colors">
             <Edit3 className="w-4 h-4" />
@@ -279,8 +286,32 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </motion.div>
       )}
 
+      {activeTab === 'Collaboration' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-16 text-center border border-purple-500/20 rounded-2xl bg-purple-500/5 space-y-4">
+          <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center">
+            <Presentation className="w-7 h-7 text-purple-400" />
+          </div>
+          <h3 className="text-xl font-bold text-white">Collaboration Station</h3>
+          <p className="text-zinc-400 max-w-sm">The shared event workspace — edit sections, exchange messages, and manage approvals with your client and team.</p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link
+              href={`/dashboard/events/${eventId}/collab`}
+              className="flex items-center gap-2 px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-purple-500/25"
+            >
+              <Presentation className="w-4 h-4" /> Open Collab Station (A)
+            </Link>
+            <Link
+              href={`/dashboard/events/${eventId}/portal`}
+              className="flex items-center gap-2 px-6 py-2.5 bg-white/10 hover:bg-white/20 text-zinc-200 rounded-xl font-bold text-sm transition-all border border-white/10"
+            >
+              <Users className="w-4 h-4" /> Client Portal View (B)
+            </Link>
+          </div>
+        </motion.div>
+      )}
+
       {/* Other tabs follow same design pattern */}
-      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && activeTab !== 'Timeline' && (
+      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && activeTab !== 'Timeline' && activeTab !== 'Guests' && activeTab !== 'Collaboration' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
            <h3 className="text-xl font-medium text-white mb-2">{activeTab}</h3>
            <p className="text-zinc-400 max-w-md mx-auto">

@@ -14,7 +14,11 @@ import {
   Music,
   Clock,
   Radio,
-  ChevronRight
+  ChevronRight,
+  Package,
+  HelpCircle,
+  Edit3,
+  Network
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
@@ -28,15 +32,19 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { name: 'Overview',      href: '/dashboard',                    icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
-  { name: 'Zynn AI',       href: '/dashboard/zynn-ai',            icon: Sparkles,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
-  { name: 'Event Hub',     href: '/dashboard/events',             icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client'] },
-  { name: 'DJ Booth',      href: '/dashboard/dj-booth',           icon: Music,           roles: ['Mastermind', 'DJ'] },
-  { name: 'Live Timeline', href: '/dashboard/events/1/timeline',  icon: Radio,           roles: ['Mastermind', 'Coordinator', 'DJ', 'Vendor'], badge: 'LIVE', badgeColor: 'rose' },
-  { name: 'Financials',    href: '/dashboard/financials',         icon: CreditCard,      roles: ['Mastermind'] },
-  { name: 'Vendors & Staff',href: '/dashboard/vendors',           icon: Users,           roles: ['Mastermind', 'Coordinator'] },
-  { name: 'Documents',     href: '/dashboard/documents',          icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
-  { name: 'Analytics',     href: '/dashboard/analytics',          icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Overview',          href: '/dashboard',                          icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
+  { name: 'Zynn AI',           href: '/dashboard/zynn-ai',                  icon: Sparkles,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
+  { name: 'Event Hub',         href: '/dashboard/events',                   icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client'] },
+  { name: 'DJ Booth',          href: '/dashboard/dj-booth',                 icon: Music,           roles: ['Mastermind', 'DJ'] },
+  { name: 'Live Timeline',     href: '/dashboard/events/1/timeline',        icon: Radio,           roles: ['Mastermind', 'Coordinator', 'DJ', 'Vendor'], badge: 'LIVE', badgeColor: 'rose' },
+  { name: 'Timeline Editor',   href: '/dashboard/events/1/editor',          icon: Edit3,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Collab Station',    href: '/dashboard/events/1/collab',          icon: Network,         roles: ['Mastermind', 'Coordinator', 'Client'] },
+  { name: 'Financials',        href: '/dashboard/financials',               icon: CreditCard,      roles: ['Mastermind'] },
+  { name: 'Vendors & Staff',   href: '/dashboard/vendors',                  icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Documents',         href: '/dashboard/documents',                icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
+  { name: 'Analytics',         href: '/dashboard/analytics',                icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Inventory',         href: '/dashboard/inventory',                icon: Package,         roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Support Hub',       href: '/dashboard/support',                  icon: HelpCircle,      roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
 ];
 
 const roleColors: Record<UserRole, { bg: string; text: string; border: string }> = {

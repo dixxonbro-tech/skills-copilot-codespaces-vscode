@@ -13,6 +13,7 @@ import ClientDashboard from '@/components/dashboard/ClientDashboard';
 import VendorDashboard from '@/components/dashboard/VendorDashboard';
 import DJDashboard from '@/components/dashboard/DJDashboard';
 import CoordinatorDashboard from '@/components/dashboard/CoordinatorDashboard';
+import PlannerWidget from '@/components/dashboard/PlannerWidget';
 
 const metrics = [
   { label: 'Upcoming Events',  value: '12',      change: '+2 this week',      icon: Calendar,    color: 'text-blue-400',    bg: 'bg-blue-400/10'    },
@@ -83,6 +84,9 @@ function MastermindDashboard() {
             </motion.div>
           ))}
         </div>
+
+        {/* Planner Widget */}
+        <PlannerWidget />
 
         {/* Main grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
