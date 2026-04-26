@@ -8,6 +8,7 @@ import {
   PieChart,
   Users,
   CreditCard,
+  DollarSign,
   Settings,
   Sparkles,
   LayoutDashboard,
@@ -18,7 +19,12 @@ import {
   Package,
   HelpCircle,
   Edit3,
-  Network
+  Network,
+  PenTool,
+  ListOrdered,
+  FileBarChart,
+  LayoutGrid,
+  Calendar
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
@@ -40,9 +46,15 @@ const navItems: NavItem[] = [
   { name: 'Timeline Editor',   href: '/dashboard/events/1/editor',          icon: Edit3,           roles: ['Mastermind', 'Coordinator'] },
   { name: 'Collab Station',    href: '/dashboard/events/1/collab',          icon: Network,         roles: ['Mastermind', 'Coordinator', 'Client'] },
   { name: 'Financials',        href: '/dashboard/financials',               icon: CreditCard,      roles: ['Mastermind'] },
+  { name: 'Payments',          href: '/dashboard/payments',                 icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Contracts',         href: '/dashboard/contracts',                icon: PenTool,         roles: ['Mastermind', 'Coordinator'] },
   { name: 'Vendors & Staff',   href: '/dashboard/vendors',                  icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Run of Show',       href: '/dashboard/run-of-show',              icon: ListOrdered,     roles: ['Mastermind', 'Coordinator', 'DJ'], badge: 'ROS', badgeColor: 'rose' },
+  { name: 'Floor Plan',        href: '/dashboard/floor-plan',               icon: LayoutGrid,      roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Calendar',          href: '/dashboard/calendar',                 icon: Calendar,        roles: ['Mastermind', 'Coordinator', 'DJ', 'Client'] },
   { name: 'Documents',         href: '/dashboard/documents',                icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
   { name: 'Analytics',         href: '/dashboard/analytics',                icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Reports',           href: '/dashboard/reports',                  icon: FileBarChart,    roles: ['Mastermind'] },
   { name: 'Inventory',         href: '/dashboard/inventory',                icon: Package,         roles: ['Mastermind', 'Coordinator'] },
   { name: 'Support Hub',       href: '/dashboard/support',                  icon: HelpCircle,      roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
 ];
