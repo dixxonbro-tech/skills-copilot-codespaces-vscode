@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Smartphone, Globe, Cloud, Bot, QrCode } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -178,10 +178,10 @@ export default function SystemSettingsPage() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Staff Manager</label>
-                  <button className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg px-4 py-2 text-white transition-colors">
-                    <UserCircle className="w-4 h-4" />
-                    Manage Roles & Logins
-                  </button>
+                  <Link href="/dashboard/settings/staff-management" className="w-full flex items-center justify-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg px-4 py-2 text-indigo-300 transition-colors">
+                    <Users className="w-4 h-4" />
+                    Open Staff & HR Management
+                  </Link>
                 </div>
               </div>
             </div>
@@ -256,15 +256,27 @@ export default function SystemSettingsPage() {
         {/* STAFF & HR SETTINGS */}
         {activeTab === 'Staff & HR' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm text-center py-12">
-              <div className="w-16 h-16 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Users className="w-8 h-8" />
+            {/* Summary KPIs */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: 'Total Employees', value: '12', color: 'text-indigo-400' },
+                { label: 'Fully Onboarded', value: '9', color: 'text-emerald-400' },
+                { label: 'Pending Docs', value: '3', color: 'text-amber-400' },
+                { label: 'Active Events', value: '4', color: 'text-purple-400' },
+              ].map(kpi => (
+                <div key={kpi.label} className="p-4 rounded-2xl border border-white/10 bg-white/5 text-center">
+                  <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">{kpi.label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="p-6 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div>
+                <h2 className="text-xl font-bold text-white mb-1">Staff & HR Management</h2>
+                <p className="text-zinc-400 text-sm">Full team hierarchy, onboarding checklists, event assignments, payroll structures, and QuickBooks sync — all in one place.</p>
               </div>
-              <h2 className="text-xl font-bold text-white mb-2">Staff & HR Management</h2>
-              <p className="text-zinc-400 max-w-md mx-auto mb-6">Manage your team hierarchy, assign event roles, track payroll hours, and sync tax documents with QuickBooks.</p>
-              
-              <Link href="/dashboard/settings/staff-management" className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-                Open Staff Management <LinkIcon className="w-4 h-4" />
+              <Link href="/dashboard/settings/staff-management" className="shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 whitespace-nowrap">
+                <Users className="w-4 h-4" /> Open Staff Hub
               </Link>
             </div>
           </motion.div>
