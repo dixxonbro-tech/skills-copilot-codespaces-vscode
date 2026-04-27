@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Circle, Clock, Sparkles, MoreVertical } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, Sparkles, MoreVertical, Plus } from 'lucide-react';
+import TaskModal from './TaskModal';
 
 export type TaskStatus = 'Todo' | 'In Progress' | 'Done';
 
@@ -25,6 +26,8 @@ const initialTasks: Task[] = [
 
 export default function TaskBoard() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const columns: { title: TaskStatus; icon: any; color: string }[] = [
     { title: 'Todo', icon: Circle, color: 'text-zinc-400' },
@@ -34,6 +37,28 @@ export default function TaskBoard() {
 
   const moveTask = (taskId: string, newStatus: TaskStatus) => {
     setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+  };
+
+  const handleSaveTask = (task: Task) => {
+    setTasks(prev => {
+      const exists = prev.find(t => t.id === task.id);
+      if (exists) return prev.map(t => t.id === task.id ? task : t);
+      return [...prev, task];
+    });
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    setTasks(prev => prev.filter(t => t.id !== taskId));
+  };
+
+  const openNewTaskModal = (status: TaskStatus = 'Todo') => {
+    setEditingTask({ id: '', title: '', status, dueDate: '', isAiGenerated: false });
+    setModalOpen(true);
+  };
+
+  const openEditModal = (task: Task) => {
+    setEditingTask(task);
+    setModalOpen(true);
   };
 
   return (
@@ -48,6 +73,12 @@ export default function TaskBoard() {
                 {tasks.filter(t => t.status === col.title).length}
               </span>
             </div>
+            <button 
+              onClick={() => openNewTaskModal(col.title)}
+              className="p-1 hover:bg-white/10 text-zinc-400 hover:text-white rounded transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-3 hide-scrollbar px-1">
@@ -59,7 +90,8 @@ export default function TaskBoard() {
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-white/5 border border-white/10 rounded-xl p-4 hover:bg-white/10 transition-colors group cursor-grab active:cursor-grabbing"
+                  onClick={() => openEditModal(task)}
+                  className="bg-white/5 border border-white/10 rounded-xl p-4 hover:bg-white/10 transition-colors group cursor-pointer"
                 >
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="font-medium text-white text-sm leading-tight pr-4">{task.title}</h3>
@@ -101,6 +133,13 @@ export default function TaskBoard() {
           </div>
         </div>
       ))}
+      <TaskModal 
+        open={modalOpen} 
+        onClose={() => setModalOpen(false)} 
+        task={editingTask?.id ? editingTask : null}
+        onSave={handleSaveTask}
+        onDelete={handleDeleteTask}
+      />
     </div>
   );
 }

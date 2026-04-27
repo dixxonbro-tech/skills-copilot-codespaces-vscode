@@ -25,7 +25,8 @@ import {
   FileBarChart,
   LayoutGrid,
   Calendar,
-  Globe
+  Globe,
+  ShieldCheck
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
@@ -52,6 +53,7 @@ const navItems: NavItem[] = [
   { name: 'Payments',          href: '/dashboard/payments',                 icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },
   { name: 'Contracts',         href: '/dashboard/contracts',                icon: PenTool,         roles: ['Mastermind', 'Coordinator'] },
   { name: 'Vendors & Staff',   href: '/dashboard/vendors',                  icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Staff Management',  href: '/dashboard/settings/staff-management',icon: ShieldCheck,     roles: ['Mastermind'] },
   { name: 'Run of Show',       href: '/dashboard/run-of-show',              icon: ListOrdered,     roles: ['Mastermind', 'Coordinator', 'DJ'], badge: 'ROS', badgeColor: 'rose' },
   { name: 'Floor Plan',        href: '/dashboard/floor-plan',               icon: LayoutGrid,      roles: ['Mastermind', 'Coordinator'] },
   { name: 'Calendar',          href: '/dashboard/calendar',                 icon: Calendar,        roles: ['Mastermind', 'Coordinator', 'DJ', 'Client'] },

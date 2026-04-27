@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 
-const tabs = ['Owner Profile', 'Company Settings', 'Extended Settings', 'Resilience & AI'];
+const tabs = ['Owner Profile', 'Company Settings', 'Staff & HR', 'Extended Settings', 'Resilience & AI'];
 
 export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
@@ -249,6 +249,23 @@ export default function SystemSettingsPage() {
                   <p className="text-xs text-zinc-400 mt-1">Connect</p>
                 </div>
               </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* STAFF & HR SETTINGS */}
+        {activeTab === 'Staff & HR' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm text-center py-12">
+              <div className="w-16 h-16 bg-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Users className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-2">Staff & HR Management</h2>
+              <p className="text-zinc-400 max-w-md mx-auto mb-6">Manage your team hierarchy, assign event roles, track payroll hours, and sync tax documents with QuickBooks.</p>
+              
+              <Link href="/dashboard/settings/staff-management" className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
+                Open Staff Management <LinkIcon className="w-4 h-4" />
+              </Link>
             </div>
           </motion.div>
         )}
