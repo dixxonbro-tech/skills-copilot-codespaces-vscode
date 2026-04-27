@@ -72,9 +72,7 @@ export async function POST(req: Request) {
         const stripeSubscriptionId = session.subscription as string;
 
         // Retrieve the subscription to get price details
-        const rawSub = await getStripeServer().subscriptions.retrieve(stripeSubscriptionId);
-        // current_period_end exists at runtime but some SDK versions omit it from the type — cast safely
-        const subscription = rawSub as Stripe.Subscription & { current_period_end?: number };
+        const subscription = await getStripeServer().subscriptions.retrieve(stripeSubscriptionId);
         const priceId = subscription.items.data[0]?.price.id;
         const tier = tierFromPriceId(priceId);
 
@@ -92,7 +90,7 @@ export async function POST(req: Request) {
             stripe_subscription_id:   stripeSubscriptionId,
             subscription_tier:        tier ?? "Z1",
             subscription_status:      "active",
-            subscription_period_end:  subscription.current_period_end != null ? new Date(subscription.current_period_end * 1000).toISOString() : null,
+            subscription_period_end:  new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
           })
           .eq("stripe_customer_id", stripeCustomerId);
 
@@ -119,7 +117,7 @@ export async function POST(req: Request) {
             stripe_subscription_id:  sub.id,
             subscription_tier:       tier ?? undefined,
             subscription_status:     sub.status as string,
-            subscription_period_end: sub.current_period_end != null ? new Date(sub.current_period_end * 1000).toISOString() : null,
+            subscription_period_end: new Date(sub.billing_cycle_anchor * 1000).toISOString(),
           })
           .eq("stripe_customer_id", sub.customer as string);
 
