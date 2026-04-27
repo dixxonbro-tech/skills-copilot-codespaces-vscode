@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight,
   Upload, AlertTriangle, Users, Plus, Filter, ChevronDown,
-  CheckCircle2, Clock, Sparkles, FileText, BarChart3, Lock, Activity
+  CheckCircle2, Clock, Sparkles, FileText, BarChart3, Lock, Activity,
+  Download
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { useState, useEffect } from 'react';
@@ -88,6 +89,29 @@ export default function FinancialsPage() {
     addToast('Invoice parsed. Zynn identified 3 line items. Review before posting.', 'info');
   };
 
+  const handleExportCSV = () => {
+    const headers = ['Vendor', 'Description', 'Amount', 'Type', 'Status', 'Event', 'Date', 'Margin Impact'];
+    const rows = LEDGER_ITEMS.map(item => [
+      item.vendor,
+      item.description,
+      item.amount,
+      item.type,
+      item.status,
+      item.event,
+      item.date,
+      item.marginImpact ?? 0
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zyntune_financial_ledger_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addToast('📊 Ledger exported as CSV.', 'success');
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
@@ -100,6 +124,13 @@ export default function FinancialsPage() {
           <p className="text-zinc-400 mt-1">Real-time profitability tracking and vendor payout management.</p>
         </div>
         <div className="flex gap-3">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-sm font-bold transition-all"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            Export CSV
+          </button>
           <button
             onClick={handleUpload}
             disabled={uploadLoading}
