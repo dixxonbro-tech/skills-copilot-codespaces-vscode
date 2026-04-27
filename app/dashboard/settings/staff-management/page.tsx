@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Users, FileSignature, Clock, DollarSign, Cloud, Link as LinkIcon, Download, ShieldCheck, UserCircle, Search, Filter, Plus, Calendar, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Users, FileSignature, Clock, DollarSign, Cloud, Link as LinkIcon, ShieldCheck, Search, Filter, Plus, Calendar, MapPin, CheckCircle2, ArrowRight, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import Link from 'next/link';
