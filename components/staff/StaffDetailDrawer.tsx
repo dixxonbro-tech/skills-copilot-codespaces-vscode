@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, Phone, Check, AlertCircle } from 'lucide-react';
+import { X, Mail, Phone, Check, AlertCircle, Link as LinkIcon } from 'lucide-react';
 import { StaffMember } from './AddEmployeeModal';
 
 interface Props { staff: StaffMember | null; onClose: () => void; onUpdate: (s: StaffMember) => void; }
@@ -118,6 +118,28 @@ export default function StaffDetailDrawer({ staff, onClose, onUpdate }: Props) {
                 <span className="text-zinc-500">Rate</span><span className="text-emerald-400 font-bold">{staff.payRate || '—'}</span>
               </div>
             </div>
+          </div>
+
+          {/* Stripe Integration */}
+          <div className="space-y-2">
+            <h3 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Stripe Payouts</h3>
+            {staff.stripeAccountId ? (
+              <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-white">Stripe Connect Active</p>
+                  <p className="text-[10px] text-zinc-500 font-mono mt-0.5">{staff.stripeAccountId}</p>
+                </div>
+                <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
+                <p className="text-xs font-bold text-amber-400">Stripe Not Connected</p>
+                <p className="text-[10px] text-zinc-500 mt-1">Connect this employee to Stripe to enable automated payroll payouts.</p>
+                <button className="w-full mt-3 py-2 bg-white/5 hover:bg-white/10 text-white text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/10 transition-all flex items-center justify-center gap-2">
+                  <LinkIcon className="w-3.5 h-3.5" /> Initiate Onboarding
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

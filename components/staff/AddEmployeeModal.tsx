@@ -17,6 +17,8 @@ export interface StaffMember {
   onboarded: number;
   startDate: string;
   onboardingChecklist: { label: string; done: boolean }[];
+  stripeAccountId?: string;
+  stripeCustomerId?: string;
 }
 
 const DEFAULT_CHECKLIST = [

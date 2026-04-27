@@ -11,33 +11,7 @@ import StaffAssignmentModal from '@/components/staff/StaffAssignmentModal';
 
 const tabs = ['Roster & Onboarding', 'Event Assignments', 'Payroll & Hours', 'Tax & Documents', 'QuickBooks Sync'];
 
-const INITIAL_STAFF: StaffMember[] = [
-  { 
-    id: '1', name: 'Sarah Jenkins', email: 'sarah@zyntuneevents.com', phone: '(555) 123-4567',
-    role: 'Mastermind', level: 'Owner', status: 'Active', payType: 'Salary', payRate: '$120,000/yr', 
-    onboarded: 100, startDate: 'Jan 2024', onboardingChecklist: []
-  },
-  { 
-    id: '2', name: 'James Wilson', email: 'james@zyntune.site', phone: '(555) 987-6543',
-    role: 'Coordinator', level: 'Event Lead', status: 'Active', payType: 'Hourly', payRate: '$45/hr', 
-    onboarded: 100, startDate: 'Mar 2024', onboardingChecklist: []
-  },
-  { 
-    id: '3', name: 'Emma Thompson', email: 'emma.t@gmail.com', phone: '(555) 444-5555',
-    role: 'Planner', level: 'Co-Supervisor / Trainer', status: 'Active', payType: 'Hourly', payRate: '$35/hr', 
-    onboarded: 100, startDate: 'Jun 2024', onboardingChecklist: []
-  },
-  { 
-    id: '4', name: 'Michael Davis', email: 'mdavis@zyntune.site', phone: '(555) 222-3333',
-    role: 'Event Staff', level: 'Execution', status: 'Onboarding', payType: 'Hourly', payRate: '$25/hr', 
-    onboarded: 60, startDate: 'Oct 2026',
-    onboardingChecklist: [
-      { label: 'W-4 Signed', done: true }, { label: 'I-9 Verified', done: true },
-      { label: 'Direct Deposit Set Up', done: true }, { label: 'Emergency Contact Added', done: false },
-      { label: 'Contract Signed', done: false }, { label: 'ID Verified', done: false },
-    ]
-  },
-];
+// Mock data removed in favor of Supabase persistence
 
 interface EventStaffing {
   id: string;
@@ -72,19 +46,120 @@ const RECENT_PAYROLL = [
   { id: 'p3', staff: 'Michael Davis', event: 'Private Wedding (SF)', hours: 8.0, rate: '$25/hr', total: '$200.00', status: 'Pending' },
 ];
 
+import { supabase } from '@/lib/supabase';
+import { useEffect } from 'react';
+
 export default function StaffManagementPage() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
-  const [staff, setStaff] = useState<StaffMember[]>(INITIAL_STAFF);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [events, setEvents] = useState<EventStaffing[]>(INITIAL_EVENTS);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [assignModal, setAssignModal] = useState<{ eventId: string; roleIndex: number } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const { agencyId } = useAppStore();
 
-  const handleAddStaff = (newMember: StaffMember) => setStaff(prev => [...prev, newMember]);
-  const handleUpdateStaff = (updated: StaffMember) => setStaff(prev => prev.map(s => s.id === updated.id ? updated : s));
+  useEffect(() => {
+    async function fetchStaff() {
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('staff')
+        .select('*')
+        .order('name', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching staff:', error);
+      } else if (data) {
+        setStaff(data.map(s => ({
+          id: s.id,
+          name: s.name,
+          email: s.email,
+          phone: s.phone,
+          role: s.role,
+          level: s.level,
+          status: s.status,
+          payType: s.pay_type,
+          payRate: s.pay_rate,
+          onboarded: s.onboarded_pct,
+          startDate: s.start_date,
+          onboardingChecklist: s.onboarding_checklist,
+          stripeAccountId: s.stripe_account_id,
+          stripeCustomerId: s.stripe_customer_id
+        })));
+      }
+      setIsLoading(false);
+    }
+    fetchStaff();
+  }, []);
+
+  const handleAddStaff = async (newMember: StaffMember) => {
+    const { data, error } = await supabase
+      .from('staff')
+      .insert({
+        agency_id: agencyId || '00000000-0000-0000-0000-000000000000',
+        name: newMember.name,
+        email: newMember.email,
+        phone: newMember.phone,
+        role: newMember.role,
+        level: newMember.level,
+        status: newMember.status,
+        pay_type: newMember.payType,
+        pay_rate: newMember.payRate,
+        onboarded_pct: newMember.onboarded,
+        start_date: newMember.startDate,
+        onboarding_checklist: newMember.onboardingChecklist,
+        stripe_account_id: newMember.stripeAccountId,
+        stripe_customer_id: newMember.stripeCustomerId
+      })
+      .select()
+      .single();
+
+    if (error) console.error('Error adding staff:', error);
+    else if (data) {
+      setStaff(prev => [...prev, {
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        role: data.role,
+        level: data.level,
+        status: data.status,
+        payType: data.pay_type,
+        payRate: data.pay_rate,
+        onboarded: data.onboarded_pct,
+        startDate: data.start_date,
+        onboardingChecklist: data.onboarding_checklist,
+        stripeAccountId: data.stripe_account_id,
+        stripeCustomerId: data.stripe_customer_id
+      }]);
+    }
+  };
+
+  const handleUpdateStaff = async (updated: StaffMember) => {
+    const { error } = await supabase
+      .from('staff')
+      .update({
+        name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        role: updated.role,
+        level: updated.level,
+        status: updated.status,
+        pay_type: updated.payType,
+        pay_rate: updated.payRate,
+        onboarded_pct: updated.onboarded,
+        onboarding_checklist: updated.onboardingChecklist
+      })
+      .eq('id', updated.id);
+
+    if (error) console.error('Error updating staff:', error);
+    else {
+      setStaff(prev => prev.map(s => s.id === updated.id ? updated : s));
+      if (selectedStaff?.id === updated.id) setSelectedStaff(updated);
+    }
+  };
 
   const handleAssignStaff = (selectedIds: string[]) => {
     if (!assignModal) return;
