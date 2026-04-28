@@ -161,12 +161,47 @@ export default function StaffManagementPage() {
     }
   };
 
-  const handleAssignStaff = (selectedIds: string[]) => {
+  const handleAssignStaff = async (selectedIds: string[]) => {
     if (!assignModal) return;
+    
+    const { eventId, roleIndex } = assignModal;
+    const roleName = events.find(e => e.id === eventId)?.assignments[roleIndex].role || 'Staff';
+
+    // 1. Delete existing assignments for this role in this event
+    const { error: delError } = await supabase
+      .from('event_staff_assignments')
+      .delete()
+      .eq('event_id', eventId)
+      .eq('role_name', roleName);
+
+    if (delError) {
+      console.error('Error clearing assignments:', delError);
+      return;
+    }
+
+    // 2. Insert new assignments
+    if (selectedIds.length > 0) {
+      const inserts = selectedIds.map(sid => ({
+        event_id: eventId,
+        staff_id: sid,
+        role_name: roleName
+      }));
+
+      const { error: insError } = await supabase
+        .from('event_staff_assignments')
+        .insert(inserts);
+
+      if (insError) {
+        console.error('Error saving assignments:', insError);
+        return;
+      }
+    }
+
+    // 3. Update local UI state
     setEvents(prev => prev.map(ev => {
-      if (ev.id !== assignModal.eventId) return ev;
+      if (ev.id !== eventId) return ev;
       const nas = [...ev.assignments];
-      nas[assignModal.roleIndex] = { ...nas[assignModal.roleIndex], assignedIds: selectedIds };
+      nas[roleIndex] = { ...nas[roleIndex], assignedIds: selectedIds };
       return { ...ev, assignments: nas };
     }));
   };
