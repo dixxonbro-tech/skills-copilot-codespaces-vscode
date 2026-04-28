@@ -10,7 +10,6 @@
 -- 0. EXTENSIONS
 -- ─────────────────────────────────────────────────────────────────────────────
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 
 -- =============================================================================
@@ -585,19 +584,35 @@ DECLARE
   tbl TEXT;
 BEGIN
   FOREACH tbl IN ARRAY ARRAY[
-    'events', 'event_timeline', 'vendors', 'event_vendors',
-    'ledger_items', 'inventory_items', 'decor_kits', 'decor_kit_items',
-    'inventory_reservations', 'documents', 'support_tickets', 'support_messages',
-    'zynn_log', 'dj_setlists', 'dj_tracks', 'booking_leads', 'tasks'
+    'events', 'vendors', 'ledger_items', 'inventory_items', 'decor_kits', 
+    'documents', 'support_tickets', 'zynn_log', 'booking_leads', 'tasks'
   ] LOOP
     EXECUTE format(
-      'CREATE POLICY IF NOT EXISTS "agency_scope_%I" ON %I
+      'DROP POLICY IF EXISTS "agency_scope_%I" ON %I;
+       CREATE POLICY "agency_scope_%I" ON %I
          FOR ALL USING (agency_id = my_agency_id());',
-      tbl, tbl
+      tbl, tbl, tbl, tbl
     );
   END LOOP;
 END;
 $$;
+
+-- ─ Special Policies for Junction/Child Tables (via parent agency_id) ─────────
+
+-- event_timeline: via events
+DROP POLICY IF EXISTS "agency_scope_event_timeline" ON event_timeline;
+CREATE POLICY "agency_scope_event_timeline" ON event_timeline
+  FOR ALL USING (event_id IN (SELECT id FROM events WHERE agency_id = my_agency_id()));
+
+-- event_vendors: via events
+DROP POLICY IF EXISTS "agency_scope_event_vendors" ON event_vendors;
+CREATE POLICY "agency_scope_event_vendors" ON event_vendors
+  FOR ALL USING (event_id IN (SELECT id FROM events WHERE agency_id = my_agency_id()));
+
+-- dj_setlists: via events
+DROP POLICY IF EXISTS "agency_scope_dj_setlists" ON dj_setlists;
+CREATE POLICY "agency_scope_dj_setlists" ON dj_setlists
+  FOR ALL USING (event_id IN (SELECT id FROM events WHERE agency_id = my_agency_id()));
 
 -- dj_tracks & support_messages don't have agency_id — scope via parent
 DROP POLICY IF EXISTS "agency_scope_dj_tracks" ON dj_tracks;

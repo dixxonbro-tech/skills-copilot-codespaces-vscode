@@ -68,22 +68,15 @@ CREATE INDEX IF NOT EXISTS idx_event_staff_staff_id ON event_staff_assignments(s
 ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
 ALTER TABLE event_staff_assignments ENABLE ROW LEVEL SECURITY;
 
--- Reuse the my_agency_id() helper if it exists, otherwise define simple policies
-DO $$ BEGIN
-    CREATE POLICY "agency_scope_staff" ON staff
-        FOR ALL USING (agency_id = (SELECT agency_id FROM profiles WHERE id = auth.uid()));
-EXCEPTION
-    WHEN duplicate_object THEN null;
-END $$;
+DROP POLICY IF EXISTS "agency_scope_staff" ON staff;
+CREATE POLICY "agency_scope_staff" ON staff
+    FOR ALL USING (agency_id = (SELECT agency_id FROM profiles WHERE id = auth.uid()));
 
-DO $$ BEGIN
-    CREATE POLICY "agency_scope_event_staff" ON event_staff_assignments
-        FOR ALL USING (
-            event_id IN (SELECT id FROM events WHERE agency_id = (SELECT agency_id FROM profiles WHERE id = auth.uid()))
-        );
-EXCEPTION
-    WHEN duplicate_object THEN null;
-END $$;
+DROP POLICY IF EXISTS "agency_scope_event_staff" ON event_staff_assignments;
+CREATE POLICY "agency_scope_event_staff" ON event_staff_assignments
+    FOR ALL USING (
+        event_id IN (SELECT id FROM events WHERE agency_id = (SELECT agency_id FROM profiles WHERE id = auth.uid()))
+    );
 
 -- 6. TRIGGER
 DROP TRIGGER IF EXISTS trg_staff_updated_at ON staff;
