@@ -1,11 +1,11 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import {
   Sparkles, Calendar, DollarSign, Users, CheckCircle2,
   ArrowRight, Loader2, Plus
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
 import NewEventModal from '@/components/events/NewEventModal';
@@ -78,9 +78,9 @@ function DonutChart({ segments }: { segments: { pct: number; color: string }[] }
 }
 
 const metrics = [
-  { label: 'Upcoming Events',  value: '12',      change: '+2 this week',      icon: Calendar,    color: 'text-blue-400',    bg: 'bg-blue-400/10'    },
-  { label: 'Total Revenue YTD',value: '$124,500', change: '+14% vs last year', icon: DollarSign,  color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-  { label: 'Active Vendors',   value: '48',       change: '3 pending approval',icon: Users,       color: 'text-purple-400',  bg: 'bg-purple-400/10'  },
+  { label: 'Upcoming Events',  value: 12,      change: '+2 this week',      icon: Calendar,    color: '#60a5fa', bg: 'bg-blue-400/10',    data: [2, 4, 3, 5, 4, 6, 8, 10, 9, 12] },
+  { label: 'Total Revenue YTD',value: 124500,  change: '+14% vs last year', icon: DollarSign,  color: '#34d399', bg: 'bg-emerald-400/10', data: [80, 90, 85, 95, 92, 105, 100, 115, 110, 124] },
+  { label: 'Active Vendors',   value: 48,      change: '3 pending approval',icon: Users,       color: '#c084fc', bg: 'bg-purple-400/10',  data: [30, 32, 34, 33, 38, 40, 42, 45, 44, 48] },
 ];
 
 const generatedTasks = [
@@ -136,13 +136,19 @@ function MastermindDashboard() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm font-medium text-zinc-400">{metric.label}</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{metric.value}</p>
+                  <p className="mt-2 text-3xl font-semibold text-white">
+                    {metric.label === 'Total Revenue YTD' && '$'}
+                    <AnimatedNumber target={metric.value} />
+                  </p>
                 </div>
                 <div className={`p-3 rounded-xl ${metric.bg}`}>
-                  <metric.icon className={`w-5 h-5 ${metric.color}`} />
+                  <metric.icon className="w-5 h-5" style={{ color: metric.color }} />
                 </div>
               </div>
-              <p className="mt-4 text-xs font-medium text-zinc-500">{metric.change}</p>
+              <div className="h-[40px] mt-4 mb-2">
+                <Sparkline data={metric.data} color={metric.color} h={40} w={200} />
+              </div>
+              <p className="mt-2 text-xs font-medium text-zinc-500">{metric.change}</p>
             </motion.div>
           ))}
         </div>
