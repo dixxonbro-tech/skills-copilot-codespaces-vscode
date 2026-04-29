@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users, Copy, Download } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users, Copy, Download, TrendingUp, TrendingDown, Phone, Mail, Star, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
@@ -349,13 +349,137 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
         </motion.div>
       )}
 
-      {/* Other tabs follow same design pattern */}
-      {activeTab !== 'Overview' && activeTab !== 'Planning Phase' && activeTab !== 'Timeline' && activeTab !== 'Guests' && activeTab !== 'Collaboration' && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
-           <h3 className="text-xl font-medium text-white mb-2">{activeTab}</h3>
-           <p className="text-zinc-400 max-w-md mx-auto">
-             This module is isolated to keep the workspace uncluttered. Details for {activeTab.toLowerCase()} will appear here.
-           </p>
+      {activeTab === 'Budget' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Budget Summary Cards */}
+            {[
+              { label: 'Total Budget', value: '$45,000', sub: 'Client approved', icon: DollarSign, color: 'text-emerald-400', bg: 'bg-emerald-400/10', border: 'border-emerald-500/20' },
+              { label: 'Total Spent', value: '$12,500', sub: '27.8% of budget', icon: TrendingDown, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-500/20' },
+              { label: 'Profit Margin', value: '38.2%', sub: 'Above 35% target', icon: TrendingUp, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-500/20' },
+            ].map((card) => (
+              <div key={card.label} className={`p-5 rounded-2xl border ${card.border} bg-white/5 backdrop-blur-sm`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{card.label}</p>
+                    <p className="text-2xl font-black text-white mt-1">{card.value}</p>
+                    <p className="text-[10px] text-zinc-500 mt-1">{card.sub}</p>
+                  </div>
+                  <div className={`p-2.5 rounded-xl ${card.bg}`}><card.icon className={`w-5 h-5 ${card.color}`} /></div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Budget progress bar */}
+          <div className="p-6 rounded-2xl border border-white/10 bg-white/5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-white uppercase tracking-widest">Budget Utilization</h3>
+              <span className="text-xs font-bold text-emerald-400">$32,500 remaining</span>
+            </div>
+            <div className="w-full h-3 bg-black/40 rounded-full overflow-hidden border border-white/5">
+              <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all" style={{ width: '27.8%' }} />
+            </div>
+          </div>
+
+          {/* Line Items */}
+          <div className="p-6 rounded-2xl border border-white/10 bg-white/5">
+            <h3 className="text-sm font-bold text-white uppercase tracking-widest mb-4">Expense Breakdown</h3>
+            <div className="space-y-3">
+              {[
+                { category: 'Venue Rental', amount: '$5,000', pct: 40, status: 'Paid', color: 'bg-emerald-500' },
+                { category: 'Catering (50% deposit)', amount: '$4,800', pct: 38, status: 'Pending', color: 'bg-amber-500' },
+                { category: 'Floral & Décor', amount: '$1,200', pct: 10, status: 'Paid', color: 'bg-emerald-500' },
+                { category: 'DJ & Entertainment', amount: '$800', pct: 6, status: 'Paid', color: 'bg-emerald-500' },
+                { category: 'Photography Deposit', amount: '$500', pct: 4, status: 'Invoiced', color: 'bg-blue-500' },
+                { category: 'Coordination Fee', amount: '$200', pct: 2, status: 'Pending', color: 'bg-amber-500' },
+              ].map((item) => (
+                <div key={item.category} className="flex items-center gap-4 p-3 bg-black/30 rounded-xl border border-white/5 group hover:border-white/10 transition-all">
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-medium text-white">{item.category}</span>
+                      <span className="text-sm font-bold text-white">{item.amount}</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden">
+                      <div className={`h-full ${item.color} rounded-full`} style={{ width: `${item.pct}%` }} />
+                    </div>
+                  </div>
+                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
+                    item.status === 'Paid' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' :
+                    item.status === 'Invoiced' ? 'text-blue-400 bg-blue-500/10 border-blue-500/20' :
+                    'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                  }`}>{item.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Zynn AI Insight */}
+          <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
+            <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-zinc-400">
+              <span className="text-indigo-300 font-bold">Zynn AI:</span> Current spend is tracking 12% below comparable weddings at this stage. Catering deposit due by Sep 15 — consider early payment for a 3% discount.
+            </p>
+          </div>
+        </motion.div>
+      )}
+
+      {activeTab === 'Vendors' && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { name: 'The Grand Estate', role: 'Venue', status: 'Confirmed', rating: 5, email: 'events@grandestate.com', phone: '(212) 555-0100', amount: '$5,000', color: 'from-amber-400/20 to-orange-400/10' },
+              { name: 'Elite Catering Co.', role: 'Caterer', status: 'Deposit Paid', rating: 4, email: 'bookings@elitecatering.com', phone: '(212) 555-0200', amount: '$9,600', color: 'from-emerald-400/20 to-teal-400/10' },
+              { name: 'DJ Marcus', role: 'DJ / Entertainment', status: 'Confirmed', rating: 5, email: 'marcus@zyntune.site', phone: '(646) 555-0300', amount: '$1,500', color: 'from-purple-400/20 to-indigo-400/10' },
+              { name: 'Bloom Florals', role: 'Floral Designer', status: 'Confirmed', rating: 4, email: 'hello@bloomflorals.com', phone: '(212) 555-0400', amount: '$2,400', color: 'from-pink-400/20 to-rose-400/10' },
+              { name: 'Aria Photography', role: 'Photographer', status: 'Contract Sent', rating: 5, email: 'aria@ariaphoto.com', phone: '(917) 555-0500', amount: '$3,200', color: 'from-blue-400/20 to-cyan-400/10' },
+              { name: 'Sweet Layers Bakery', role: 'Cake & Desserts', status: 'Pending', rating: 3, email: 'orders@sweetlayers.com', phone: '(212) 555-0600', amount: '$850', color: 'from-rose-400/20 to-pink-400/10' },
+            ].map((vendor) => (
+              <div key={vendor.name} className={`p-5 rounded-2xl border border-white/10 bg-gradient-to-br ${vendor.color} backdrop-blur-sm group hover:border-white/20 transition-all`}>
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-white">{vendor.name}</h4>
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-0.5">{vendor.role}</p>
+                  </div>
+                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
+                    vendor.status === 'Confirmed' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' :
+                    vendor.status === 'Deposit Paid' ? 'text-blue-400 bg-blue-500/10 border-blue-500/20' :
+                    vendor.status === 'Contract Sent' ? 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' :
+                    'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                  }`}>{vendor.status}</span>
+                </div>
+                <div className="flex items-center gap-0.5 mb-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className={`w-3 h-3 ${i < vendor.rating ? 'text-amber-400 fill-amber-400' : 'text-zinc-700'}`} />
+                  ))}
+                </div>
+                <div className="space-y-1.5 mb-4">
+                  <div className="flex items-center gap-2 text-zinc-400">
+                    <Mail className="w-3 h-3 shrink-0" />
+                    <span className="text-[11px] truncate">{vendor.email}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-zinc-400">
+                    <Phone className="w-3 h-3 shrink-0" />
+                    <span className="text-[11px]">{vendor.phone}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                  <span className="text-sm font-black text-white">{vendor.amount}</span>
+                  <button className="flex items-center gap-1 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors">
+                    <ExternalLink className="w-3 h-3" /> View Profile
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Zynn AI Vendor Insight */}
+          <div className="p-4 border border-purple-500/20 bg-purple-500/5 rounded-xl flex items-start gap-3">
+            <Sparkles className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-zinc-400">
+              <span className="text-purple-300 font-bold">Zynn AI:</span> All critical vendors are confirmed. Sweet Layers Bakery is still pending — they typically respond within 48 hours. Consider a follow-up email if no response by Oct 5.
+            </p>
+          </div>
         </motion.div>
       )}
     </div>

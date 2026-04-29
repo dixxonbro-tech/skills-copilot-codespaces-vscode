@@ -9,17 +9,13 @@ import {
   Heart, Plus, X, Star, Clock, Bell, CreditCard, Receipt,
   Users, Camera, Palette, BookOpen, Send
 } from 'lucide-react';
+import MoodBoard from '@/components/moodboard/MoodBoard';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type PortalTab = 'overview' | 'moodboard' | 'billing' | 'communications' | 'diary';
 
-interface MoodBoardItem {
-  id: string;
-  label: string;
-  color: string;
-  emoji: string;
-}
+import type { BoardItem } from '@/components/moodboard/MoodBoard';
 
 interface Message {
   id: string;
@@ -39,13 +35,15 @@ interface DiaryEntry {
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
-const MOOD_BOARD: MoodBoardItem[] = [
-  { id: '1', label: 'Color Palette — Dusty Rose & Sage', color: 'from-rose-400/30 to-emerald-400/20', emoji: '🎨' },
-  { id: '2', label: 'Floral Style — Garden Romantic',    color: 'from-pink-400/30 to-rose-400/20',    emoji: '🌸' },
-  { id: '3', label: 'Venue Vibe — Rustic Elegance',      color: 'from-amber-400/30 to-stone-400/20',  emoji: '🏡' },
-  { id: '4', label: 'Dress Style — A-Line Lace',         color: 'from-zinc-300/20 to-zinc-100/10',    emoji: '👗' },
-  { id: '5', label: 'Table — Candle + Greenery',         color: 'from-emerald-400/30 to-teal-400/20', emoji: '🕯️' },
-  { id: '6', label: 'Cake — Four-tier Buttercream',      color: 'from-amber-200/30 to-rose-200/20',   emoji: '🎂' },
+const MOOD_BOARD_INITIAL: BoardItem[] = [
+  { id: '1', type: 'note', x: 60, y: 40, w: 200, h: 100, content: 'Color Palette — Dusty Rose & Sage', color: '#f9a8d4', zIndex: 1 },
+  { id: '2', type: 'swatch', x: 300, y: 50, w: 100, h: 100, content: 'Rose', color: '#f9a8d4', zIndex: 2 },
+  { id: '3', type: 'swatch', x: 420, y: 50, w: 100, h: 100, content: 'Sage', color: '#6ee7b7', zIndex: 3 },
+  { id: '4', type: 'note', x: 60, y: 180, w: 220, h: 100, content: 'Floral Style — Garden Romantic\n🌸 Soft peonies, eucalyptus, trailing greenery', color: '#fcd34d', zIndex: 4 },
+  { id: '5', type: 'heading', x: 550, y: 40, w: 300, h: 56, content: '✨ Smith-Johnson Vision Board', color: '#c4b5fd', zIndex: 5 },
+  { id: '6', type: 'tag', x: 320, y: 200, w: 140, h: 40, content: '#GardenRomantic', color: '#93c5fd', zIndex: 6 },
+  { id: '7', type: 'note', x: 500, y: 120, w: 200, h: 100, content: 'Venue Vibe — Rustic Elegance\n🏡 Exposed brick, candlelight', color: '#fcd34d', zIndex: 7 },
+  { id: '8', type: 'tag', x: 500, y: 250, w: 130, h: 40, content: '#RusticChic', color: '#f9a8d4', zIndex: 8 },
 ];
 
 const MESSAGES: Message[] = [
@@ -176,45 +174,23 @@ function OverviewTab({ eventId }: { eventId: string }) {
 }
 
 function MoodBoardTab() {
-  const [items, setItems] = useState(MOOD_BOARD);
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Palette className="w-4 h-4 text-pink-400" /> Vision Board
           </h3>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Capture your aesthetic — share automatically with your coordinator</p>
+          <p className="text-[11px] text-zinc-500 mt-0.5">Drag, drop, and curate your event aesthetic — shared live with your coordinator</p>
         </div>
-        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all">
-          <Plus className="w-3.5 h-3.5" /> Add Idea
-        </button>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {items.map((item, i) => (
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.06 }}
-            className={`relative p-5 rounded-2xl border border-white/10 bg-gradient-to-br ${item.color} group cursor-pointer hover:border-white/20 transition-all`}
-          >
-            <div className="text-3xl mb-3">{item.emoji}</div>
-            <p className="text-sm font-bold text-white">{item.label}</p>
-            <Heart className="absolute top-3 right-3 w-4 h-4 text-white/20 group-hover:text-rose-400 transition-colors" />
-          </motion.div>
-        ))}
-
-        {/* Upload tile */}
-        <button className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border border-dashed border-white/15 hover:border-indigo-500/40 text-zinc-600 hover:text-indigo-400 transition-all group">
-          <Upload className="w-6 h-6" />
-          <p className="text-xs font-bold">Upload Image</p>
-          <p className="text-[10px] text-zinc-700 group-hover:text-zinc-500">JPG, PNG, HEIC</p>
-        </button>
+      <div className="rounded-2xl border border-white/10 overflow-hidden" style={{ height: 520 }}>
+        <MoodBoard
+          boardId="client-portal-board"
+          boardName="My Vision Board"
+          initialItems={MOOD_BOARD_INITIAL}
+        />
       </div>
-
       <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
         <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400">
