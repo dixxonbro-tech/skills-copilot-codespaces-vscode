@@ -15,6 +15,68 @@ import DJDashboard from '@/components/dashboard/DJDashboard';
 import CoordinatorDashboard from '@/components/dashboard/CoordinatorDashboard';
 import PlannerWidget from '@/components/dashboard/PlannerWidget';
 
+/* ── Animated counter ─────────────────────────────────────────────── */
+function AnimatedNumber({ target, prefix = '', suffix = '', duration = 1.8 }: {
+  target: number; prefix?: string; suffix?: string; duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true });
+  const [val, setVal] = useState(0);
+
+  useEffect(() => {
+    if (!inView) return;
+    let start = 0;
+    const step = target / (duration * 60);
+    const id = setInterval(() => {
+      start += step;
+      if (start >= target) { setVal(target); clearInterval(id); }
+      else setVal(Math.floor(start));
+    }, 1000 / 60);
+    return () => clearInterval(id);
+  }, [inView, target, duration]);
+
+  return <span ref={ref}>{prefix}{val.toLocaleString()}{suffix}</span>;
+}
+
+/* ── Mini sparkline SVG ───────────────────────────────────────────── */
+function Sparkline({ data, color, h = 32, w = 80 }: { data: number[]; color: string; h?: number; w?: number }) {
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * (h - 4) - 2}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-full" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id={`sg-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polyline fill="none" stroke={color} strokeWidth="1.5" points={pts} strokeLinejoin="round" strokeLinecap="round" />
+      <polygon fill={`url(#sg-${color.replace('#', '')})`} points={`0,${h} ${pts} ${w},${h}`} />
+    </svg>
+  );
+}
+
+/* ── Donut chart SVG ──────────────────────────────────────────────── */
+function DonutChart({ segments }: { segments: { pct: number; color: string }[] }) {
+  let offset = 0;
+  const r = 28, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 80 80" className="w-full h-full">
+      {segments.map((s, i) => {
+        const dash = (s.pct / 100) * c;
+        const gap = c - dash;
+        const o = offset;
+        offset += dash;
+        return <circle key={i} cx="40" cy="40" r={r} fill="none" stroke={s.color} strokeWidth="8"
+          strokeDasharray={`${dash} ${gap}`} strokeDashoffset={-o} strokeLinecap="round"
+          style={{ transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }} />;
+      })}
+    </svg>
+  );
+}
+
 const metrics = [
   { label: 'Upcoming Events',  value: '12',      change: '+2 this week',      icon: Calendar,    color: 'text-blue-400',    bg: 'bg-blue-400/10'    },
   { label: 'Total Revenue YTD',value: '$124,500', change: '+14% vs last year', icon: DollarSign,  color: 'text-emerald-400', bg: 'bg-emerald-400/10' },

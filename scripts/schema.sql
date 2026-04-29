@@ -722,6 +722,26 @@ CREATE INDEX IF NOT EXISTS idx_event_staff_staff_id ON event_staff_assignments(s
 ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
 ALTER TABLE event_staff_assignments ENABLE ROW LEVEL SECURITY;
 
+-- Agency staff can view leads for their agency
+DROP POLICY IF EXISTS "agency_scope_booking_leads_select" ON booking_leads;
+CREATE POLICY "agency_scope_booking_leads_select" ON booking_leads
+  FOR SELECT USING (agency_id = my_agency_id());
+
+-- Agency staff can update leads for their agency
+DROP POLICY IF EXISTS "agency_scope_booking_leads_update" ON booking_leads;
+CREATE POLICY "agency_scope_booking_leads_update" ON booking_leads
+  FOR UPDATE USING (agency_id = my_agency_id());
+
+-- Agency staff can delete leads for their agency
+DROP POLICY IF EXISTS "agency_scope_booking_leads_delete" ON booking_leads;
+CREATE POLICY "agency_scope_booking_leads_delete" ON booking_leads
+  FOR DELETE USING (agency_id = my_agency_id());
+
+-- Anyone (public) can insert leads
+DROP POLICY IF EXISTS "public_insert_booking_leads" ON booking_leads;
+CREATE POLICY "public_insert_booking_leads" ON booking_leads
+  FOR INSERT WITH CHECK (true);
+
 DROP POLICY IF EXISTS "agency_scope_staff" ON staff;
 CREATE POLICY "agency_scope_staff" ON staff
     FOR ALL USING (agency_id = my_agency_id());
