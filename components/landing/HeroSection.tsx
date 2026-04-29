@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
+import DashboardPreview from '@/components/landing/DashboardPreview';
 import { ArrowRight, Sparkles, Play } from 'lucide-react';
 
 export default function HeroSection() {
@@ -136,17 +136,8 @@ export default function HeroSection() {
                   <span className="text-[11px] text-white/20 font-mono">zyntune.site/dashboard</span>
                 </div>
               </div>
-              {/* Image */}
-              <div className="rounded-b-xl overflow-hidden">
-                <Image
-                  src="/dashboard-preview.png"
-                  alt="Zyntune Dashboard — Event management analytics, task boards, and financial summaries"
-                  width={1200}
-                  height={675}
-                  className="w-full h-auto"
-                  priority
-                />
-              </div>
+              {/* Live Dashboard */}
+              <DashboardPreview />
               {/* Shine overlay */}
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
             </div>
