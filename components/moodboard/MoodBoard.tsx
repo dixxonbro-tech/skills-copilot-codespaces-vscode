@@ -39,6 +39,10 @@ export interface MoodBoardProps {
   onItemsChange?: (items: BoardItem[]) => void;
   onCopyToShowcase?: (items: BoardItem[]) => void;
   showCopyButton?: boolean;
+  publishStatus?: 'draft' | 'published';
+  onPublish?: () => void;
+  onSetHeroOverride?: (url: string | null) => void;
+  heroOverrideUrl?: string | null;
 }
 
 // ── Swatches ──────────────────────────────────────────────────────────────────
@@ -65,12 +69,14 @@ function useDrag(onMove: (dx: number, dy: number) => void, onEnd: () => void) {
 
 // ── Board Item Component ──────────────────────────────────────────────────────
 
-function Item({ item, selected, readonly, multiSelected, onSelect, onMove, onMoveEnd, onDelete, onToggleMulti }: {
+function Item({ item, selected, readonly, multiSelected, onSelect, onMove, onMoveEnd, onDelete, onToggleMulti, onResize }: {
   item: BoardItem; selected: boolean; readonly: boolean; multiSelected: boolean;
   onSelect: (id: string) => void; onMove: (id: string, dx: number, dy: number) => void;
   onMoveEnd: () => void; onDelete: (id: string) => void; onToggleMulti: (id: string) => void;
+  onResize: (id: string, dw: number, dh: number) => void;
 }) {
   const drag = useDrag((dx, dy) => !readonly && onMove(item.id, dx, dy), onMoveEnd);
+  const resizeDrag = useDrag((dx, dy) => !readonly && onResize(item.id, dx, dy), onMoveEnd);
   return (
     <div
       style={{ position: 'absolute', left: item.x, top: item.y, width: item.w, height: item.h,
@@ -116,10 +122,18 @@ function Item({ item, selected, readonly, multiSelected, onSelect, onMove, onMov
         <div className={`absolute inset-0 rounded-xl ring-2 ${multiSelected ? 'ring-purple-400' : 'ring-indigo-400'} ring-offset-2 ring-offset-transparent pointer-events-none`} />
       )}
       {selected && !readonly && (
-        <button onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
-          className="absolute -top-3 -right-3 w-6 h-6 bg-red-500 hover:bg-red-400 rounded-full flex items-center justify-center shadow-lg z-50">
-          <X className="w-3 h-3 text-white" />
-        </button>
+        <>
+          <button onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
+            className="absolute -top-3 -right-3 w-6 h-6 bg-red-500 hover:bg-red-400 rounded-full flex items-center justify-center shadow-lg z-50">
+            <X className="w-3 h-3 text-white" />
+          </button>
+          {/* Resize handle */}
+          <div
+            {...resizeDrag}
+            className="absolute -bottom-1.5 -right-1.5 w-4 h-4 bg-indigo-500 border-2 border-white rounded-sm cursor-se-resize z-50 hover:bg-indigo-400 transition-colors"
+            style={{ touchAction: 'none' }}
+          />
+        </>
       )}
     </div>
   );
@@ -189,7 +203,11 @@ function AutoSaveIndicator({ saving }: { saving: boolean }) {
 
 // ── Main MoodBoard ────────────────────────────────────────────────────────────
 
-export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, initialItems, onItemsChange, onCopyToShowcase, showCopyButton }: MoodBoardProps) {
+// Canvas constraints — fixed landscape board
+const CANVAS_W = 1200;
+const CANVAS_H = 675;
+
+export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, initialItems, onItemsChange, onCopyToShowcase, showCopyButton, publishStatus, onPublish, onSetHeroOverride, heroOverrideUrl }: MoodBoardProps) {
   const [items, setItems] = useState<BoardItem[]>(initialItems ?? []);
   const [selected, setSelected] = useState<string | null>(null);
   const [multiSelect, setMultiSelect] = useState<Set<string>>(new Set());
@@ -236,17 +254,42 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
     setSelected(item.id);
   };
 
+  // Clamp position within canvas bounds
+  const clampPos = (x: number, y: number, w: number, h: number) => ({
+    x: Math.max(0, Math.min(x, CANVAS_W - w)),
+    y: Math.max(0, Math.min(y, CANVAS_H - h)),
+  });
+
   const moveItem = (id: string, dx: number, dy: number) => {
     const target = items.find(i => i.id === id);
     if (target?.groupId) {
-      // Move entire group
-      setItems(prev => prev.map(it => it.groupId === target.groupId ? { ...it, x: it.x + dx, y: it.y + dy } : it));
+      setItems(prev => prev.map(it => {
+        if (it.groupId !== target.groupId) return it;
+        const c = clampPos(it.x + dx, it.y + dy, it.w, it.h);
+        return { ...it, ...c };
+      }));
     } else if (multiSelect.has(id)) {
-      // Move all multi-selected
-      setItems(prev => prev.map(it => multiSelect.has(it.id) ? { ...it, x: it.x + dx, y: it.y + dy } : it));
+      setItems(prev => prev.map(it => {
+        if (!multiSelect.has(it.id)) return it;
+        const c = clampPos(it.x + dx, it.y + dy, it.w, it.h);
+        return { ...it, ...c };
+      }));
     } else {
-      setItems(prev => prev.map(it => it.id === id ? { ...it, x: it.x + dx, y: it.y + dy } : it));
+      setItems(prev => prev.map(it => {
+        if (it.id !== id) return it;
+        const c = clampPos(it.x + dx, it.y + dy, it.w, it.h);
+        return { ...it, ...c };
+      }));
     }
+  };
+
+  const resizeItem = (id: string, dw: number, dh: number) => {
+    setItems(prev => prev.map(it => {
+      if (it.id !== id) return it;
+      const newW = Math.max(40, Math.min(it.w + dw, CANVAS_W - it.x));
+      const newH = Math.max(30, Math.min(it.h + dh, CANVAS_H - it.y));
+      return { ...it, w: newW, h: newH };
+    }));
   };
 
   const commitMove = () => { setPast(p => [...p.slice(-40), items]); setFuture([]); };
@@ -344,17 +387,67 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
         </div>
       )}
 
-      {/* Canvas */}
-      <div className="flex-1 overflow-auto bg-[#0d0d10] relative">
-        <div onClick={() => { setSelected(null); setMultiSelect(new Set()); }}
-          style={{ position: 'relative', width: 1400, height: 900, transform: `scale(${zoom})`, transformOrigin: 'top left',
+      {/* Draft/Publish Status Bar */}
+      {publishStatus && !isReadonly && (
+        <div className="flex items-center justify-between px-4 py-2 bg-zinc-900/60 border-b border-white/5">
+          <div className="flex items-center gap-3">
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${publishStatus === 'draft' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}`}>
+              {publishStatus === 'draft' ? <Lock className="w-3 h-3" /> : <Check className="w-3 h-3" />}
+              {publishStatus}
+            </div>
+            <span className="text-[10px] text-zinc-500">
+              {publishStatus === 'draft' ? 'Only you can see this. Publish to set as your event portal hero.' : 'Live on your event portal as the hero section.'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {heroOverrideUrl ? (
+              <button onClick={() => onSetHeroOverride?.(null)} className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 text-zinc-400 hover:text-white rounded-lg text-[10px] font-bold transition-all">
+                <X className="w-3 h-3" /> Remove Custom Hero
+              </button>
+            ) : (
+              <label className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 text-zinc-400 hover:text-white rounded-lg text-[10px] font-bold transition-all cursor-pointer">
+                <Upload className="w-3 h-3" /> Custom Hero Photo
+                <input type="file" accept="image/*" className="hidden" onChange={e => {
+                  const file = e.target.files?.[0]; if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = ev => onSetHeroOverride?.(ev.target?.result as string);
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+            )}
+            {publishStatus === 'draft' && onPublish && (
+              <button onClick={onPublish} className="flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-bold transition-all shadow-lg shadow-emerald-500/20">
+                <Globe className="w-3 h-3" /> Publish to Portal
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Canvas — constrained landscape */}
+      <div className="flex-1 overflow-auto bg-[#0d0d10] relative flex items-start justify-center p-6">
+        <div
+          onClick={() => { setSelected(null); setMultiSelect(new Set()); }}
+          style={{
+            position: 'relative',
+            width: CANVAS_W,
+            height: CANVAS_H,
+            transform: `scale(${zoom})`,
+            transformOrigin: 'top left',
             backgroundImage: showGrid ? 'radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px)' : undefined,
-            backgroundSize: showGrid ? '32px 32px' : undefined }}>
-          <div className="absolute inset-2 rounded-3xl border border-white/5 pointer-events-none" />
+            backgroundSize: showGrid ? '32px 32px' : undefined,
+            flexShrink: 0,
+          }}
+          className="rounded-2xl border-2 border-dashed border-white/10 bg-[#0a0a12] shadow-2xl shadow-black/50"
+        >
+          {/* Canvas size label */}
+          <div className="absolute -top-6 left-0 text-[9px] font-bold text-zinc-600 uppercase tracking-widest">
+            {CANVAS_W} × {CANVAS_H} · Landscape Board
+          </div>
           {items.map(item => (
             <Item key={item.id} item={item} selected={selected === item.id} multiSelected={multiSelect.has(item.id)}
               readonly={!!isReadonly} onSelect={id => { setSelected(id); maxZ.current++; setItems(p => p.map(i => i.id === id ? { ...i, zIndex: maxZ.current } : i)); }}
-              onMove={moveItem} onMoveEnd={commitMove} onDelete={removeItem} onToggleMulti={toggleMulti} />
+              onMove={moveItem} onMoveEnd={commitMove} onDelete={removeItem} onToggleMulti={toggleMulti} onResize={resizeItem} />
           ))}
           {items.length === 0 && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pointer-events-none">

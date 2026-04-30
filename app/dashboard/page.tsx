@@ -104,7 +104,7 @@ function MastermindDashboard() {
     addToast('Robinson-Jones Wedding initialized successfully!', 'success');
     setIsInitializing(false);
     setHasInitialized(true);
-    setTimeout(() => router.push('/dashboard/dj-booth'), 2000);
+    setTimeout(() => router.push('/dashboard/events/event_robinson_jones_2026'), 2000);
   };
 
   return (

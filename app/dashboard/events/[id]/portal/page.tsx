@@ -174,6 +174,13 @@ function OverviewTab({ eventId }: { eventId: string }) {
 }
 
 function MoodBoardTab() {
+  const [boardStatus, setBoardStatus] = useState<'draft' | 'published'>('draft');
+  const [heroOverride, setHeroOverride] = useState<string | null>(null);
+
+  const handlePublish = () => {
+    setBoardStatus('published');
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -181,20 +188,41 @@ function MoodBoardTab() {
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Palette className="w-4 h-4 text-pink-400" /> Vision Board
           </h3>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Drag, drop, and curate your event aesthetic — shared live with your coordinator</p>
+          <p className="text-[11px] text-zinc-500 mt-0.5">Design your event aesthetic within the landscape canvas — publish it as your portal hero image</p>
+        </div>
+        <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${boardStatus === 'draft' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}`}>
+          {boardStatus === 'draft' ? 'Draft' : 'Published'}
         </div>
       </div>
+
+      {/* Hero preview when published */}
+      {boardStatus === 'published' && heroOverride && (
+        <div className="rounded-2xl border border-emerald-500/20 overflow-hidden">
+          <div className="px-3 py-1.5 bg-emerald-500/10 text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
+            ✨ Custom Hero Image — Live on Portal
+          </div>
+          <img src={heroOverride} alt="Custom hero" className="w-full h-40 object-cover" />
+        </div>
+      )}
+
       <div className="rounded-2xl border border-white/10 overflow-hidden" style={{ height: 520 }}>
         <MoodBoard
           boardId="client-portal-board"
           boardName="My Vision Board"
           initialItems={MOOD_BOARD_INITIAL}
+          publishStatus={boardStatus}
+          onPublish={handlePublish}
+          heroOverrideUrl={heroOverride}
+          onSetHeroOverride={setHeroOverride}
         />
       </div>
       <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
         <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400">
-          <span className="text-indigo-300 font-bold">Zynn AI:</span> Based on your vision board, your aesthetic leans toward Garden Romantic with warm candlelight tones. Your florist and decorator have been notified of this style direction.
+          <span className="text-indigo-300 font-bold">Zynn AI:</span>{' '}
+          {boardStatus === 'draft'
+            ? 'Your board is in draft mode — only you can see it. Click "Publish to Portal" to set it as your event hero section.'
+            : 'Based on your vision board, your aesthetic leans toward Garden Romantic with warm candlelight tones. Your florist and decorator have been notified of this style direction.'}
         </p>
       </div>
     </div>

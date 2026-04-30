@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -376,6 +376,149 @@ export default function SystemSettingsPage() {
                 </div>
                 <input type="range" min="5" max="50" defaultValue="20" className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
                 <p className="text-xs text-zinc-500">Zynn AI will immediately notify you if an event's net profit margin falls below this threshold due to vendor invoice increases.</p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* EXTENDED SETTINGS */}
+        {activeTab === 'Extended Settings' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            {/* Billing & Subscription */}
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
+                <CreditCardIcon className="w-5 h-5 text-emerald-400" />
+                Billing & Subscription
+              </h2>
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-xl mb-4">
+                <div>
+                  <p className="text-sm font-bold text-white">Professional Plan</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">$29/month · Renews Jun 1, 2026</p>
+                </div>
+                <div className="flex gap-2">
+                  <button className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all">
+                    Upgrade to Enterprise
+                  </button>
+                  <button className="px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white rounded-lg text-xs font-bold transition-all">
+                    Manage
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
+                  <p className="text-lg font-black text-white">$29</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Monthly Cost</p>
+                </div>
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
+                  <p className="text-lg font-black text-emerald-400">Active</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Status</p>
+                </div>
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
+                  <p className="text-lg font-black text-white">Jun 1</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Next Billing</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Data Management */}
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
+                <Cloud className="w-5 h-5 text-blue-400" />
+                Data Management
+              </h2>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/5">
+                  <div>
+                    <p className="text-sm font-semibold text-white">Export All Data</p>
+                    <p className="text-xs text-zinc-500">Download a full copy of your events, contacts, and financial records.</p>
+                  </div>
+                  <button className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white rounded-lg text-xs font-bold transition-all">
+                    Export CSV
+                  </button>
+                </div>
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/5">
+                  <div>
+                    <p className="text-sm font-semibold text-white">Export Financial Reports</p>
+                    <p className="text-xs text-zinc-500">Generate PDF reports of invoices, expenses, and profit margins.</p>
+                  </div>
+                  <button className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white rounded-lg text-xs font-bold transition-all">
+                    Export PDF
+                  </button>
+                </div>
+                <div className="flex items-center justify-between p-4 border border-red-500/20 bg-red-500/5 rounded-xl">
+                  <div>
+                    <p className="text-sm font-semibold text-red-400">Delete Account</p>
+                    <p className="text-xs text-zinc-500">Permanently remove your account and all associated data.</p>
+                  </div>
+                  <button className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-400 rounded-lg text-xs font-bold transition-all">
+                    Request Deletion
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* API & Webhooks */}
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
+                <LinkIcon className="w-5 h-5 text-purple-400" />
+                API & Webhooks
+              </h2>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-400">API Key</label>
+                  <div className="flex gap-2">
+                    <input type="password" readOnly defaultValue="zyn_live_sk_xxxxxxxxxxxxxxxxxxxxxxxxxx" className="flex-1 bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 font-mono text-sm" />
+                    <button className="px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-zinc-300 rounded-lg text-xs font-bold transition-all">
+                      Copy
+                    </button>
+                    <button className="px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-400 rounded-lg text-xs font-bold transition-all">
+                      Regenerate
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-zinc-400">Webhook Endpoint</label>
+                  <div className="flex gap-2">
+                    <input type="url" placeholder="https://your-server.com/api/webhooks/zyntune" className="flex-1 bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 text-sm focus:outline-none focus:border-indigo-500/50" />
+                    <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all">
+                      Save
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                  {['event.created', 'invoice.paid', 'guest.rsvp', 'timeline.updated'].map(evt => (
+                    <label key={evt} className="flex items-center gap-2 p-3 bg-black/40 rounded-xl border border-white/5">
+                      <input type="checkbox" defaultChecked={evt !== 'timeline.updated'} className="w-3.5 h-3.5 rounded border-white/10 bg-black/40 text-indigo-500 focus:ring-indigo-500/50" />
+                      <span className="text-[11px] font-mono text-zinc-400">{evt}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Audit Log */}
+            <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
+                <Shield className="w-5 h-5 text-amber-400" />
+                Audit Log
+              </h2>
+              <div className="relative pl-6 space-y-4 before:absolute before:inset-y-0 before:left-[11px] before:w-[2px] before:bg-white/10">
+                {[
+                  { action: 'Plan upgraded to Professional', by: 'Sarah Jenkins', time: '2 days ago', color: 'bg-indigo-500' },
+                  { action: 'Staff member "Marcus Lee" onboarded', by: 'System', time: '3 days ago', color: 'bg-emerald-500' },
+                  { action: 'Webhook endpoint updated', by: 'Sarah Jenkins', time: '5 days ago', color: 'bg-purple-500' },
+                  { action: 'API key regenerated', by: 'Sarah Jenkins', time: '1 week ago', color: 'bg-amber-500' },
+                  { action: 'QuickBooks integration connected', by: 'System', time: '2 weeks ago', color: 'bg-blue-500' },
+                  { action: 'Account created', by: 'System', time: 'Apr 1, 2026', color: 'bg-zinc-500' },
+                ].map((log, i) => (
+                  <div key={i} className="relative">
+                    <div className={`absolute -left-[19px] w-3 h-3 rounded-full ${log.color} ring-4 ring-[#0a0a0a]`} />
+                    <div>
+                      <p className="text-sm font-medium text-white">{log.action}</p>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">{log.by} · {log.time}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </motion.div>
