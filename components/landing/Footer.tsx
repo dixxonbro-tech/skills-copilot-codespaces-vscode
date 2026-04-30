@@ -33,18 +33,18 @@ const footerLinks = {
 export default function Footer() {
   return (
     <footer className="relative border-t border-white/[0.06] bg-[#09090b]/60">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16 md:py-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20">
         {/* Top: Logo + Link Columns */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-10 md:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 sm:gap-10 md:gap-8">
           {/* Brand column */}
           <div className="col-span-2">
-            <Link href="/" className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <Sparkles className="w-4 h-4 text-white" />
+            <Link href="/" className="flex items-center gap-2 sm:gap-2.5 mb-4">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
               </div>
-              <span className="font-bold text-lg text-white">Zyntune</span>
+              <span className="font-bold text-base sm:text-lg text-white">Zyntune</span>
             </Link>
-            <p className="text-[13px] leading-relaxed text-white/30 max-w-xs">
+            <p className="text-[12px] sm:text-[13px] leading-relaxed text-white/30 max-w-xs">
               The all-in-one production orchestration engine for event agencies.
               Plan, coordinate, and execute flawlessly.
             </p>
@@ -53,15 +53,15 @@ export default function Footer() {
           {/* Link columns */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="text-[12px] font-semibold uppercase tracking-widest text-white/40 mb-4">
+              <h4 className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-widest text-white/40 mb-3 sm:mb-4">
                 {category}
               </h4>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2 sm:space-y-2.5">
                 {links.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-[13px] text-white/30 hover:text-white/60 transition-colors"
+                      className="text-[12px] sm:text-[13px] text-white/30 hover:text-white/60 transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -73,22 +73,25 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-16 pt-6 border-t border-white/[0.04] flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-[12px] text-white/20">
+        <div className="mt-12 sm:mt-16 pt-5 sm:pt-6 border-t border-white/[0.04] flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-[11px] sm:text-[12px] text-white/20">
             © {new Date().getFullYear()} Zyntune. All rights reserved.
           </p>
-          <div className="flex items-center gap-6">
-            <a href="https://twitter.com/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[12px]">
+          <div className="flex items-center gap-5 sm:gap-6">
+            <a href="https://twitter.com/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
               Twitter
             </a>
-            <a href="https://linkedin.com/company/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[12px]">
+            <a href="https://linkedin.com/company/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
               LinkedIn
             </a>
-            <a href="https://instagram.com/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[12px]">
+            <a href="https://instagram.com/zyntune" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
               Instagram
             </a>
           </div>
         </div>
+
+        {/* Safe area spacer for mobile */}
+        <div className="h-[env(safe-area-inset-bottom,0px)]" />
       </div>
     </footer>
   );

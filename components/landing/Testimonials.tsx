@@ -26,30 +26,30 @@ const testimonials = [
 
 export default function Testimonials() {
   return (
-    <section id="testimonials" className="relative py-24 md:py-32">
+    <section id="testimonials" className="relative py-16 sm:py-24 md:py-32">
       {/* Background accent */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-purple-500/[0.04] blur-[180px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[600px] h-[250px] sm:h-[400px] bg-purple-500/[0.04] blur-[120px] sm:blur-[180px] rounded-full pointer-events-none" />
 
-      <div className="relative max-w-7xl mx-auto px-6 lg:px-8">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="text-center mb-16"
+          className="text-center mb-10 sm:mb-16"
         >
-          <p className="text-[13px] font-semibold uppercase tracking-widest text-pink-400 mb-3">
+          <p className="text-[12px] sm:text-[13px] font-semibold uppercase tracking-widest text-pink-400 mb-3">
             Testimonials
           </p>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
+          <h2 className="text-[26px] sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
             Loved by event
             <span className="text-white/40"> professionals.</span>
           </h2>
         </motion.div>
 
-        {/* Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Cards — Horizontal scroll snap on mobile */}
+        <div className="flex md:grid md:grid-cols-3 gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-0 scrollbar-hide">
           {testimonials.map((t, i) => (
             <motion.div
               key={t.name}
@@ -57,27 +57,27 @@ export default function Testimonials() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="group relative rounded-2xl border border-white/[0.06] bg-white/[0.02] p-8 hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300"
+              className="group relative rounded-xl sm:rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 sm:p-8 hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300 snap-center min-w-[280px] sm:min-w-[300px] md:min-w-0 flex-shrink-0 md:flex-shrink"
             >
               {/* Stars */}
-              <div className="flex gap-1 mb-5">
+              <div className="flex gap-1 mb-4 sm:mb-5">
                 {Array.from({ length: t.rating }).map((_, j) => (
-                  <Star key={j} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  <Star key={j} className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-400 text-amber-400" />
                 ))}
               </div>
 
-              <blockquote className="text-[15px] leading-relaxed text-white/60 mb-8">
+              <blockquote className="text-[14px] sm:text-[15px] leading-relaxed text-white/60 mb-6 sm:mb-8">
                 &ldquo;{t.quote}&rdquo;
               </blockquote>
 
               <div className="flex items-center gap-3">
                 {/* Avatar placeholder */}
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500/40 to-purple-500/40 flex items-center justify-center text-white/70 text-[14px] font-semibold">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-indigo-500/40 to-purple-500/40 flex items-center justify-center text-white/70 text-[13px] sm:text-[14px] font-semibold flex-shrink-0">
                   {t.name.split(' ').map(n => n[0]).join('')}
                 </div>
                 <div>
-                  <p className="text-[14px] font-semibold text-white">{t.name}</p>
-                  <p className="text-[12px] text-white/35">{t.role}</p>
+                  <p className="text-[13px] sm:text-[14px] font-semibold text-white">{t.name}</p>
+                  <p className="text-[11px] sm:text-[12px] text-white/35">{t.role}</p>
                 </div>
               </div>
             </motion.div>

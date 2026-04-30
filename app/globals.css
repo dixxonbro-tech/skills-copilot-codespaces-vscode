@@ -118,3 +118,94 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Mobile-first performance & orientation-aware layout system
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Hide scrollbar for horizontal-scroll snap containers */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ── Portrait-optimized mobile (default) ─────────────────────────── */
+/* Reduce GPU-intensive blur effects on mobile to ensure <2s load */
+@media (max-width: 639px) {
+  /* Reduce blur intensity for performance */
+  .blur-\[150px\] { filter: blur(80px); }
+  .blur-\[130px\] { filter: blur(70px); }
+  .blur-\[200px\] { filter: blur(100px); }
+  .blur-\[180px\] { filter: blur(90px); }
+  .blur-\[120px\] { filter: blur(60px); }
+  .blur-3xl { filter: blur(32px); }
+}
+
+/* ── Landscape mode: device rotation detection ───────────────────── */
+/* Triggered by auto-rotation / phone orientation change */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Compact header for landscape */
+  header .h-\[64px\] { height: 48px; }
+  
+  /* Hero adjustments — reduce vertical padding substantially */
+  section .pt-24 { padding-top: 3.5rem; }
+  section .pb-16 { padding-bottom: 2rem; }
+  
+  /* Section spacing — compact for landscape viewport */
+  section .py-16 { padding-top: 2rem; padding-bottom: 2rem; }
+  section .py-14 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  section .py-10 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+  
+  /* Section headers — smaller margin bottom */
+  .mb-10 { margin-bottom: 1.5rem; }
+  .mb-6 { margin-bottom: 1rem; }
+}
+
+/* ── Landscape mode for tablets ───────────────────────────────────── */
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 800px) {
+  section .py-16 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+}
+
+/* ── Touch-friendly targets: minimum 44px tap area ────────────────── */
+@media (pointer: coarse) {
+  a, button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Exception for very small inline elements */
+  nav a, .inline-flex {
+    min-width: auto;
+  }
+}
+
+/* ── Safe area insets for notched/island devices ──────────────────── */
+@supports (padding-top: env(safe-area-inset-top)) {
+  header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* ── Smooth scroll for anchor links ──────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ── Reduce motion for users who prefer it ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ── Content-visibility optimization for below-fold sections ─────── */
+/* Improves initial paint time for SEO Core Web Vitals */
+section:not(:first-of-type) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}

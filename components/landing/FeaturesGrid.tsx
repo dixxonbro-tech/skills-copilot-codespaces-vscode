@@ -76,35 +76,35 @@ const cardVariants = {
 
 export default function FeaturesGrid() {
   return (
-    <section id="features" className="relative py-24 md:py-32">
+    <section id="features" className="relative py-16 sm:py-24 md:py-32">
       {/* Background orb */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-indigo-500/[0.05] blur-[200px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] sm:w-[800px] h-[300px] sm:h-[600px] bg-indigo-500/[0.05] blur-[120px] sm:blur-[200px] rounded-full pointer-events-none" />
 
-      <div className="relative max-w-7xl mx-auto px-6 lg:px-8">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="text-center mb-16 md:mb-20"
+          className="text-center mb-10 sm:mb-16 md:mb-20"
         >
-          <p className="text-[13px] font-semibold uppercase tracking-widest text-indigo-400 mb-3">
+          <p className="text-[12px] sm:text-[13px] font-semibold uppercase tracking-widest text-indigo-400 mb-3">
             Features
           </p>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
+          <h2 className="text-[26px] sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
             Everything your agency needs.
             <br className="hidden md:block" />
-            <span className="text-white/40">Nothing it doesn&apos;t.</span>
+            <span className="text-white/40"> Nothing it doesn&apos;t.</span>
           </h2>
-          <p className="mt-4 text-lg text-white/40 max-w-2xl mx-auto">
+          <p className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-white/40 max-w-2xl mx-auto">
             From planning to post-event analytics, Zyntune gives your team a competitive edge
             with purpose-built tools for every stage of production.
           </p>
         </motion.div>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Features Grid — 2 columns on mobile, 4 on desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {features.map((feat, i) => (
             <motion.div
               key={feat.title}
@@ -113,19 +113,19 @@ export default function FeaturesGrid() {
               whileInView="onscreen"
               viewport={{ once: true, amount: 0.3 }}
               variants={cardVariants}
-              className="group relative rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300"
+              className="group relative rounded-xl sm:rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-6 hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300"
             >
-              {/* Hover glow */}
-              <div className={`absolute -inset-px rounded-2xl ${feat.glow} blur-xl opacity-0 group-hover:opacity-30 transition-opacity duration-500`} />
+              {/* Hover glow — disabled on mobile for GPU savings */}
+              <div className={`absolute -inset-px rounded-2xl ${feat.glow} blur-xl opacity-0 group-hover:opacity-30 transition-opacity duration-500 hidden sm:block`} />
 
               <div className="relative">
-                <div className={`inline-flex w-10 h-10 rounded-xl bg-gradient-to-br ${feat.gradient} items-center justify-center mb-4 shadow-lg`}>
-                  <feat.icon className="w-5 h-5 text-white" />
+                <div className={`inline-flex w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br ${feat.gradient} items-center justify-center mb-3 sm:mb-4 shadow-lg`}>
+                  <feat.icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
-                <h3 className="text-[15px] font-semibold text-white mb-2">
+                <h3 className="text-[13px] sm:text-[15px] font-semibold text-white mb-1.5 sm:mb-2">
                   {feat.title}
                 </h3>
-                <p className="text-[13px] leading-relaxed text-white/40">
+                <p className="text-[11px] sm:text-[13px] leading-relaxed text-white/40">
                   {feat.description}
                 </p>
               </div>

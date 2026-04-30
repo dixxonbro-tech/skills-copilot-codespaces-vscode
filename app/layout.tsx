@@ -1,13 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap", // Prevents FOIT for faster perceived load
 });
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://zyntune.site";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover", // Supports notched/island devices
+  themeColor: "#09090b",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
