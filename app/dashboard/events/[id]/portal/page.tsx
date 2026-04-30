@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState, use, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import {
@@ -462,7 +463,35 @@ export default function ClientPortalPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: eventId } = use(params);
+  const router = useRouter();
   const [tab, setTab] = useState<PortalTab>('overview');
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+
+  // First-run detection: redirect to onboarding if not completed
+  useEffect(() => {
+    const key = `zyntune_onboarding_${eventId}`;
+    if (typeof window !== 'undefined') {
+      const done = localStorage.getItem(key);
+      if (!done) {
+        // Mark as done so they only see it once, then redirect
+        localStorage.setItem(key, '1');
+        router.replace(`/dashboard/events/${eventId}/onboarding`);
+        return;
+      }
+      setOnboardingChecked(true);
+    }
+  }, [eventId, router]);
+
+  if (!onboardingChecked) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="flex items-center gap-3 text-zinc-400">
+          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <span className="text-sm font-medium">Preparing your portal…</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-20">
