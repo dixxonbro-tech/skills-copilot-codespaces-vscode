@@ -319,23 +319,6 @@ export default function DJBoothPage() {
             </p>
           </div>
         </div>
-
-        <div className="w-80 p-4 bg-indigo-600 rounded-2xl flex flex-col justify-center gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-indigo-200 uppercase tracking-tighter italic">Live Monitor</span>
-            <Activity className="w-4 h-4 text-white" />
-          </div>
-          <div className="h-8 w-full bg-black/20 rounded flex items-center px-4 overflow-hidden">
-             <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-                <motion.div 
-                  animate={{ width: ["10%", "90%", "40%", "75%", "20%"] }}
-                  transition={{ repeat: Infinity, duration: 2 }}
-                  className="h-full bg-white" 
-                />
-             </div>
-          </div>
-          <p className="text-[10px] text-indigo-100 font-medium">Headphone Output: L/R Balanced</p>
-        </div>
       </div>
     </div>
   );
