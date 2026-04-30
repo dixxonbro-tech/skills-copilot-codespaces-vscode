@@ -12,38 +12,46 @@ interface PricingTiersProps {
 const tiers = [
   {
     name: 'Starter',
-    price: '$49',
-    description: 'Perfect for independent planners just getting started.',
+    price: 'Free',
+    description: 'Perfect for solo planners just getting started.',
     features: [
-      'Up to 5 events per month',
-      'Basic document templates',
-      'Vendor directory',
-      'Zynn Chat support',
+      'Up to 3 active events',
+      '1 team member',
+      'Basic financial tracking',
+      'Client mood board',
+      'Offline mode',
+      'Community support',
     ],
   },
   {
     name: 'Professional',
-    price: '$149',
+    price: '$29',
     popular: true,
-    description: 'For growing agencies needing collaboration and financials.',
+    description: 'For growing planners and small teams.',
     features: [
       'Unlimited events',
-      'Advanced document templates with e-signatures',
-      'Full financial dashboard',
-      'Client side portal',
-      'Zynn Task Generation Engine',
+      'Up to 10 team members',
+      'Advanced financial ledger',
+      'Vendor management suite',
+      'Document vault & e-sign',
+      'AI timeline generation (Zynn AI)',
+      'Client portal access',
+      'Priority email support',
     ],
   },
   {
     name: 'Enterprise',
-    price: '$399',
-    description: 'For large event companies with multiple teams and complex needs.',
+    price: '$79',
+    description: 'For agencies and production companies at scale.',
     features: [
       'Everything in Professional',
-      'Deep analytics & ROI tracking',
-      'Custom Zynn training',
-      'White-labeled client portal',
+      'Unlimited team members',
+      'Multi-agency management',
+      'SSO & advanced security',
+      'QuickBooks integration',
+      'Custom branding & white-label',
       'Dedicated account manager',
+      'Custom API access & SLA',
     ],
   },
 ];
@@ -132,7 +140,7 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
 
             <div className="mb-8 flex items-baseline text-white">
               <span className="text-5xl font-extrabold tracking-tight">{tier.price}</span>
-              <span className="text-zinc-400 ml-1 font-medium">/mo</span>
+              <span className="text-zinc-400 ml-1 font-medium">{tier.price === 'Free' ? 'forever' : '/mo'}</span>
             </div>
 
             <ul className="flex-1 space-y-4 mb-8">
