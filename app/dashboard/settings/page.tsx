@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -416,6 +416,103 @@ export default function SystemSettingsPage() {
                 <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
                   <p className="text-lg font-black text-white">Jun 1</p>
                   <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Next Billing</p>
+                </div>
+              </div>
+            </div>
+
+            {/* AutoDJ Automation */}
+            <div className="p-6 border border-indigo-500/20 rounded-2xl bg-gradient-to-br from-indigo-500/5 to-purple-500/5 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-2">
+                <Music className="w-5 h-5 text-indigo-400" />
+                AutoDJ Automation
+                <span className="text-[8px] font-black uppercase bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded-full ml-2">Solo Mode</span>
+              </h2>
+              <p className="text-xs text-zinc-500 mb-6 leading-relaxed">
+                Perfect for solo coordinators. AutoDJ plays music through your system&apos;s audio output, 
+                synced to your event timeline cues — no separate DJ needed.
+              </p>
+
+              <div className="space-y-4">
+                {/* Master Toggle */}
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center">
+                      <Zap className="w-5 h-5 text-indigo-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-white">Enable AutoDJ</p>
+                      <p className="text-[10px] text-zinc-500">Automatically play/stop music based on timeline cues</p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" className="sr-only peer" />
+                    <div className="w-11 h-6 bg-zinc-700 peer-checked:bg-indigo-600 rounded-full peer-focus:ring-2 peer-focus:ring-indigo-500/50 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                  </label>
+                </div>
+
+                {/* Audio Output */}
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/5">
+                  <div className="flex items-center gap-3">
+                    <Volume2 className="w-4 h-4 text-zinc-500" />
+                    <div>
+                      <p className="text-sm font-semibold text-white">Audio Output Device</p>
+                      <p className="text-[10px] text-zinc-500">Routes to whichever system audio output is active</p>
+                    </div>
+                  </div>
+                  <select className="bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-indigo-500/50">
+                    <option>System Default</option>
+                    <option>MacBook Pro Speakers</option>
+                    <option>AudioBox USB 96</option>
+                    <option>Bluetooth Speaker</option>
+                    <option>HDMI Output</option>
+                  </select>
+                </div>
+
+                {/* Crossfade */}
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-xl border border-white/5">
+                  <div className="flex items-center gap-3">
+                    <Radio className="w-4 h-4 text-zinc-500" />
+                    <div>
+                      <p className="text-sm font-semibold text-white">Crossfade Duration</p>
+                      <p className="text-[10px] text-zinc-500">Smooth transition between queued tracks</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input type="range" min="0" max="10" defaultValue="3" className="w-24 accent-indigo-500" />
+                    <span className="text-xs font-bold text-indigo-400 tabular-nums w-6 text-right">3s</span>
+                  </div>
+                </div>
+
+                {/* Auto-cue behavior */}
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5">
+                  <p className="text-sm font-semibold text-white mb-3">Auto-Cue Behavior</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {[
+                      { label: 'Auto-Play on Cue', desc: 'Start track when timeline cue fires', default: true },
+                      { label: 'Auto-Stop Between', desc: 'Silence between event phases', default: false },
+                      { label: 'Volume Duck on Mic', desc: 'Lower music when mic is active', default: true },
+                    ].map((opt) => (
+                      <label key={opt.label} className="flex items-start gap-2.5 p-3 bg-black/30 rounded-lg border border-white/5 cursor-pointer hover:border-indigo-500/20 transition-colors">
+                        <input type="checkbox" defaultChecked={opt.default} className="w-3.5 h-3.5 mt-0.5 rounded border-white/10 bg-black/40 text-indigo-500 focus:ring-indigo-500/50" />
+                        <div>
+                          <p className="text-xs font-bold text-white">{opt.label}</p>
+                          <p className="text-[10px] text-zinc-600 mt-0.5">{opt.desc}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Info banner */}
+                <div className="flex items-start gap-3 p-4 bg-indigo-500/5 border border-indigo-500/15 rounded-xl">
+                  <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    <span className="text-indigo-300 font-bold">How it works: </span>
+                    AutoDJ reads your event timeline cues and automatically plays the assigned tracks 
+                    through your selected audio output. Tracks are queued in the DJ Booth and fire at 
+                    the scheduled time — no manual intervention needed. Perfect for solo coordinators 
+                    managing everything from one device.
+                  </p>
                 </div>
               </div>
             </div>

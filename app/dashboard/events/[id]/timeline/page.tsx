@@ -308,127 +308,167 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
         )}
       </AnimatePresence>
 
-      {/* ── Two-column Timeline ─────────────────────────────────────────── */}
-      <div className="relative grid grid-cols-2 gap-0 border border-white/10 rounded-2xl overflow-hidden bg-[#0d0d0d]">
+      {/* ── Unified Center-Rail Timeline ────────────────────────────────── */}
+      <div className="relative border border-white/10 rounded-2xl overflow-hidden bg-[#0d0d0d]">
 
         {/* Column Headers */}
-        <div className="px-8 py-4 border-b border-r border-white/10 bg-white/[0.02]">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Staff Tasks</p>
-        </div>
-        <div className="px-8 py-4 border-b border-white/10 bg-white/[0.02]">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Client Actions</p>
+        <div className="grid grid-cols-[1fr_80px_1fr] border-b border-white/10 bg-white/[0.02]">
+          <div className="px-6 py-4">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Staff Actions</p>
+          </div>
+          <div className="px-2 py-4 flex items-center justify-center border-x border-white/10">
+            <p className="text-[9px] font-black uppercase tracking-widest text-indigo-400">Timeline</p>
+          </div>
+          <div className="px-6 py-4 text-right">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-zinc-400">Event Schedule</p>
+          </div>
         </div>
 
-        {/* Left Column — Staff Task Groups */}
-        <div className="border-r border-white/10 px-8 py-6 space-y-8">
-          {STAFF_GROUPS.map((group) => {
-            const groupState = cueState(group.timeStr, nowMins, affectedVendorDelay('coordinator'));
-            const groupDone = groupState === 'done';
+        {/* Timeline Body */}
+        <div className="relative py-6">
+          {/* Center rail line */}
+          <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-indigo-500/40 via-white/10 to-zinc-800/20" />
 
-            return (
-              <motion.div key={group.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                {/* Group header row */}
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-sm font-black ${groupDone ? 'line-through text-zinc-600' : 'text-white'}`}>
-                        {group.label}
-                      </span>
-                      {group.isProtected && (
-                        <Lock className="w-3 h-3 text-zinc-600" />
+          {(() => {
+            // Merge all time points from both columns into a sorted unique list
+            const allTimes = new Map<string, { staffGroup?: typeof STAFF_GROUPS[0]; clientActions: typeof CLIENT_ACTIONS }>();
+
+            STAFF_GROUPS.forEach(sg => {
+              if (!allTimes.has(sg.timeStr)) allTimes.set(sg.timeStr, { clientActions: [] });
+              allTimes.get(sg.timeStr)!.staffGroup = sg;
+            });
+
+            CLIENT_ACTIONS.forEach(ca => {
+              if (!allTimes.has(ca.timeStr)) allTimes.set(ca.timeStr, { clientActions: [] });
+              allTimes.get(ca.timeStr)!.clientActions.push(ca);
+            });
+
+            const sorted = [...allTimes.entries()].sort((a, b) => parseTime(a[0]) - parseTime(b[0]));
+
+            return sorted.map(([timeStr, data], idx) => {
+              const state = cueState(timeStr, nowMins, 0);
+              const isLive = state === 'live';
+              const isNext = state === 'next';
+              const isDone = state === 'done';
+
+              return (
+                <motion.div
+                  key={timeStr + idx}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: idx * 0.04 }}
+                  className={`relative grid grid-cols-[1fr_80px_1fr] ${idx > 0 ? 'mt-6' : ''}`}
+                >
+                  {/* LEFT — Staff Actions */}
+                  <div className="px-6 flex flex-col justify-center">
+                    {data.staffGroup ? (
+                      <div className={isDone ? 'opacity-40' : ''}>
+                        {data.staffGroup.tasks.map((task) => {
+                          const delay = delayVendor === task.vendorKey && alertsSent ? delayMins : 0;
+                          const taskState = cueState(task.timeStr, nowMins, delay);
+                          const taskDone = taskState === 'done';
+                          const vc = VENDOR_COLORS[task.vendorKey];
+
+                          return (
+                            <div key={task.id} className="flex items-center gap-2 py-1">
+                              <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${vc.dot}`} />
+                              <span className={`text-xs font-semibold flex-1 ${taskDone ? 'line-through text-zinc-600' : vc.text}`}>
+                                {task.label}
+                              </span>
+                              <span className={`text-[10px] tabular-nums font-bold shrink-0 ${taskDone ? 'text-zinc-700' : 'text-zinc-500'}`}>
+                                {delay > 0 && <span className="text-amber-400">+{delay}m </span>}
+                                {formatDisplay(task.timeStr)}
+                              </span>
+                              {taskDone && <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div />
+                    )}
+                  </div>
+
+                  {/* CENTER — Timeline Node */}
+                  <div className="flex flex-col items-center justify-center relative z-10">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
+                      isLive ? 'bg-green-500/20 border-green-500 shadow-[0_0_16px_#22c55e]' :
+                      isNext ? 'bg-yellow-500/10 border-yellow-500/50' :
+                      isDone ? 'bg-zinc-800 border-zinc-700' :
+                      'bg-zinc-900 border-white/10'
+                    }`}>
+                      {isDone ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      ) : isLive ? (
+                        <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+                      ) : (
+                        <Clock className={`w-4 h-4 ${isNext ? 'text-yellow-400' : 'text-zinc-600'}`} />
                       )}
                     </div>
-                    <span className={`text-xs tabular-nums font-bold ${groupDone ? 'text-zinc-700' : 'text-zinc-500'}`}>
-                      {formatDisplay(group.timeStr)}
+                    <span className={`text-[10px] font-black tabular-nums mt-1 ${
+                      isLive ? 'text-green-400' :
+                      isNext ? 'text-yellow-400' :
+                      isDone ? 'text-zinc-600' : 'text-zinc-500'
+                    }`}>
+                      {formatDisplay(timeStr)}
                     </span>
+                    {isLive && (
+                      <span className="text-[8px] font-black uppercase bg-green-500 text-black px-1.5 py-0.5 rounded-full mt-1 animate-pulse">
+                        LIVE
+                      </span>
+                    )}
                   </div>
-                  {groupDone && (
-                    <div className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                    </div>
-                  )}
-                </div>
 
-                {/* Sub-tasks */}
-                <div className="space-y-2 pl-4 border-l-2 border-white/5">
-                  {group.tasks.map((task) => {
-                    const delay = delayVendor === task.vendorKey && alertsSent ? delayMins : 0;
-                    const state = cueState(task.timeStr, nowMins, delay);
-                    const done = state === 'done';
-                    const vc = VENDOR_COLORS[task.vendorKey];
+                  {/* RIGHT — Event Schedule */}
+                  <div className="px-6 flex flex-col justify-center">
+                    {data.clientActions.length > 0 ? (
+                      data.clientActions.map((ca) => {
+                        const delay = (ca.vendorKey && delayVendor === ca.vendorKey && alertsSent) ? delayMins : 0;
+                        const caState = cueState(ca.timeStr, nowMins, delay);
 
-                    return (
-                      <div key={task.id} className="flex items-center gap-3">
-                        <div className={`flex items-center gap-1.5 flex-1 ${done ? 'opacity-40' : ''}`}>
-                          <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${vc.dot}`} />
-                          <span className={`text-xs font-semibold ${done ? 'line-through text-zinc-600' : vc.text}`}>
-                            {task.label}
+                        return (
+                          <div key={ca.id} className={caState === 'done' ? 'opacity-40' : ''}>
+                            <div className="flex items-center gap-2">
+                              <TrafficDot state={caState} />
+                              <span className={`text-sm ${
+                                ca.bold ? 'font-black text-white' : 'font-medium text-zinc-300'
+                              } ${ca.vendorKey ? VENDOR_COLORS[ca.vendorKey].text : ''} ${
+                                caState === 'done' ? 'line-through' : ''
+                              }`}>
+                                {ca.label}
+                              </span>
+                            </div>
+                            {ca.subItems && (
+                              <div className="mt-1 pl-5 space-y-0.5">
+                                {ca.subItems.map((sub, si) => (
+                                  <p key={si} className={`text-xs font-semibold ${VENDOR_COLORS[sub.vendorKey].text}`}>
+                                    {sub.label}
+                                  </p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    ) : data.staffGroup ? (
+                      /* Show occurrence title on the right when it's a staff group with no matching client action */
+                      <div className={isDone ? 'opacity-40' : ''}>
+                        <div className="flex items-center gap-2">
+                          <TrafficDot state={state} />
+                          <span className={`text-sm font-black ${isDone ? 'line-through text-zinc-600' : 'text-white'}`}>
+                            {data.staffGroup.label}
                           </span>
+                          {data.staffGroup.isProtected && (
+                            <Lock className="w-3 h-3 text-zinc-600" />
+                          )}
                         </div>
-                        <span className={`text-[10px] tabular-nums font-bold shrink-0 ${done ? 'text-zinc-700' : 'text-zinc-500'}`}>
-                          {delay > 0
-                            ? <span className="text-amber-400">+{delay}m </span>
-                            : null}
-                          {formatDisplay(task.timeStr)}
-                        </span>
-                        {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                       </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Right Column — Client Actions */}
-        <div className="px-8 py-6 space-y-5">
-          {CLIENT_ACTIONS.map((ca) => {
-            const delay = (ca.vendorKey && delayVendor === ca.vendorKey && alertsSent) ? delayMins : 0;
-            const state = cueState(ca.timeStr, nowMins, delay);
-
-            return (
-              <motion.div key={ca.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="flex items-start gap-3">
-
-                {/* Traffic-light dot */}
-                <div className="mt-0.5 shrink-0">
-                  <TrafficDot state={state} />
-                </div>
-
-                <div className={`flex-1 ${state === 'done' ? 'opacity-40' : ''}`}>
-                  <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className={`text-xs tabular-nums font-bold ${
-                      state === 'done' ? 'text-zinc-600' :
-                      state === 'live' ? 'text-green-400' :
-                      state === 'next' ? 'text-yellow-400' : 'text-zinc-500'
-                    }`}>
-                      {delay > 0 && <span className="text-amber-400 mr-0.5">+{delay}m </span>}
-                      {formatDisplay(ca.timeStr)}
-                    </span>
-                    <span className={`text-sm ${
-                      ca.bold ? 'font-black text-white' : 'font-medium text-zinc-300'
-                    } ${ca.vendorKey ? VENDOR_COLORS[ca.vendorKey].text : ''} ${
-                      state === 'done' ? 'line-through' : ''
-                    }`}>
-                      {ca.label}
-                    </span>
+                    ) : <div />}
                   </div>
-
-                  {/* Sub-items */}
-                  {ca.subItems && (
-                    <div className="mt-1 pl-0 space-y-0.5">
-                      {ca.subItems.map((sub, si) => (
-                        <p key={si} className={`text-xs font-semibold ${VENDOR_COLORS[sub.vendorKey].text}`}>
-                          {sub.label}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
+                </motion.div>
+              );
+            });
+          })()}
         </div>
       </div>
 
