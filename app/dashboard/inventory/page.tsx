@@ -1,13 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Package, Search, Plus, AlertTriangle, CheckCircle2,
-  BarChart3, Filter, Grid, List, Edit3, Trash2,
-  ArrowUp, ArrowDown, Tag, Palette, Move, Eye,
-  ChevronDown, X, Save, Check, Sparkles, Copy
-} from 'lucide-react';
+import { Package, Search, Plus, AlertTriangle, CheckCircle2, BarChart3, Filter, Grid, List, Edit3, Trash2, ArrowUp, ArrowDown, Tag, Palette, Move, Eye, ChevronDown, X, Save, Check, Copy } from 'lucide-react';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

@@ -1,10 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, useInView } from 'framer-motion';
-import {
-  Sparkles, Calendar, DollarSign, Users, CheckCircle2,
-  ArrowRight, Loader2, Plus
-} from 'lucide-react';
+import { Calendar, DollarSign, Users, CheckCircle2, ArrowRight, Loader2, Plus } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
@@ -165,7 +163,7 @@ function MastermindDashboard() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-indigo-400" />
+                    <LogoIcon className="w-4 h-4 text-indigo-400" />
                   </div>
                   <h2 className="text-lg font-semibold text-white">Zynn Generated Tasks</h2>
                 </div>
@@ -239,7 +237,7 @@ function MastermindDashboard() {
                   </button>
                 </div>
                 <div className="mt-4 pt-4 border-t border-white/5 flex items-start gap-2">
-                  <Sparkles className="w-3 h-3 text-purple-400 mt-0.5" />
+                  <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
                   <p className="text-[10px] text-zinc-400">
                     <span className="text-purple-400 font-bold">Zynn Intelligence:</span> Customer has viewed the quote 3 times. High likelihood of conversion if initialized today.
                   </p>

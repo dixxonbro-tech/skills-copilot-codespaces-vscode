@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import {
-  CalendarDays, Users, CheckCircle2, Clock, Radio,
-  Plus, AlertTriangle, Sparkles, UserPlus, Send,
-  ArrowRight, MessageSquare, FileText
-} from 'lucide-react';
+import { CalendarDays, Users, CheckCircle2, Clock, Radio, Plus, AlertTriangle, UserPlus, Send, ArrowRight, MessageSquare, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
 
@@ -207,7 +204,7 @@ export default function CoordinatorDashboard() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
             className="p-5 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-4 h-4 text-indigo-400" />
+              <LogoIcon className="w-4 h-4 text-indigo-400" />
               <span className="text-xs font-bold text-indigo-300 uppercase tracking-widest">Zynn Assist</span>
             </div>
             <p className="text-[11px] text-zinc-400 mb-3">

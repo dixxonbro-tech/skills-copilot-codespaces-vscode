@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Users, UserPlus, Search, Bot, Sparkles, Star, Filter,
-  FileText, CheckCircle2, Clock, AlertTriangle, Send,
-  Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus
-} from 'lucide-react';
+import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -213,7 +210,7 @@ export default function VendorsPage() {
       {/* Zynn AI Scout */}
       <div className="p-6 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 backdrop-blur-sm relative overflow-hidden group">
         <div className="absolute top-0 right-0 p-4">
-          <Sparkles className="w-6 h-6 text-indigo-400 opacity-20 group-hover:opacity-100 transition-opacity" />
+          <LogoIcon className="w-6 h-6 text-indigo-400 opacity-20 group-hover:opacity-100 transition-opacity" />
         </div>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">

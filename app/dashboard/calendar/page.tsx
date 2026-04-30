@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  CalendarDays, ChevronLeft, ChevronRight, Plus, Clock,
-  MapPin, Users, Sparkles, Link2, CheckCircle2, RefreshCw,
-  ExternalLink, Calendar as CalIcon, Filter, Eye
-} from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Clock, MapPin, Users, Link2, CheckCircle2, RefreshCw, ExternalLink, Calendar as CalIcon, Filter, Eye } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 

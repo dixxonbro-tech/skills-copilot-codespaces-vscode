@@ -1,12 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
-import {
-  ListOrdered, Plus, Play, Pause, SkipForward, Clock,
-  Users, Sparkles, AlertTriangle, CheckCircle2, Music,
-  Mic2, Camera, Utensils, GripVertical, Trash2, Edit3,
-  Save, X, ChevronDown, Volume2
-} from 'lucide-react';
+import { ListOrdered, Plus, Play, Pause, SkipForward, Clock, Users, AlertTriangle, CheckCircle2, Music, Mic2, Camera, Utensils, GripVertical, Trash2, Edit3, Save, X, ChevronDown, Volume2 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -32,7 +28,7 @@ interface CueItem {
 // ── Category Config ──────────────────────────────────────────────────────────
 
 const CAT_CONFIG: Record<CueCategory, { label: string; icon: React.ElementType; color: string; bg: string; border: string }> = {
-  ceremony:   { label: 'Ceremony',   icon: Sparkles,  color: 'text-purple-400',  bg: 'bg-purple-500/10',  border: 'border-purple-500/20' },
+  ceremony:   { label: 'Ceremony',   icon: LogoIcon,  color: 'text-purple-400',  bg: 'bg-purple-500/10',  border: 'border-purple-500/20' },
   music:      { label: 'Music',      icon: Music,     color: 'text-indigo-400',  bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20' },
   catering:   { label: 'Catering',   icon: Utensils,  color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20' },
   photo:      { label: 'Photo/Video', icon: Camera,    color: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/20' },
@@ -347,7 +343,7 @@ export default function RunOfShowPage() {
 
       {/* Zynn AI note */}
       <div className="flex items-start gap-3 p-4 bg-black/20 border border-white/5 rounded-2xl">
-        <Sparkles className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
+        <LogoIcon className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
         <p className="text-[11px] text-zinc-500">
           <span className="text-purple-400 font-bold">Zynn AI:</span>{' '}
           Run of Show syncs to all assigned staff dashboards in real-time. When you advance a cue,

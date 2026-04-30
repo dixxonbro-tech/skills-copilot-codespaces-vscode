@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Sparkles, MessageSquare, FileText, Send, Brush, CheckCircle2,
-  Zap, Bot, Plus, Cloud, Trash2, Play, Pause, ChevronDown,
-  Mail, Clock, Users, Bell, ToggleLeft, ToggleRight, X
-} from 'lucide-react';
+import { MessageSquare, FileText, Send, Brush, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, ChevronDown, Mail, Clock, Users, Bell, ToggleLeft, ToggleRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -180,7 +177,7 @@ export default function ZynnAIPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Sparkles className="w-5 h-5 text-white" />
+            <LogoIcon className="w-5 h-5 text-white" />
           </div>
           Zynn AI
         </h1>
@@ -324,7 +321,7 @@ export default function ZynnAIPage() {
                 <div key={i} className={`flex gap-2 ${msg.from === 'user' ? 'justify-end' : ''}`}>
                   {msg.from === 'zynn' && (
                     <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg">
-                      <Sparkles className="w-3 h-3 text-white" />
+                      <LogoIcon className="w-3 h-3 text-white" />
                     </div>
                   )}
                   <div className={`rounded-xl p-2.5 text-xs max-w-[80%] ${

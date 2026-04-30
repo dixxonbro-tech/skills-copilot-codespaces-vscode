@@ -1,12 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight,
-  Upload, AlertTriangle, Users, Plus, Filter, ChevronDown,
-  CheckCircle2, Clock, Sparkles, FileText, BarChart3, Lock, Activity,
-  Download
-} from 'lucide-react';
+import { CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight, Upload, AlertTriangle, Users, Plus, Filter, ChevronDown, CheckCircle2, Clock, FileText, BarChart3, Lock, Activity, Download } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { useState, useEffect } from 'react';
 
@@ -137,7 +133,7 @@ export default function FinancialsPage() {
             className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-sm font-bold transition-all disabled:opacity-60"
           >
             {uploadLoading ? (
-              <><Sparkles className="w-4 h-4 text-indigo-400 animate-spin" />Parsing...</>
+              <><LogoIcon className="w-4 h-4 text-indigo-400 animate-spin" />Parsing...</>
             ) : (
               <><Upload className="w-4 h-4 text-indigo-400" />Upload & Parse Invoice</>
             )}

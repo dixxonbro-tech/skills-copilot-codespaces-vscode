@@ -1,15 +1,11 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import {
-  ArrowLeft, MessageSquare, Image, Upload, DollarSign,
-  FileText, CheckCircle2, Calendar, Sparkles, ChevronRight,
-  Heart, Plus, X, Star, Clock, Bell, CreditCard, Receipt,
-  Users, Camera, Palette, BookOpen, Send
-} from 'lucide-react';
+import { ArrowLeft, MessageSquare, Image, Upload, DollarSign, FileText, CheckCircle2, Calendar, ChevronRight, Heart, Plus, X, Star, Clock, Bell, CreditCard, Receipt, Users, Camera, Palette, BookOpen, Send } from 'lucide-react';
 import MoodBoard from '@/components/moodboard/MoodBoard';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -218,7 +214,7 @@ function MoodBoardTab() {
         />
       </div>
       <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
-        <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+        <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400">
           <span className="text-indigo-300 font-bold">Zynn AI:</span>{' '}
           {boardStatus === 'draft'
@@ -486,7 +482,7 @@ export default function ClientPortalPage({
     return (
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3 text-zinc-400">
-          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <LogoIcon className="w-5 h-5 text-indigo-400 animate-spin" />
           <span className="text-sm font-medium">Preparing your portal…</span>
         </div>
       </div>

@@ -1,14 +1,10 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, use } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import {
-  ArrowLeft, Plus, GripVertical, Clock, X, Save,
-  ChevronDown, Users, UtensilsCrossed, Music, Camera,
-  Truck, Mic2, Sparkles, Eye, Edit3, Check, Radio,
-  AlertTriangle, Copy, Trash2
-} from 'lucide-react';
+import { ArrowLeft, Plus, GripVertical, Clock, X, Save, ChevronDown, Users, UtensilsCrossed, Music, Camera, Truck, Mic2, Eye, Edit3, Check, Radio, AlertTriangle, Copy, Trash2 } from 'lucide-react';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -36,7 +32,7 @@ const VENDOR_TAGS: { tag: VendorTag; icon: React.ElementType; color: string }[] 
   { tag: 'DJ',             icon: Music,           color: 'bg-purple-500/20 text-purple-300 border-purple-500/30'  },
   { tag: 'Photographer',   icon: Camera,          color: 'bg-rose-500/20 text-rose-300 border-rose-500/30'        },
   { tag: 'Videographer',   icon: Camera,          color: 'bg-pink-500/20 text-pink-300 border-pink-500/30'        },
-  { tag: 'Florist',        icon: Sparkles,        color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'},
+  { tag: 'Florist',        icon: LogoIcon,        color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'},
   { tag: 'Venue Staff',    icon: Users,           color: 'bg-blue-500/20 text-blue-300 border-blue-500/30'        },
   { tag: 'Coordinator',    icon: Mic2,            color: 'bg-sky-500/20 text-sky-300 border-sky-500/30'           },
   { tag: 'Transportation', icon: Truck,           color: 'bg-zinc-500/20 text-zinc-300 border-zinc-500/30'        },

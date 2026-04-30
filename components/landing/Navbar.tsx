@@ -1,9 +1,10 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { Sparkles, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 const navLinks = [
   { label: 'Features', href: '#features' },
@@ -44,7 +45,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group">
           <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:shadow-indigo-500/40 transition-shadow">
-            <Sparkles className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
+            <LogoIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/20 to-transparent" />
           </div>
           <span className="font-bold text-[20px] sm:text-[22px] tracking-tight bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">

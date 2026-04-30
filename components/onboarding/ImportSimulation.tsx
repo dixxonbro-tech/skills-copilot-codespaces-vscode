@@ -1,8 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, CheckCircle2, Loader2, Database, Calendar, Users, FileText } from 'lucide-react';
+import { CheckCircle2, Loader2, Database, Calendar, Users, FileText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const steps = [
@@ -11,7 +12,7 @@ const steps = [
   { id: 'events', label: 'Importing historical events & parsing...', icon: Calendar },
   { id: 'vendors', label: 'Populating vendor & staff directory...', icon: Users },
   { id: 'templates', label: 'Generating company document templates...', icon: FileText },
-  { id: 'tasks', label: 'Zynn is generating your initial task list...', icon: Sparkles },
+  { id: 'tasks', label: 'Zynn is generating your initial task list...', icon: LogoIcon },
 ];
 
 export default function ImportSimulation() {
@@ -49,7 +50,7 @@ export default function ImportSimulation() {
               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
               className="absolute inset-0 border-2 border-indigo-500 rounded-full border-t-transparent"
             />
-            <Sparkles className="w-8 h-8 text-indigo-400" />
+            <LogoIcon className="w-8 h-8 text-indigo-400" />
         </div>
         <h2 className="text-3xl font-bold text-white mb-2">Setting up your Dashboard</h2>
         <p className="text-zinc-400">Zynn is configuring everything based on your selections.</p>

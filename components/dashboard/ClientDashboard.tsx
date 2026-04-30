@@ -1,13 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Lock, Globe, Sparkles, DollarSign, CreditCard, CheckCircle2, Clock,
-  ArrowRight, ChevronDown, ChevronUp, Receipt, Shield, Crown, FileText,
-  Pen, Download, Share2, Printer, Mail, X, Image, StickyNote, Palette,
-  Star, MousePointer, Copy, Group, Undo2, Redo2
-} from 'lucide-react';
+import { Lock, Globe, DollarSign, CreditCard, CheckCircle2, Clock, ArrowRight, ChevronDown, ChevronUp, Receipt, Shield, Crown, FileText, Pen, Download, Share2, Printer, Mail, X, Image, StickyNote, Palette, Star, MousePointer, Copy, Group, Undo2, Redo2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { BoardItem } from '@/components/moodboard/MoodBoard';
@@ -17,7 +13,7 @@ const MoodBoard = dynamic(() => import('@/components/moodboard/MoodBoard'), {
   loading: () => (
     <div className="flex-1 flex items-center justify-center bg-[#0d0d10]">
       <motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}>
-        <Sparkles className="w-8 h-8 text-indigo-400" />
+        <LogoIcon className="w-8 h-8 text-indigo-400" />
       </motion.div>
     </div>
   ),
@@ -259,7 +255,7 @@ export default function ClientDashboard() {
           </button>
         </div>
         <button onClick={() => setShowTutorial(true)} className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 text-zinc-300 rounded-xl text-[11px] font-bold hover:bg-white/10 transition-all shrink-0">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400" /> How-To
+          <LogoIcon className="w-3.5 h-3.5 text-indigo-400" /> How-To
         </button>
       </div>
 

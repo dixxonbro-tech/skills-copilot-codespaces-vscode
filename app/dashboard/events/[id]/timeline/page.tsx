@@ -1,12 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  ArrowLeft, Clock, AlertTriangle, CheckCircle2, Radio,
-  Send, RefreshCw, ChevronDown, ChevronUp, Sparkles,
-  Camera, Music, UtensilsCrossed, Truck, Wifi, WifiOff,
-  Lock, Unlock
-} from 'lucide-react';
+import { ArrowLeft, Clock, AlertTriangle, CheckCircle2, Radio, Send, RefreshCw, ChevronDown, ChevronUp, Camera, Music, UtensilsCrossed, Truck, Wifi, WifiOff, Lock, Unlock } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -474,7 +470,7 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
 
       {/* ── Zynn Footer Intelligence ────────────────────────────────────── */}
       <div className="p-5 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 flex items-start gap-3">
-        <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+        <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400 leading-relaxed">
           <span className="text-indigo-300 font-bold">Zynn Intelligence: </span>
           Current time is <span className="font-bold text-white">{nowDisplay}</span>.

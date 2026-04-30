@@ -1,12 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, use } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Heart, Calendar, Users, MapPin, Music, Camera,
-  Sparkles, ChevronRight, ChevronLeft, CheckCircle2,
-  Palette, Clock, DollarSign, Utensils, Star
-} from 'lucide-react';
+import { Heart, Calendar, Users, MapPin, Music, Camera, ChevronRight, ChevronLeft, CheckCircle2, Palette, Clock, DollarSign, Utensils, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -117,7 +114,7 @@ const QUESTIONS: Question[] = [
     title: 'Anything else we should know?',
     subtitle: 'Cultural traditions, allergies, accessibility needs, surprise elements — tell us everything.',
     type: 'textarea',
-    icon: Sparkles,
+    icon: LogoIcon,
     placeholder: 'Share any special requests, ideas, or must-haves for your perfect event…',
   },
 ];
@@ -200,7 +197,7 @@ export default function ClientOnboardingPage({ params }: { params: Promise<{ id:
             </p>
           </div>
           <div className="flex items-center justify-center gap-2 text-indigo-400">
-            <Sparkles className="w-4 h-4 animate-spin" />
+            <LogoIcon className="w-4 h-4 animate-spin" />
             <span className="text-sm font-bold">Redirecting to your portal…</span>
           </div>
         </motion.div>
@@ -214,7 +211,7 @@ export default function ClientOnboardingPage({ params }: { params: Promise<{ id:
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-white" />
+            <LogoIcon className="w-4 h-4 text-white" />
           </div>
           <span className="text-sm font-black text-white tracking-tight">Zyntune</span>
           <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full ml-1">
@@ -425,7 +422,7 @@ export default function ClientOnboardingPage({ params }: { params: Promise<{ id:
           {submitting ? (
             <>
               <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-                <Sparkles className="w-4 h-4" />
+                <LogoIcon className="w-4 h-4" />
               </motion.div>
               Submitting…
             </>

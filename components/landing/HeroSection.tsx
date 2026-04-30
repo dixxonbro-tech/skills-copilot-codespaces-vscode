@@ -1,9 +1,10 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import DashboardPreview from '@/components/landing/DashboardPreview';
-import { ArrowRight, Sparkles, Play } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 
 export default function HeroSection() {
   return (
@@ -35,7 +36,7 @@ export default function HeroSection() {
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 text-[12px] sm:text-sm font-medium text-indigo-300 mb-6 sm:mb-8"
           >
-            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" />
+            <LogoIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" />
             <span className="whitespace-nowrap">Powered by Zynn AI</span>
           </motion.div>
 

@@ -1,8 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Sparkles, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface PricingTiersProps {
@@ -128,7 +129,7 @@ export default function PricingTiers({ onSelect }: PricingTiersProps) {
             {tier.popular && (
               <div className="absolute -top-4 left-0 right-0 flex justify-center">
                 <span className="bg-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Most Popular
+                  <LogoIcon className="w-3 h-3" /> Most Popular
                 </span>
               </div>
             )}

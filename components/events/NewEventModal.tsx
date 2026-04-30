@@ -1,10 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  X, Calendar, MapPin, DollarSign, Users, Sparkles,
-  Loader2, CheckCircle2, Clock, ChevronDown, FileText
-} from 'lucide-react';
+import { X, Calendar, MapPin, DollarSign, Users, Loader2, CheckCircle2, Clock, ChevronDown, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
@@ -216,7 +214,7 @@ export default function NewEventModal({ open, onClose }: Props) {
                       />
                     </div>
                     <div className="p-3 bg-indigo-500/5 border border-indigo-500/20 rounded-xl flex items-start gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
+                      <LogoIcon className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
                       <p className="text-[10px] text-zinc-400 leading-relaxed">
                         Zynn will use these notes to pre-populate your task list, draft the initial client welcome email, and configure vendor recommendations based on your budget and event type.
                       </p>
@@ -245,7 +243,7 @@ export default function NewEventModal({ open, onClose }: Props) {
                     </div>
 
                     <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl flex items-start gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                      <LogoIcon className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
                       <p className="text-[10px] text-zinc-400 leading-relaxed">
                         On creation, Zynn will: generate a day-of timeline template, draft a client welcome email, create your opening task list, and flag any budget risks based on event type benchmarks.
                       </p>
@@ -298,7 +296,7 @@ export default function NewEventModal({ open, onClose }: Props) {
                     ) : isCreated ? (
                       <><CheckCircle2 className="w-4 h-4" />Created!</>
                     ) : (
-                      <><Sparkles className="w-4 h-4" />Create Event</>
+                      <><LogoIcon className="w-4 h-4" />Create Event</>
                     )}
                   </button>
                 )}

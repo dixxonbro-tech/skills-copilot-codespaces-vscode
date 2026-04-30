@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  CreditCard, DollarSign, CheckCircle2, Clock, AlertTriangle,
-  Plus, Bell, Sparkles, ChevronDown, Send, Calendar,
-  ArrowRight, Zap, X
-} from 'lucide-react';
+import { CreditCard, DollarSign, CheckCircle2, Clock, AlertTriangle, Plus, Bell, ChevronDown, Send, Calendar, ArrowRight, Zap, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -363,7 +360,7 @@ export default function PaymentSchedulesPage() {
 
                       {/* Zynn note */}
                       <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl mt-2">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
+                        <LogoIcon className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
                         <p className="text-[11px] text-zinc-500">
                           <span className="text-indigo-400 font-bold">Zynn AI:</span>{' '}
                           Auto-reminders fire 7 days and 1 day before each milestone due date via email.

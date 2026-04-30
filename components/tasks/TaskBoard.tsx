@@ -1,8 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Circle, Clock, Sparkles, MoreVertical, Plus } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, MoreVertical, Plus } from 'lucide-react';
 import TaskModal from './TaskModal';
 
 export type TaskStatus = 'Todo' | 'In Progress' | 'Done';
@@ -108,7 +109,7 @@ export default function TaskBoard() {
                     <div className="flex items-center gap-2">
                       {task.isAiGenerated && (
                         <div className="flex items-center gap-1 bg-indigo-500/10 text-indigo-400 text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded">
-                          <Sparkles className="w-3 h-3" /> Zynn
+                          <LogoIcon className="w-3 h-3" /> Zynn
                         </div>
                       )}
                     </div>

@@ -1,10 +1,11 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles, ArrowRight, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowRight, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 export default function LoginPage() {
@@ -80,7 +81,7 @@ export default function LoginPage() {
       <header className="relative z-10 flex items-center justify-between px-6 lg:px-8 h-[72px] max-w-7xl mx-auto w-full">
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 group-hover:shadow-indigo-500/40 transition-shadow">
-            <Sparkles className="w-[18px] h-[18px] text-white" />
+            <LogoIcon className="w-[18px] h-[18px] text-white" />
             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/20 to-transparent" />
           </div>
           <span className="font-bold text-[22px] tracking-tight bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">

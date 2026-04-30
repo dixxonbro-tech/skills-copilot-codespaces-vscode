@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  LayoutGrid, Plus, Users, MapPin, Move, ZoomIn, ZoomOut,
-  RotateCcw, Save, Download, Sparkles, Circle, Square,
-  RectangleHorizontal, ChevronDown, Trash2, Edit3, Eye
-} from 'lucide-react';
+import { LayoutGrid, Plus, Users, MapPin, Move, ZoomIn, ZoomOut, RotateCcw, Save, Download, Circle, Square, RectangleHorizontal, ChevronDown, Trash2, Edit3, Eye } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -314,7 +311,7 @@ export default function FloorPlanPage() {
 
           {/* Zynn AI */}
           <div className="flex items-start gap-2 p-4 bg-black/20 border border-white/5 rounded-2xl">
-            <Sparkles className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
+            <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
             <p className="text-[11px] text-zinc-500">
               <span className="text-purple-400 font-bold">Zynn AI:</span>{' '}
               {unseated > 0

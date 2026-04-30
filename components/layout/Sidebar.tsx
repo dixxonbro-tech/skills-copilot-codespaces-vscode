@@ -1,33 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  CalendarDays,
-  FileText,
-  PieChart,
-  Users,
-  CreditCard,
-  DollarSign,
-  Settings,
-  Sparkles,
-  LayoutDashboard,
-  Music,
-  Clock,
-  Radio,
-  ChevronRight,
-  Package,
-  HelpCircle,
-  Edit3,
-  Network,
-  PenTool,
-  ListOrdered,
-  FileBarChart,
-  LayoutGrid,
-  Calendar,
-  Globe,
-  ShieldCheck
-} from 'lucide-react';
+import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
 interface NavItem {
@@ -41,7 +17,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: 'Overview',          href: '/dashboard',                          icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
-  { name: 'Zynn AI',           href: '/dashboard/zynn-ai',                  icon: Sparkles,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
+  { name: 'Zynn AI',           href: '/dashboard/zynn-ai',                  icon: LogoIcon,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
   { name: 'Event Hub',         href: '/dashboard/events',                   icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client'] },
   { name: 'My Event Portal',   href: '/dashboard/events/1/portal',          icon: Globe,           roles: ['Client'] },
   { name: 'My Budget',         href: '/dashboard/events/1/portal',          icon: DollarSign,      roles: ['Client'], badge: '$', badgeColor: 'emerald' },
@@ -85,7 +61,7 @@ export default function Sidebar() {
       <div className="h-16 flex items-center px-6 border-b border-white/10">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Sparkles className="w-4 h-4 text-white" />
+            <LogoIcon className="w-4 h-4 text-white" />
           </div>
           <span className="font-bold text-lg tracking-tight text-white">Zyntune</span>
         </div>

@@ -1,7 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users, Copy, Download, TrendingUp, TrendingDown, Phone, Mail, Star, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Check, X, Bot, AlertTriangle, Users, Copy, Download, TrendingUp, TrendingDown, Phone, Mail, Star, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useState, use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,7 +32,7 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
     return (
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3 text-zinc-400">
-          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <LogoIcon className="w-5 h-5 text-indigo-400 animate-spin" />
           <span className="text-sm font-medium">Redirecting to your Event Portal…</span>
         </div>
       </div>
@@ -262,7 +263,7 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
                           item.status === 'Pending Approval' ? 'bg-purple-500/10' : 'bg-amber-500/10'
                         }`}>
                           {item.status === 'Synced' ? <Check className="w-5 h-5 text-emerald-500" /> : 
-                           item.status === 'Pending Approval' ? <Sparkles className="w-5 h-5 text-purple-500" /> : 
+                           item.status === 'Pending Approval' ? <LogoIcon className="w-5 h-5 text-purple-500" /> : 
                            <AlertTriangle className="w-5 h-5 text-amber-500" />}
                         </div>
                         <div>
@@ -434,7 +435,7 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
 
           {/* Zynn AI Insight */}
           <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
-            <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+            <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
             <p className="text-xs text-zinc-400">
               <span className="text-indigo-300 font-bold">Zynn AI:</span> Current spend is tracking 12% below comparable weddings at this stage. Catering deposit due by Sep 15 — consider early payment for a 3% discount.
             </p>
@@ -493,7 +494,7 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
 
           {/* Zynn AI Vendor Insight */}
           <div className="p-4 border border-purple-500/20 bg-purple-500/5 rounded-xl flex items-start gap-3">
-            <Sparkles className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
+            <LogoIcon className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
             <p className="text-xs text-zinc-400">
               <span className="text-purple-300 font-bold">Zynn AI:</span> All critical vendors are confirmed. Sweet Layers Bakery is still pending — they typically respond within 48 hours. Consider a follow-up email if no response by Oct 5.
             </p>

@@ -1,14 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Plus, Undo2, Redo2, Trash2, Share2, Upload,
-  Link as LinkIcon, Image as ImageIcon, Type, Palette,
-  StickyNote, X, Check, Sparkles, Globe, Copy,
-  Lock, Grid3X3, ZoomIn, ZoomOut, RotateCcw, Heart, Star,
-  Group, Ungroup, CheckSquare, Square, ArrowRight
-} from 'lucide-react';
+import { Plus, Undo2, Redo2, Trash2, Share2, Upload, Link as LinkIcon, Image as ImageIcon, Type, Palette, StickyNote, X, Check, Globe, Copy, Lock, Grid3X3, ZoomIn, ZoomOut, RotateCcw, Heart, Star, Group, Ungroup, CheckSquare, Square, ArrowRight } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 

@@ -1,11 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import {
-  PieChart, TrendingUp, TrendingDown, DollarSign, Calendar,
-  Users, Star, BarChart3, ArrowUpRight, ArrowDownRight,
-  Sparkles, Target, Award, Clock
-} from 'lucide-react';
+import { PieChart, TrendingUp, TrendingDown, DollarSign, Calendar, Users, Star, BarChart3, ArrowUpRight, ArrowDownRight, Target, Award, Clock } from 'lucide-react';
 
 const monthlyRevenue = [
   { month: 'Jan', revenue: 8200, events: 2, margin: 38 },
@@ -237,7 +234,7 @@ export default function AnalyticsPage() {
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none" />
         <div className="flex items-start gap-4 mb-6">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-            <Sparkles className="w-6 h-6 text-white" />
+            <LogoIcon className="w-6 h-6 text-white" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-white">Zynn Weekly Business Intelligence</h2>

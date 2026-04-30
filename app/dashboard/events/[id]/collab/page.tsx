@@ -1,14 +1,10 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, use } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import {
-  ArrowLeft, Plus, MessageSquare, FileText, Image,
-  Users, Link as LinkIcon, X, Edit3, Save, Check,
-  Paperclip, Calendar, Clock, Sparkles, Send, Bold,
-  Italic, List, Heading2, Upload, Globe, Crown
-} from 'lucide-react';
+import { ArrowLeft, Plus, MessageSquare, FileText, Image, Users, Link as LinkIcon, X, Edit3, Save, Check, Paperclip, Calendar, Clock, Send, Bold, Italic, List, Heading2, Upload, Globe, Crown } from 'lucide-react';
 import CrownSelector, { type CrownCandidate } from '@/components/ui/CrownSelector';
 import { useAppStore } from '@/lib/store';
 
@@ -94,7 +90,7 @@ function SectionBlock({ section, onEdit }: {
     section.type === 'checklist' ? List :
     section.type === 'image' ? Image :
     section.type === 'link' ? LinkIcon :
-    section.type === 'note' ? Sparkles :
+    section.type === 'note' ? LogoIcon :
     FileText;
 
   const SIcon = sectionIcon;
@@ -283,7 +279,7 @@ export default function CollaborationStationPage({
             <>
               {/* Access note */}
               <div className="flex items-center gap-3 p-4 border border-white/10 rounded-xl bg-white/5 mb-6">
-                <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
+                <LogoIcon className="w-4 h-4 text-indigo-400 shrink-0" />
                 <p className="text-xs text-zinc-400">
                   <span className="text-indigo-300 font-bold">This Collaboration Station</span> serves as the central event page.
                   Coordinators &amp; Masterminds access it from their dashboard.

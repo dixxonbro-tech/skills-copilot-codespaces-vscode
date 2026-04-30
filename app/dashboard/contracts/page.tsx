@@ -1,10 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  PenTool, FileText, CheckCircle2, Clock, AlertTriangle,
-  Download, Send, Trash2, Plus, X, Sparkles, Undo2, User
-} from 'lucide-react';
+import { PenTool, FileText, CheckCircle2, Clock, AlertTriangle, Download, Send, Trash2, Plus, X, Undo2, User } from 'lucide-react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -252,7 +250,7 @@ export default function ContractsPage() {
       {/* Zynn tip */}
       {pendingCount > 0 && (
         <div className="flex items-start gap-3 p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-2xl">
-          <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+          <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
           <p className="text-xs text-zinc-400">
             <span className="text-indigo-400 font-bold">Zynn AI:</span>{' '}
             {pendingCount} contract{pendingCount > 1 ? 's are' : ' is'} awaiting signature.

@@ -1,21 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  X,
-  Calendar,
-  Clock,
-  CheckCircle2,
-  Circle,
-  Flag,
-  AlertCircle,
-  MessageSquare,
-  Sparkles,
-  Link as LinkIcon,
-  Save,
-  Trash2
-} from 'lucide-react';
+import { X, Calendar, Clock, CheckCircle2, Circle, Flag, AlertCircle, MessageSquare, Link as LinkIcon, Save, Trash2 } from 'lucide-react';
 import { type Task, type TaskStatus } from './TaskBoard';
 
 interface TaskModalProps {
@@ -117,7 +105,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                     </h2>
                     {isAiGenerated && (
                       <p className="text-[10px] text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
-                        <Sparkles className="w-3 h-3" /> Zynn Generated
+                        <LogoIcon className="w-3 h-3" /> Zynn Generated
                       </p>
                     )}
                   </div>
@@ -226,7 +214,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                 {/* Zynn Context Box */}
                 {isAiGenerated && (
                   <div className="p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl flex items-start gap-3">
-                    <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
+                    <LogoIcon className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-xs font-bold text-indigo-300 mb-1">Zynn Intelligence Context</h4>
                       <p className="text-[11px] text-zinc-400 leading-relaxed">

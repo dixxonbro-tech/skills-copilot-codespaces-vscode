@@ -1,7 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Sparkles, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -188,7 +189,7 @@ export default function SystemSettingsPage() {
 
             <div className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
+                <LogoIcon className="w-5 h-5 text-emerald-400" />
                 Client Experience
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -366,7 +367,7 @@ export default function SystemSettingsPage() {
             {/* Profitability Thresholds */}
             <div className="p-6 border border-amber-500/20 rounded-2xl bg-amber-500/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
-                <Sparkles className="w-5 h-5 text-amber-400" />
+                <LogoIcon className="w-5 h-5 text-amber-400" />
                 Real-Time Profitability Alerts
               </h2>
               <div className="space-y-4">
@@ -505,7 +506,7 @@ export default function SystemSettingsPage() {
 
                 {/* Info banner */}
                 <div className="flex items-start gap-3 p-4 bg-indigo-500/5 border border-indigo-500/15 rounded-xl">
-                  <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+                  <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     <span className="text-indigo-300 font-bold">How it works: </span>
                     AutoDJ reads your event timeline cues and automatically plays the assigned tracks 

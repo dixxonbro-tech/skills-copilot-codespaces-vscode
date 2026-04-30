@@ -1,8 +1,9 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, X, Sparkles } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 // ── Service Worker Registration ──────────────────────────────────────────────
 
@@ -116,7 +117,7 @@ export function PWAInstallBanner() {
       >
         <div className="bg-[#111] border border-indigo-500/30 rounded-2xl p-4 shadow-2xl shadow-indigo-500/10 flex items-center gap-4">
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/25">
-            <Sparkles className="w-5 h-5 text-white" />
+            <LogoIcon className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-white">Install Zyntune</p>

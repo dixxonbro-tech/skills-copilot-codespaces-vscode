@@ -1,7 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+;
 
 const footerLinks = {
   Product: [
@@ -40,7 +41,7 @@ export default function Footer() {
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 mb-4">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                <LogoIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
               </div>
               <span className="font-bold text-base sm:text-lg text-white">Zyntune</span>
             </Link>

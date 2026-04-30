@@ -1,12 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Users, UserPlus, Search, CheckCircle2, Clock, XCircle,
-  Mail, Phone, Sparkles, AlertTriangle, Download, Upload,
-  ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp,
-  Radio, Mic2, Plus, X
-} from 'lucide-react';
+import { Users, UserPlus, Search, CheckCircle2, Clock, XCircle, Mail, Phone, AlertTriangle, Download, Upload, ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp, Radio, Mic2, Plus, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
@@ -260,7 +256,7 @@ function MusicRequestList() {
 
       {/* Zynn AI note */}
       <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl">
-        <Sparkles className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
+        <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
         <p className="text-[11px] text-zinc-500">
           <span className="text-purple-400 font-bold">Zynn AI:</span> Music requests automatically sync to the DJ Booth playlist.
           {' '}"Must Play" tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
@@ -289,7 +285,7 @@ export default function RSVPPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center gap-3 text-zinc-400">
-          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <LogoIcon className="w-5 h-5 text-indigo-400 animate-spin" />
           <span className="text-sm font-medium">Redirecting to your Event Portal…</span>
         </div>
       </div>
@@ -360,7 +356,7 @@ export default function RSVPPage() {
       {pending.length > 3 && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
           className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-4">
-          <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
+          <LogoIcon className="w-5 h-5 text-amber-400 shrink-0" />
           <div className="flex-1">
             <p className="text-sm font-bold text-amber-200">Zynn Intelligence: RSVP Chase Recommended</p>
             <p className="text-xs text-amber-500/80 mt-0.5">

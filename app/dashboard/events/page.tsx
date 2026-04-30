@@ -1,7 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
-import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Sparkles, Globe, Crown, DollarSign } from 'lucide-react';
+import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, DollarSign } from 'lucide-react';
 import EventCard, { EventData, EventType } from '@/components/events/EventCard';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
@@ -80,7 +81,7 @@ function ClientEventsView() {
           { href: '/dashboard/events/1/collab', label: 'Collaboration Station', desc: 'Work together with your coordinator in real-time', icon: MessageSquare, color: 'purple', badge: 'Live' },
           { href: '/dashboard/events/1/portal', label: 'Event Portal', desc: 'Budget, billing, diary & communications', icon: Crown, color: 'amber', badge: '' },
           { href: '/dashboard/events/1/timeline', label: 'Day-of Timeline', desc: 'View and track your live event schedule', icon: Clock, color: 'rose', badge: 'Live' },
-          { href: '/dashboard/documents', label: 'Contracts & Documents', desc: 'Sign, download, and manage agreements', icon: Sparkles, color: 'emerald', badge: '' },
+          { href: '/dashboard/documents', label: 'Contracts & Documents', desc: 'Sign, download, and manage agreements', icon: LogoIcon, color: 'emerald', badge: '' },
           { href: '/dashboard/support', label: 'Support', desc: 'Help center and live chat', icon: Search, color: 'zinc', badge: '' },
         ].map(({ href, label, desc, icon: Icon, color, badge }) => (
           <Link key={href} href={href}>

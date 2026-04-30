@@ -1,12 +1,8 @@
 'use client';
 
+import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FileText, Upload, FolderPlus, Shield, DollarSign, Search,
-  Download, Eye, Trash2, Plus, X, Filter, ChevronDown,
-  CheckCircle2, Clock, Sparkles, File, Image as ImageIcon,
-  FileSpreadsheet, MoreHorizontal, Star, PenTool
-} from 'lucide-react';
+import { FileText, Upload, FolderPlus, Shield, DollarSign, Search, Download, Eye, Trash2, Plus, X, Filter, ChevronDown, CheckCircle2, Clock, File, Image as ImageIcon, FileSpreadsheet, MoreHorizontal, Star, PenTool } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -239,7 +235,7 @@ export default function DocumentsPage() {
                           onClick={() => handleDraftWithZynn(doc)}
                           className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-bold transition-all flex items-center gap-1"
                         >
-                          <Sparkles className="w-3 h-3" /> Draft with Zynn
+                          <LogoIcon className="w-3 h-3" /> Draft with Zynn
                         </button>
                       )}
                       {(doc.status === 'Draft' || doc.status === 'Sent') && role !== 'Client' && (
@@ -342,7 +338,7 @@ export default function DocumentsPage() {
           {filteredDocs.length} document{filteredDocs.length !== 1 ? 's' : ''} · {filteredDocs.filter(d => d.starred).length} starred
         </p>
         <div className="flex items-center gap-2">
-          <Sparkles className="w-3 h-3 text-indigo-400" />
+          <LogoIcon className="w-3 h-3 text-indigo-400" />
           <p className="text-[10px] text-zinc-500">Zynn can auto-generate contracts and invoices from event data</p>
         </div>
       </div>
