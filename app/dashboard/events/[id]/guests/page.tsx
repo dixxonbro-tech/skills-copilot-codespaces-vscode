@@ -7,7 +7,8 @@ import {
   ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp,
   Radio, Mic2, Plus, X
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 
 type RSVPStatus = 'confirmed' | 'pending' | 'declined' | 'waitlist';
@@ -270,11 +271,30 @@ function MusicRequestList() {
 }
 
 export default function RSVPPage() {
-  const { addToast } = useAppStore();
+  const { addToast, role } = useAppStore();
+  const router = useRouter();
   const [search, setSearch]       = useState('');
   const [filter, setFilter]       = useState<RSVPStatus | 'all'>('all');
   const [guests, setGuests]       = useState<Guest[]>(MOCK_GUESTS);
   const [chasing, setChasing]     = useState(false);
+
+  // Redirect Client role to their portal
+  useEffect(() => {
+    if (role === 'Client') {
+      router.replace('/dashboard/events/1/portal');
+    }
+  }, [role, router]);
+
+  if (role === 'Client') {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="flex items-center gap-3 text-zinc-400">
+          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <span className="text-sm font-medium">Redirecting to your Event Portal…</span>
+        </div>
+      </div>
+    );
+  }
 
   const filtered = guests.filter(g => {
     const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||

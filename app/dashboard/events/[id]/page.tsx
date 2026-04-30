@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, Calendar, Clock, MapPin, DollarSign, ListTodo, Presentation, Link as LinkIcon, Edit3, Sparkles, Check, X, Bot, AlertTriangle, Users, Copy, Download, TrendingUp, TrendingDown, Phone, Mail, Star, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import { useState, use } from 'react';
+import { useState, use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AssignedStaffList from '@/components/events/AssignedStaffList';
 import { useAppStore } from '@/lib/store';
@@ -17,8 +17,26 @@ export default function EventDetailView({ params }: { params: Promise<{ id: stri
   const resolvedParams = use(params);
   const eventId = resolvedParams.id;
   const [activeTab, setActiveTab] = useState(tabs[0]);
-  const { addToast } = useAppStore();
+  const { addToast, role } = useAppStore();
   const router = useRouter();
+
+  // Client role should use the Client Portal, not the Mastermind event view
+  useEffect(() => {
+    if (role === 'Client') {
+      router.replace(`/dashboard/events/${eventId}/portal`);
+    }
+  }, [role, eventId, router]);
+
+  if (role === 'Client') {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="flex items-center gap-3 text-zinc-400">
+          <Sparkles className="w-5 h-5 text-indigo-400 animate-spin" />
+          <span className="text-sm font-medium">Redirecting to your Event Portal…</span>
+        </div>
+      </div>
+    );
+  }
 
   const handleCloneEvent = () => {
     addToast('✨ Event cloned as template! Redirecting to new event…', 'success');
