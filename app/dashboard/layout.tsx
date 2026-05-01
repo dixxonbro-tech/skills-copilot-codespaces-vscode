@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 import { Search, Bell, CheckCircle2, MessageSquare, Calendar } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
+import TaskModal from '@/components/tasks/TaskModal';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, setRole, isOnline, lastSyncedAt } = useAppStore();
@@ -166,6 +167,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         
         {/* Floating AI Chat */}
         <ZynnAIChat />
+
+        {/* Global Task Modal */}
+        <TaskModal />
       </div>
       <ToastContainer />
       <PWAInstallBanner />

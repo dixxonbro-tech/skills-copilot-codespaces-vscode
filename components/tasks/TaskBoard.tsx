@@ -6,29 +6,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Circle, Clock, MoreVertical, Plus } from 'lucide-react';
 import TaskModal from './TaskModal';
 
-export type TaskStatus = 'Todo' | 'In Progress' | 'Done';
-
-export interface Task {
-  id: string;
-  title: string;
-  description?: string;
-  status: TaskStatus;
-  dueDate: string;
-  eventId?: string;
-  isAiGenerated: boolean;
-}
-
-const initialTasks: Task[] = [
-  { id: 't1', title: 'Finalize catering menu', description: 'Need to get final approval from Sarah on the vegan options.', status: 'Todo', dueDate: 'Oct 10, 2026', eventId: '1', isAiGenerated: true },
-  { id: 't2', title: 'Book AV equipment', status: 'In Progress', dueDate: 'Nov 01, 2026', eventId: '2', isAiGenerated: true },
-  { id: 't3', title: 'Send out invitations', status: 'Done', dueDate: 'Sep 15, 2026', eventId: '1', isAiGenerated: false },
-  { id: 't4', title: 'Confirm security detail', description: 'Coordinate with local PD for the festival perimeter.', status: 'Todo', dueDate: 'Jul 01, 2026', eventId: '3', isAiGenerated: true },
-];
+import { useAppStore, type Task, type TaskStatus } from '@/lib/store';
 
 export default function TaskBoard() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const { tasks, updateTask, openTaskModal } = useAppStore();
 
   const columns: { title: TaskStatus; icon: any; color: string }[] = [
     { title: 'Todo', icon: Circle, color: 'text-zinc-400' },
@@ -36,30 +17,8 @@ export default function TaskBoard() {
     { title: 'Done', icon: CheckCircle2, color: 'text-emerald-400' },
   ];
 
-  const moveTask = (taskId: string, newStatus: TaskStatus) => {
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
-  };
-
-  const handleSaveTask = (task: Task) => {
-    setTasks(prev => {
-      const exists = prev.find(t => t.id === task.id);
-      if (exists) return prev.map(t => t.id === task.id ? task : t);
-      return [...prev, task];
-    });
-  };
-
-  const handleDeleteTask = (taskId: string) => {
-    setTasks(prev => prev.filter(t => t.id !== taskId));
-  };
-
-  const openNewTaskModal = (status: TaskStatus = 'Todo') => {
-    setEditingTask({ id: '', title: '', status, dueDate: '', isAiGenerated: false });
-    setModalOpen(true);
-  };
-
-  const openEditModal = (task: Task) => {
-    setEditingTask(task);
-    setModalOpen(true);
+  const moveTask = (task: Task, newStatus: TaskStatus) => {
+    updateTask({ ...task, status: newStatus });
   };
 
   return (
@@ -75,7 +34,7 @@ export default function TaskBoard() {
               </span>
             </div>
             <button 
-              onClick={() => openNewTaskModal(col.title)}
+              onClick={() => openTaskModal(null, col.title)}
               className="p-1 hover:bg-white/10 text-zinc-400 hover:text-white rounded transition-colors"
             >
               <Plus className="w-4 h-4" />
@@ -91,7 +50,7 @@ export default function TaskBoard() {
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  onClick={() => openEditModal(task)}
+                  onClick={() => openTaskModal(task)}
                   className="bg-white/5 border border-white/10 rounded-xl p-4 hover:bg-white/10 transition-colors group cursor-pointer"
                 >
                   <div className="flex justify-between items-start mb-2">
@@ -119,13 +78,13 @@ export default function TaskBoard() {
                   {/* Quick move actions for demo purposes */}
                   <div className="hidden group-hover:flex items-center justify-end gap-2 mt-3 pt-3 border-t border-white/5">
                     {col.title !== 'Todo' && (
-                      <button onClick={() => moveTask(task.id, 'Todo')} className="text-xs text-zinc-500 hover:text-white">Todo</button>
+                      <button onClick={(e) => { e.stopPropagation(); moveTask(task, 'Todo'); }} className="text-xs text-zinc-500 hover:text-white">Todo</button>
                     )}
                     {col.title !== 'In Progress' && (
-                      <button onClick={() => moveTask(task.id, 'In Progress')} className="text-xs text-amber-500 hover:text-amber-400">Progress</button>
+                      <button onClick={(e) => { e.stopPropagation(); moveTask(task, 'In Progress'); }} className="text-xs text-amber-500 hover:text-amber-400">Progress</button>
                     )}
                     {col.title !== 'Done' && (
-                      <button onClick={() => moveTask(task.id, 'Done')} className="text-xs text-emerald-500 hover:text-emerald-400">Done</button>
+                      <button onClick={(e) => { e.stopPropagation(); moveTask(task, 'Done'); }} className="text-xs text-emerald-500 hover:text-emerald-400">Done</button>
                     )}
                   </div>
                 </motion.div>
@@ -134,13 +93,6 @@ export default function TaskBoard() {
           </div>
         </div>
       ))}
-      <TaskModal 
-        open={modalOpen} 
-        onClose={() => setModalOpen(false)} 
-        task={editingTask?.id ? editingTask : null}
-        onSave={handleSaveTask}
-        onDelete={handleDeleteTask}
-      />
     </div>
   );
 }

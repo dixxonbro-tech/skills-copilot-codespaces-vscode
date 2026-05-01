@@ -5,6 +5,18 @@ export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor'
 export type SubscriptionTier = 'none' | 'Z1' | 'Z3';
 export type SubscriptionStatus = 'active' | 'inactive' | 'past_due' | 'canceled' | 'trialing';
 
+export type TaskStatus = 'Todo' | 'In Progress' | 'Done';
+
+export interface Task {
+  id: string;
+  title: string;
+  description?: string;
+  status: TaskStatus;
+  dueDate: string;
+  eventId?: string;
+  isAiGenerated: boolean;
+}
+
 // ── State slices ──────────────────────────────────────────────────────────────
 
 interface UserState {
@@ -54,6 +66,17 @@ interface AppState extends UserState, AgencyState, SyncState {
   toasts: Toast[];
   addToast: (message: string, type: ToastType) => void;
   removeToast: (id: string) => void;
+
+  tasks: Task[];
+  setTasks: (tasks: Task[]) => void;
+  addTask: (task: Task) => void;
+  updateTask: (task: Task) => void;
+  deleteTask: (taskId: string) => void;
+
+  isTaskModalOpen: boolean;
+  editingTask: Task | null;
+  openTaskModal: (task?: Task | null, defaultStatus?: TaskStatus) => void;
+  closeTaskModal: () => void;
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -104,6 +127,27 @@ export const useAppStore = create<AppState>()(
       },
       removeToast: (id) =>
         set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+
+      // Tasks
+      tasks: [
+        { id: 't1', title: 'Finalize catering menu', description: 'Need to get final approval from Sarah on the vegan options.', status: 'Todo', dueDate: 'Oct 10, 2026', eventId: '1', isAiGenerated: true },
+        { id: 't2', title: 'Book AV equipment', status: 'In Progress', dueDate: 'Nov 01, 2026', eventId: '2', isAiGenerated: true },
+        { id: 't3', title: 'Send out invitations', status: 'Done', dueDate: 'Sep 15, 2026', eventId: '1', isAiGenerated: false },
+        { id: 't4', title: 'Confirm security detail', description: 'Coordinate with local PD for the festival perimeter.', status: 'Todo', dueDate: 'Jul 01, 2026', eventId: '3', isAiGenerated: true },
+      ],
+      setTasks: (tasks) => set({ tasks }),
+      addTask: (task) => set((state) => ({ tasks: [...state.tasks, task] })),
+      updateTask: (task) => set((state) => ({ tasks: state.tasks.map((t) => (t.id === task.id ? task : t)) })),
+      deleteTask: (taskId) => set((state) => ({ tasks: state.tasks.filter((t) => t.id !== taskId) })),
+
+      // Task Modal
+      isTaskModalOpen: false,
+      editingTask: null,
+      openTaskModal: (task = null, defaultStatus = 'Todo') => set({ 
+        isTaskModalOpen: true, 
+        editingTask: task?.id ? task : { id: '', title: '', status: defaultStatus, dueDate: '', isAiGenerated: false }
+      }),
+      closeTaskModal: () => set({ isTaskModalOpen: false, editingTask: null }),
     }),
     {
       name: 'zyntune-storage',

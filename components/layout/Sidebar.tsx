@@ -3,7 +3,7 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck, LayoutTemplate, LogOut } from 'lucide-react';
+import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck, LayoutTemplate, LogOut, ClipboardList } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
 interface NavItem {
@@ -19,6 +19,7 @@ const navItems: NavItem[] = [
   { name: 'Overview',          href: '/dashboard',                          icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
   { name: 'Zynn AI',           href: '/dashboard/zynn-ai',                  icon: LogoIcon,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
   { name: 'Event Hub',         href: '/dashboard/events',                   icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client'] },
+  { name: 'Tasks',             href: '/dashboard/tasks',                    icon: ClipboardList,   roles: ['Mastermind', 'Coordinator', 'Vendor'] },
   { name: 'My Event Portal',   href: '/dashboard/events/1/portal',          icon: Globe,           roles: ['Client'] },
   { name: 'My Budget',         href: '/dashboard/events/1/portal',          icon: DollarSign,      roles: ['Client'], badge: '$', badgeColor: 'emerald' },
   { name: 'DJ Booth',          href: '/dashboard/dj-booth',                 icon: Music,           roles: ['Mastermind', 'DJ'] },

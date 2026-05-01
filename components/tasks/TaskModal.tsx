@@ -4,15 +4,7 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, Clock, CheckCircle2, Circle, Flag, AlertCircle, MessageSquare, Link as LinkIcon, Save, Trash2 } from 'lucide-react';
-import { type Task, type TaskStatus } from './TaskBoard';
-
-interface TaskModalProps {
-  open: boolean;
-  onClose: () => void;
-  task?: Task | null;
-  onSave?: (task: Task) => void;
-  onDelete?: (taskId: string) => void;
-}
+import { useAppStore } from '@/lib/store';
 
 const priorityConfig = {
   high:   { icon: AlertCircle, color: 'text-rose-400',   bg: 'bg-rose-500/10',   border: 'border-rose-500/30',   label: 'High Priority'   },
@@ -26,36 +18,37 @@ const statusConfig = {
   'Done':        { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
 };
 
-export default function TaskModal({ open, onClose, task, onSave, onDelete }: TaskModalProps) {
+export default function TaskModal() {
+  const { isTaskModalOpen, closeTaskModal, editingTask: task, addTask, updateTask, deleteTask } = useAppStore();
+  
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<TaskStatus>('Todo');
+  const [status, setStatus] = useState<'Todo' | 'In Progress' | 'Done'>('Todo');
   const [priority, setPriority] = useState<'high' | 'medium' | 'low'>('medium');
   const [dueDate, setDueDate] = useState('');
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
   useEffect(() => {
-    if (task) {
+    if (task && task.id !== '') {
       setTitle(task.title);
       setDescription(task.description || '');
       setStatus(task.status);
       setDueDate(task.dueDate || '');
       setIsAiGenerated(task.isAiGenerated || false);
-      // Assuming tasks have a priority field, we default to medium if not present
       setPriority((task as any).priority || 'medium');
     } else {
       setTitle('');
       setDescription('');
-      setStatus('Todo');
+      setStatus(task?.status || 'Todo');
       setDueDate('');
       setPriority('medium');
       setIsAiGenerated(false);
     }
-  }, [task, open]);
+  }, [task, isTaskModalOpen]);
 
   const handleSave = () => {
     if (!title.trim()) return;
-    const newTask: Task = {
+    const newTask = {
       id: task?.id || `t_${Date.now()}`,
       title: title.trim(),
       description: description.trim(),
@@ -65,8 +58,12 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
       isAiGenerated: isAiGenerated,
       ...( { priority } as any )
     };
-    if (onSave) onSave(newTask);
-    onClose();
+    if (task?.id) {
+      updateTask(newTask);
+    } else {
+      addTask(newTask);
+    }
+    closeTaskModal();
   };
 
   const inputCls = "w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/20 transition-all";
@@ -74,13 +71,13 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
 
   return (
     <AnimatePresence>
-      {open && (
+      {isTaskModalOpen && (
         <>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={closeTaskModal}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
           />
 
@@ -101,7 +98,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                   </div>
                   <div>
                     <h2 className="text-sm font-black text-white uppercase tracking-widest">
-                      {task ? 'Edit Task' : 'New Task'}
+                      {task?.id ? 'Edit Task' : 'New Task'}
                     </h2>
                     {isAiGenerated && (
                       <p className="text-[10px] text-indigo-400 font-bold flex items-center gap-1 mt-0.5">
@@ -110,7 +107,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                     )}
                   </div>
                 </div>
-                <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-zinc-500 hover:text-white">
+                <button onClick={closeTaskModal} className="p-2 hover:bg-white/10 rounded-lg transition-colors text-zinc-500 hover:text-white">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -134,7 +131,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                   <div>
                     <label className={labelCls}>Status</label>
                     <div className="flex gap-2">
-                      {(['Todo', 'In Progress', 'Done'] as TaskStatus[]).map((s) => {
+                      {(['Todo', 'In Progress', 'Done'] as const).map((s) => {
                         const cfg = statusConfig[s];
                         return (
                           <button
@@ -228,11 +225,11 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
 
               {/* Footer */}
               <div className="px-6 py-4 border-t border-white/10 shrink-0 flex items-center justify-between bg-black/20">
-                {task ? (
+                {task?.id ? (
                   <button 
                     onClick={() => {
-                      if (onDelete) onDelete(task.id);
-                      onClose();
+                      deleteTask(task.id);
+                      closeTaskModal();
                     }}
                     className="flex items-center gap-1.5 px-3 py-2 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg text-xs font-bold transition-all"
                   >
@@ -241,7 +238,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                 ) : <div />}
 
                 <div className="flex items-center gap-3">
-                  <button onClick={onClose} className="px-4 py-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors">
+                  <button onClick={closeTaskModal} className="px-4 py-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors">
                     Cancel
                   </button>
                   <button 
@@ -249,7 +246,7 @@ export default function TaskModal({ open, onClose, task, onSave, onDelete }: Tas
                     disabled={!title.trim()}
                     className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-indigo-500/20"
                   >
-                    <Save className="w-4 h-4" /> {task ? 'Save Changes' : 'Create Task'}
+                    <Save className="w-4 h-4" /> {task?.id ? 'Save Changes' : 'Create Task'}
                   </button>
                 </div>
               </div>
