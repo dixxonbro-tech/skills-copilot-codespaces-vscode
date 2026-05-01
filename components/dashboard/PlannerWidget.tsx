@@ -6,6 +6,7 @@ import {
   ChevronLeft, ChevronRight, Plus, X, Clock, Calendar,
   CheckCircle2, Circle, GripVertical, Flag, AlertCircle
 } from 'lucide-react';
+import { useAppStore } from '@/lib/store';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -120,81 +121,16 @@ const eventColorMap: Record<DayEvent['color'], { dot: string; bg: string; border
   zinc:    { dot: 'bg-zinc-600',    bg: 'bg-zinc-500/10',    border: 'border-zinc-700/40',    text: 'text-zinc-400'    },
 };
 
-// ── Sub-components ────────────────────────────────────────────────────────────
 
-function AddTaskModal({
-  onAdd,
-  onClose,
-}: {
-  onAdd: (label: string, priority: DayTask['priority']) => void;
-  onClose: () => void;
-}) {
-  const [label, setLabel] = useState('');
-  const [priority, setPriority] = useState<DayTask['priority']>('medium');
-
-  const submit = () => {
-    if (!label.trim()) return;
-    onAdd(label.trim(), priority);
-    onClose();
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      className="absolute inset-x-0 top-0 z-10 p-4 bg-zinc-900 border border-white/10 rounded-xl shadow-xl"
-    >
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold text-white uppercase tracking-widest">New Task</span>
-        <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <input
-        autoFocus
-        type="text"
-        value={label}
-        onChange={(e) => setLabel(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && submit()}
-        placeholder="Task description..."
-        className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50 mb-3"
-      />
-      <div className="flex items-center gap-2 mb-3">
-        {(['high', 'medium', 'low'] as const).map((p) => {
-          const cfg = priorityConfig[p];
-          return (
-            <button
-              key={p}
-              onClick={() => setPriority(p)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all ${
-                priority === p ? `${cfg.bg} ${cfg.border} ${cfg.color}` : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20'
-              }`}
-            >
-              <cfg.icon className="w-3 h-3" />
-              {cfg.label}
-            </button>
-          );
-        })}
-      </div>
-      <button
-        onClick={submit}
-        className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all"
-      >
-        Add Task
-      </button>
-    </motion.div>
-  );
-}
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export default function PlannerWidget() {
+  const { openTaskModal } = useAppStore();
   const [selectedDay, setSelectedDay] = useState(0); // default Monday
   const [tasks, setTasks] = useState<Record<number, DayTask[]>>(
     Object.fromEntries(WEEK_DATA.map((d, i) => [i, d.tasks]))
   );
-  const [showAddTask, setShowAddTask] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
 
   const day = WEEK_DATA[selectedDay];
@@ -213,19 +149,6 @@ export default function PlannerWidget() {
       [selectedDay]: prev[selectedDay].map((t) =>
         t.id === taskId ? { ...t, done: !t.done } : t
       ),
-    }));
-  };
-
-  const addTask = (label: string, priority: DayTask['priority']) => {
-    const newTask: DayTask = {
-      id: `task-${Date.now()}`,
-      label,
-      priority,
-      done: false,
-    };
-    setTasks((prev) => ({
-      ...prev,
-      [selectedDay]: [...(prev[selectedDay] || []), newTask],
     }));
   };
 
@@ -364,21 +287,14 @@ export default function PlannerWidget() {
               )}
             </div>
             <button
-              onClick={() => setShowAddTask(true)}
+              onClick={() => openTaskModal()}
               className="flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black transition-all"
             >
               <Plus className="w-3 h-3" /> Task
             </button>
           </div>
 
-          <AnimatePresence>
-            {showAddTask && (
-              <AddTaskModal
-                onAdd={addTask}
-                onClose={() => setShowAddTask(false)}
-              />
-            )}
-          </AnimatePresence>
+
 
           <div className="space-y-1.5">
             {sortedTasks.length === 0 ? (
@@ -386,7 +302,7 @@ export default function PlannerWidget() {
                 <CheckCircle2 className="w-5 h-5 text-zinc-600 mb-2" />
                 <p className="text-[11px] text-zinc-600">No tasks for {day.dayName}</p>
                 <button
-                  onClick={() => setShowAddTask(true)}
+                  onClick={() => openTaskModal()}
                   className="mt-2 text-[10px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1"
                 >
                   <Plus className="w-3 h-3" /> Add one

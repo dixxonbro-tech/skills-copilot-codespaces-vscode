@@ -158,7 +158,7 @@ export default function CollaborationStationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: eventId } = use(params);
-  const { role, addToast } = useAppStore();
+  const { role, addToast, openTaskModal } = useAppStore();
   const [sections, setSections] = useState<CollabSection[]>(SECTIONS);
   const [comments, setComments] = useState<CollabComment[]>(COMMENTS);
   const [newComment, setNewComment] = useState('');
@@ -292,9 +292,17 @@ export default function CollaborationStationPage({
                 <div className="lg:col-span-2 space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-zinc-400 uppercase tracking-widest">Event Sections</h2>
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300 rounded-xl text-[10px] font-bold transition-all">
-                      <Plus className="w-3 h-3" /> Add Section
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={() => openTaskModal(null, 'Todo')}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 rounded-xl text-[10px] font-bold transition-all"
+                      >
+                        <Check className="w-3 h-3" /> Add Task
+                      </button>
+                      <button className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300 rounded-xl text-[10px] font-bold transition-all">
+                        <Plus className="w-3 h-3" /> Add Section
+                      </button>
+                    </div>
                   </div>
 
                   <AnimatePresence>

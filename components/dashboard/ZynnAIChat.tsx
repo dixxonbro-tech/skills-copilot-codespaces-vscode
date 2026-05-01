@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Sparkles } from 'lucide-react';
+import { MessageSquare, X, Send, Sparkles, Plus, FileText } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
+import { useAppStore } from '@/lib/store';
 
 export default function ZynnAIChat() {
+  const { openTaskModal } = useAppStore();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -63,7 +65,19 @@ export default function ZynnAIChat() {
                     <li className="flex items-center gap-2"><Sparkles className="w-3 h-3 text-indigo-400" /> Managing vendor budgets</li>
                     <li className="flex items-center gap-2"><Sparkles className="w-3 h-3 text-indigo-400" /> Automating task assignment</li>
                   </ul>
-                  <p className="mt-2">What can we accomplish today?</p>
+                  <p className="mt-3 font-bold text-zinc-300">Quick Actions:</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button 
+                      onClick={() => openTaskModal(null, 'Todo')}
+                      className="px-3 py-1.5 bg-indigo-500/20 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300 hover:bg-indigo-500/30 transition-all flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3 h-3" /> Create Task
+                    </button>
+                    <button className="px-3 py-1.5 bg-purple-500/20 border border-purple-500/30 rounded-lg text-[10px] font-bold text-purple-300 hover:bg-purple-500/30 transition-all flex items-center gap-1.5">
+                      <FileText className="w-3 h-3" /> Draft Contract
+                    </button>
+                  </div>
+                  <p className="mt-4">What can we accomplish today?</p>
                 </div>
               </div>
             </div>

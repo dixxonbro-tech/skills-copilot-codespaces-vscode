@@ -130,7 +130,7 @@ function NewRuleForm({ onSave, onCancel }: { onSave: (r: CommRule) => void; onCa
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function ZynnAIPage() {
-  const { addToast } = useAppStore();
+  const { addToast, openTaskModal } = useAppStore();
   const [rules, setRules]       = useState<CommRule[]>(INITIAL_RULES);
   const [showForm, setShowForm] = useState(false);
   const [chatMsg, setChatMsg]   = useState('');
@@ -289,12 +289,19 @@ export default function ZynnAIPage() {
               { label: 'Draft New Contract',  sub: 'From client parameters',   color: 'purple' },
               { label: 'Generate Invoice',    sub: 'Itemized breakdown',        color: 'indigo' },
               { label: 'Create Event Brief',  sub: 'Vendor-ready PDF',          color: 'blue'   },
+              { label: 'Create Task',         sub: 'Internal coordination',    color: 'emerald', isTask: true },
             ].map(btn => (
               <button key={btn.label}
-                onClick={() => addToast(`Zynn is drafting: ${btn.label}…`, 'info')}
+                onClick={() => {
+                  if (btn.isTask) {
+                    openTaskModal();
+                  } else {
+                    addToast(`Zynn is drafting: ${btn.label}…`, 'info');
+                  }
+                }}
                 className={`w-full flex items-center justify-between p-4 bg-${btn.color}-500/10 hover:bg-${btn.color}-500/20 rounded-xl border border-${btn.color}-500/20 transition-colors group/btn`}>
                 <div className="flex items-center gap-3">
-                  <FileText className={`w-4 h-4 text-${btn.color}-400`} />
+                  {btn.isTask ? <CheckCircle2 className={`w-4 h-4 text-${btn.color}-400`} /> : <FileText className={`w-4 h-4 text-${btn.color}-400`} />}
                   <div className="text-left">
                     <span className={`block text-sm font-semibold text-${btn.color}-100`}>{btn.label}</span>
                     <span className={`text-xs text-${btn.color}-300/70`}>{btn.sub}</span>

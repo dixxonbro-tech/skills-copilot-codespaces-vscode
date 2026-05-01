@@ -34,7 +34,7 @@ const VENDOR_ALERTS = [
 ];
 
 export default function CoordinatorDashboard() {
-  const { addToast } = useAppStore();
+  const { addToast, openTaskModal } = useAppStore();
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -143,7 +143,15 @@ export default function CoordinatorDashboard() {
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 <Clock className="w-4 h-4 text-indigo-400" /> Open Tasks
               </h2>
-              <Link href="/dashboard/events" className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300">View all</Link>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => openTaskModal()}
+                  className="flex items-center gap-1 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+                >
+                  <Plus className="w-3 h-3" /> Add
+                </button>
+                <Link href="/dashboard/tasks" className="text-[10px] font-bold text-zinc-500 hover:text-zinc-400">View all</Link>
+              </div>
             </div>
             <div className="space-y-2">
               {OPEN_TASKS.slice(0, 4).map(task => (
