@@ -20,7 +20,7 @@ interface Template {
   name: string;
   category: TemplateCategory;
   source: TemplateSource;
-  preview: string;
+  preview?: string;
   price?: number;
   description?: string;
 }
