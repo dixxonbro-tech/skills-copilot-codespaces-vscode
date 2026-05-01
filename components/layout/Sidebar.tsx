@@ -3,7 +3,7 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck, LayoutTemplate } from 'lucide-react';
+import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck, LayoutTemplate, LogOut } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
 interface NavItem {
@@ -116,9 +116,9 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom Actions */}
-      <div className="p-4 border-t border-white/10 space-y-1">
-        {/* Settings — Mastermind ONLY (no Coordinator access) */}
-      {role === 'Mastermind' && (
+      <div className="p-4 border-t border-white/10 space-y-4">
+        {/* Settings — Mastermind ONLY */}
+        {role === 'Mastermind' && (
           <Link
             href="/dashboard/settings"
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent ${
@@ -131,10 +131,21 @@ export default function Sidebar() {
             System Settings
           </Link>
         )}
-        <div className="px-3 pt-2 pb-1">
-          <p className="text-[9px] text-zinc-600 font-bold uppercase tracking-widest">
-            {visibleItems.length} modules visible for {role}
-          </p>
+
+        <div className="pt-2 border-t border-white/5">
+          <div className="flex items-center justify-between mb-4 px-2">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-indigo-500/20">
+                AR
+              </div>
+              <span className="text-sm font-medium text-white truncate">Alex R.</span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-zinc-500" />
+          </div>
+          <button className="flex items-center gap-2 px-2 text-sm text-zinc-400 hover:text-white transition-colors w-full">
+            <LogOut className="w-4 h-4" />
+            <span>Logout</span>
+          </button>
         </div>
       </div>
     </aside>

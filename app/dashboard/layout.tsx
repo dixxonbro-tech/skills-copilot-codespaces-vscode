@@ -8,10 +8,25 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, setRole, isOnline, lastSyncedAt } = useAppStore();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
   useServiceWorker();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
@@ -22,6 +37,77 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="h-16 border-b border-white/10 flex items-center px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50">
           <div className="flex-1" />
           <div className="flex items-center gap-6">
+            {/* Global Search */}
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-text">
+              <Search className="w-4 h-4 text-zinc-400" />
+              <input 
+                type="text" 
+                placeholder="Search..." 
+                className="bg-transparent border-none focus:outline-none text-sm text-white placeholder:text-zinc-500 w-48"
+              />
+            </div>
+
+            {/* Notification Bell */}
+            <div className="relative" ref={notifRef}>
+              <button 
+                onClick={() => setShowNotifications(!showNotifications)}
+                className={`relative p-2 rounded-full transition-colors ${showNotifications ? 'bg-white/10 text-white' : 'hover:bg-white/10 text-zinc-400 hover:text-white'}`}
+              >
+                <Bell className="w-5 h-5" />
+                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#0a0a0a]" />
+              </button>
+
+              {/* Notification Popout */}
+              <AnimatePresence>
+                {showNotifications && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-3 w-80 bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50"
+                  >
+                    <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
+                      <h3 className="text-sm font-bold text-white">Notifications</h3>
+                      <button className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 uppercase tracking-widest">Mark all read</button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto">
+                      <div className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
+                        <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        </div>
+                        <div>
+                          <p className="text-sm text-zinc-200"><span className="font-bold text-white">Invoice #1024</span> was paid by TechCorp.</p>
+                          <p className="text-xs text-zinc-500 mt-1">10 minutes ago</p>
+                        </div>
+                      </div>
+                      <div className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
+                        <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                          <MessageSquare className="w-4 h-4 text-purple-400" />
+                        </div>
+                        <div>
+                          <p className="text-sm text-zinc-200"><span className="font-bold text-white">Sarah Smith</span> left a comment on the mood board.</p>
+                          <p className="text-xs text-zinc-500 mt-1">2 hours ago</p>
+                        </div>
+                      </div>
+                      <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
+                        <div className="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                          <Calendar className="w-4 h-4 text-indigo-400" />
+                        </div>
+                        <div>
+                          <p className="text-sm text-zinc-200">New inquiry for <span className="font-bold text-white">Robinson-Jones Wedding</span>.</p>
+                          <p className="text-xs text-zinc-500 mt-1">5 hours ago</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-3 border-t border-white/10 text-center bg-black/20">
+                      <button className="text-xs font-bold text-zinc-400 hover:text-white transition-colors">View all notifications</button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             {/* Sync dot */}
             <div className="flex items-center gap-4 px-4 py-2 bg-white/5 border border-white/10 rounded-full">
               <div className="flex items-center gap-2">
@@ -77,6 +163,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </motion.div>
           </AnimatePresence>
         </main>
+        
+        {/* Floating AI Chat */}
+        <ZynnAIChat />
       </div>
       <ToastContainer />
       <PWAInstallBanner />

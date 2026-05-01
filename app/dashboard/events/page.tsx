@@ -10,10 +10,10 @@ import { motion } from 'framer-motion';
 
 // Mock Data — full roster for coordinators/masterminds
 const mockEvents: EventData[] = [
-  { id: '1', name: 'Smith-Johnson Wedding', type: 'Wedding', date: 'Oct 15, 2026', time: '4:00 PM', location: 'The Grand Estate, NY', clientName: 'Sarah Smith', guestCount: 150, status: 'Planning', budget: 45000 },
-  { id: '2', name: 'TechCorp Annual Summit', type: 'Corporate', date: 'Nov 02, 2026', time: '9:00 AM', location: 'Moscone Center, SF', clientName: 'TechCorp Inc.', guestCount: 800, status: 'Confirmed', budget: 120000 },
-  { id: '3', name: 'Summer Vibes Festival', type: 'Concert', date: 'Jul 20, 2026', time: '12:00 PM', location: 'Golden Gate Park', clientName: 'LiveMusic Productions', guestCount: 5000, status: 'In Progress', budget: 250000 },
-  { id: '4', name: 'Davis Anniversary Gala', type: 'Private Party', date: 'Sep 05, 2026', time: '7:00 PM', location: 'Ritz Carlton, Chicago', clientName: 'Michael Davis', guestCount: 75, status: 'Planning', budget: 15000 },
+  { id: '1', name: 'Smith-Johnson Wedding', type: 'Wedding', date: 'Oct 15, 2026', time: '4:00 PM', location: 'The Grand Estate, NY', clientName: 'Sarah Smith', guestCount: 150, status: 'Planning', budget: 45000, progress: 65, imageUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=800' },
+  { id: '2', name: 'TechCorp Annual Summit', type: 'Corporate', date: 'Nov 02, 2026', time: '9:00 AM', location: 'Moscone Center, SF', clientName: 'TechCorp Inc.', guestCount: 800, status: 'Confirmed', budget: 120000, progress: 85, imageUrl: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=800' },
+  { id: '3', name: 'Summer Vibes Festival', type: 'Concert', date: 'Jul 20, 2026', time: '12:00 PM', location: 'Golden Gate Park', clientName: 'LiveMusic Productions', guestCount: 5000, status: 'In Progress', budget: 250000, progress: 45, imageUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&q=80&w=800' },
+  { id: '4', name: 'Davis Anniversary Gala', type: 'Private Party', date: 'Sep 05, 2026', time: '7:00 PM', location: 'Ritz Carlton, Chicago', clientName: 'Michael Davis', guestCount: 75, status: 'Planning', budget: 15000, progress: 15, imageUrl: 'https://images.unsplash.com/photo-1530103862676-de8892b12fa6?auto=format&fit=crop&q=80&w=800' },
 ];
 
 // Client only sees their single event
