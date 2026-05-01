@@ -3,7 +3,7 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck } from 'lucide-react';
+import { CalendarDays, FileText, PieChart, Users, CreditCard, DollarSign, Settings, LayoutDashboard, Music, Clock, Radio, ChevronRight, Package, HelpCircle, Edit3, Network, PenTool, ListOrdered, FileBarChart, LayoutGrid, Calendar, Globe, ShieldCheck, LayoutTemplate } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 
 interface NavItem {
@@ -34,6 +34,7 @@ const navItems: NavItem[] = [
   { name: 'Floor Plan',        href: '/dashboard/floor-plan',               icon: LayoutGrid,      roles: ['Mastermind', 'Coordinator'] },
   { name: 'Calendar',          href: '/dashboard/calendar',                 icon: Calendar,        roles: ['Mastermind', 'Coordinator', 'DJ', 'Client'] },
   { name: 'Documents',         href: '/dashboard/documents',                icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
+  { name: 'Template Gallery',  href: '/dashboard/templates',                icon: LayoutTemplate,  roles: ['Mastermind', 'Coordinator'], badge: 'NEW', badgeColor: 'emerald' },
   { name: 'Analytics',         href: '/dashboard/analytics',                icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
   { name: 'Reports',           href: '/dashboard/reports',                  icon: FileBarChart,    roles: ['Mastermind'] },
   { name: 'Inventory',         href: '/dashboard/inventory',                icon: Package,         roles: ['Mastermind', 'Coordinator'] },

@@ -2,7 +2,8 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Upload, FolderPlus, Shield, DollarSign, Search, Download, Eye, Trash2, Plus, X, Filter, ChevronDown, CheckCircle2, Clock, File, Image as ImageIcon, FileSpreadsheet, MoreHorizontal, Star, PenTool } from 'lucide-react';
+import { FileText, Upload, FolderPlus, Shield, DollarSign, Search, Download, Eye, Trash2, Plus, X, Filter, ChevronDown, CheckCircle2, Clock, File, Image as ImageIcon, FileSpreadsheet, MoreHorizontal, Star, PenTool, LayoutTemplate } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 
@@ -110,6 +111,10 @@ export default function DocumentsPage() {
           <p className="text-zinc-400 mt-1">Securely manage contracts, invoices, and planning assets.</p>
         </div>
         <div className="flex gap-3">
+          <Link href="/dashboard/templates" className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-lg text-sm font-medium transition-colors border border-indigo-500/20">
+            <LayoutTemplate className="w-4 h-4" />
+            Template Gallery
+          </Link>
           <button className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-medium transition-colors border border-white/10">
             <FolderPlus className="w-4 h-4" />
             New Folder
