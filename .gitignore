@@ -42,3 +42,4 @@ next-env.d.ts
 
 # archived old workspaces
 /archive (old stems)/
+.env*.local
