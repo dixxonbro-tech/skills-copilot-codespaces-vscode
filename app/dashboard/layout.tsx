@@ -8,7 +8,7 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar } from 'lucide-react';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 import TaskModal from '@/components/tasks/TaskModal';
