@@ -8,13 +8,14 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus } from 'lucide-react';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 import TaskModal from '@/components/tasks/TaskModal';
+import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, setRole, isOnline, lastSyncedAt, openTaskModal } = useAppStore();
+  const { role, setRole, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   useServiceWorker();
@@ -57,6 +58,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               >
                 <Plus className="w-5 h-5" />
               </button>
+
+              {/* Zynn Automations — Mastermind only */}
+              {role === 'Mastermind' && (
+                <button
+                  onClick={() => setAutomationPanelOpen(true)}
+                  title="Zynn Automation Settings"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-colors text-xs font-bold"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  Automations
+                </button>
+              )}
               
               {/* Notification Bell */}
               <div className="relative" ref={notifRef}>
@@ -181,6 +194,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Global Task Modal */}
         <TaskModal />
+
+        {/* Zynn Automation Settings Panel (Mastermind only) */}
+        {role === 'Mastermind' && <AutomationSettingsPanel />}
       </div>
       <ToastContainer />
       <PWAInstallBanner />

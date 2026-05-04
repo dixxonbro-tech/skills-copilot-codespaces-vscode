@@ -5,6 +5,100 @@ export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor'
 export type SubscriptionTier = 'none' | 'Z1' | 'Z3';
 export type SubscriptionStatus = 'active' | 'inactive' | 'past_due' | 'canceled' | 'trialing';
 
+// ── Zynn Automation Settings ──────────────────────────────────────────────────
+
+export type AutomationSection =
+  | 'events'
+  | 'communications'
+  | 'financials'
+  | 'vendors'
+  | 'staff'
+  | 'crm';
+
+export interface AutomationItem {
+  id: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface AutomationSectionConfig {
+  id: AutomationSection;
+  label: string;
+  icon: string;           // lucide icon name
+  enabled: boolean;       // master toggle for the whole section
+  automations: AutomationItem[];
+}
+
+export type ZynnAutomations = Record<AutomationSection, AutomationSectionConfig>;
+
+export const DEFAULT_AUTOMATIONS: ZynnAutomations = {
+  events: {
+    id: 'events',
+    label: 'Event Pipeline',
+    icon: 'Calendar',
+    enabled: true,
+    automations: [
+      { id: 'deposit_to_engaged',   label: 'Deposit → Engaged Transition',  description: 'Move event from Prospect to Engaged automatically when Stripe deposit is confirmed.', enabled: true },
+      { id: 'staff_kit_send',       label: 'Staff Welcome Kit',              description: 'Auto-send role-based welcome kit when staff are assigned to an event.',              enabled: true },
+      { id: 'day_of_briefing',      label: 'Day-Of Briefing Dispatch',       description: 'Auto-distribute day-of briefing packs 24 hours before event start.',              enabled: true },
+      { id: 'post_event_followup',  label: 'Post-Event Follow-Up',           description: 'Send automated thank-you and review request after event is marked Completed.',      enabled: false },
+    ],
+  },
+  communications: {
+    id: 'communications',
+    label: 'Communications',
+    icon: 'MessageSquare',
+    enabled: true,
+    automations: [
+      { id: 'inquiry_auto_reply',   label: 'Inquiry Auto-Reply',             description: 'Instantly reply to new client inquiries with a branded acknowledgment.',           enabled: true },
+      { id: 'quote_nudge',          label: 'Quote View Nudge',               description: 'Alert coordinator when a prospect views their quote 3+ times in 24 hours.',         enabled: true },
+      { id: 'vendor_reminder',      label: 'Vendor Deadline Reminders',      description: 'Auto-remind vendors of upcoming submission or delivery deadlines.',               enabled: false },
+    ],
+  },
+  financials: {
+    id: 'financials',
+    label: 'Financials',
+    icon: 'DollarSign',
+    enabled: true,
+    automations: [
+      { id: 'invoice_auto_send',    label: 'Invoice Auto-Send',              description: 'Automatically generate and send invoices based on contract milestones.',            enabled: true },
+      { id: 'overdue_escalation',   label: 'Overdue Invoice Escalation',     description: 'Escalate overdue invoices to Mastermind after 3 failed reminders.',              enabled: true },
+      { id: 'margin_alert',         label: 'Margin Drop Alert',              description: 'Alert when event margin falls below the configured minimum threshold.',            enabled: true },
+    ],
+  },
+  vendors: {
+    id: 'vendors',
+    label: 'Vendor Management',
+    icon: 'Package',
+    enabled: false,
+    automations: [
+      { id: 'vendor_approval',      label: 'Auto-Approval Queue',            description: 'Automatically move vetted vendors to approved status after background check.',     enabled: false },
+      { id: 'vendor_contract_send', label: 'Contract Auto-Dispatch',         description: 'Send vendor contract template immediately upon approval.',                        enabled: false },
+    ],
+  },
+  staff: {
+    id: 'staff',
+    label: 'Staff & Scheduling',
+    icon: 'Users',
+    enabled: true,
+    automations: [
+      { id: 'staff_scheduling',     label: 'Smart Staff Scheduling',         description: 'Auto-suggest staff assignments based on availability and event requirements.',      enabled: true },
+      { id: 'shift_reminders',      label: 'Shift Reminders',                description: 'Send automated shift reminders 48 hours and 2 hours before event.',               enabled: true },
+    ],
+  },
+  crm: {
+    id: 'crm',
+    label: 'CRM & Leads',
+    icon: 'TrendingUp',
+    enabled: true,
+    automations: [
+      { id: 'lead_scoring',         label: 'AI Lead Scoring',                description: 'Score incoming leads based on event type, budget, and engagement signals.',        enabled: true },
+      { id: 'pipeline_nudge',       label: 'Pipeline Stage Nudge',           description: 'Prompt coordinator action when a lead sits in the same stage for 7+ days.',        enabled: false },
+    ],
+  },
+};
+
 export type TaskStatus = 'Todo' | 'In Progress' | 'Done';
 
 export interface Task {
@@ -60,7 +154,15 @@ export interface Toast {
   type: ToastType;
 }
 
-interface AppState extends UserState, AgencyState, SyncState {
+interface AutomationState {
+  zynnAutomations: ZynnAutomations;
+  toggleSection: (section: AutomationSection) => void;
+  toggleAutomation: (section: AutomationSection, automationId: string) => void;
+  isAutomationPanelOpen: boolean;
+  setAutomationPanelOpen: (open: boolean) => void;
+}
+
+interface AppState extends UserState, AgencyState, SyncState, AutomationState {
   activeEventId: string | null;
   setActiveEventId: (id: string | null) => void;
   toasts: Toast[];
@@ -115,6 +217,33 @@ export const useAppStore = create<AppState>()(
       // App context
       activeEventId: null,
       setActiveEventId: (activeEventId) => set({ activeEventId }),
+
+      // Zynn Automation Settings
+      zynnAutomations: DEFAULT_AUTOMATIONS,
+      isAutomationPanelOpen: false,
+      setAutomationPanelOpen: (isAutomationPanelOpen) => set({ isAutomationPanelOpen }),
+      toggleSection: (section) =>
+        set((state) => ({
+          zynnAutomations: {
+            ...state.zynnAutomations,
+            [section]: {
+              ...state.zynnAutomations[section],
+              enabled: !state.zynnAutomations[section].enabled,
+            },
+          },
+        })),
+      toggleAutomation: (section, automationId) =>
+        set((state) => ({
+          zynnAutomations: {
+            ...state.zynnAutomations,
+            [section]: {
+              ...state.zynnAutomations[section],
+              automations: state.zynnAutomations[section].automations.map((a) =>
+                a.id === automationId ? { ...a, enabled: !a.enabled } : a
+              ),
+            },
+          },
+        })),
 
       // Toasts
       toasts: [],

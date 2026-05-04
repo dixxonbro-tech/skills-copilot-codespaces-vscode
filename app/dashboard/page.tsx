@@ -229,12 +229,6 @@ function MastermindDashboard() {
                       : hasInitialized ? <><CheckCircle2 className="w-3 h-3" />Event Active</>
                       : 'Initialize Event'}
                   </button>
-                  <button
-                    onClick={() => setModalOpen(true)}
-                    className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-lg text-xs font-bold transition-colors"
-                  >
-                    Create New Event
-                  </button>
                 </div>
                 <div className="mt-4 pt-4 border-t border-white/5 flex items-start gap-2">
                   <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
