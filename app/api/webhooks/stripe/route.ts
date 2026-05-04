@@ -68,36 +68,89 @@ export async function POST(req: Request) {
       // ──────────────────────────────────────────────────────────────────────
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        const stripeCustomerId   = session.customer as string;
-        const stripeSubscriptionId = session.subscription as string;
+        const paymentType = session.metadata?.payment_type;
 
-        // Retrieve the subscription to get price details
-        const subscription = await getStripeServer().subscriptions.retrieve(stripeSubscriptionId);
-        const priceId = subscription.items.data[0]?.price.id;
-        const tier = tierFromPriceId(priceId);
+        // ── EVENT DEPOSIT PAYMENT ─────────────────────────────────────────
+        // When a prospect pays their event deposit, promote the event from
+        // "prospect" → "engaged" in the pipeline. This triggers:
+        //   • Client portal creation
+        //   • Vendor management auto-population
+        //   • Event coordinator assignment notification
+        //   • Staff welcome kit readiness
+        if (paymentType === "event_deposit") {
+          const eventId = session.metadata?.event_id;
+          const paymentIntentId = session.payment_intent as string;
 
-        if (!stripeCustomerId || !stripeSubscriptionId) {
-          console.warn("[Stripe Webhook] checkout.session.completed missing customer or subscription ID");
+          if (!eventId) {
+            console.warn("[Stripe Webhook] event_deposit checkout missing event_id in metadata");
+            break;
+          }
+
+          // Promote event: prospect → engaged
+          const { error: eventError } = await db
+            .from("events")
+            .update({
+              pipeline_stage:       "engaged",
+              deposit_status:       "confirmed",
+              deposit_confirmed_at: new Date().toISOString(),
+              stripe_payment_intent_id: paymentIntentId,
+              stripe_session_id:    session.id,
+              portal_created:       true,
+              vendors_assigned:     true,  // Auto-populate vendor slots
+            })
+            .eq("id", eventId);
+
+          if (eventError) {
+            console.error("[Stripe Webhook] Failed to promote event to engaged:", eventError.message);
+          } else {
+            console.log(`[Stripe Webhook] ✅ Event ${eventId} promoted to ENGAGED — deposit confirmed (PI: ${paymentIntentId})`);
+
+            // Create the event portal record
+            await db.from("event_portals").upsert({
+              event_id: eventId,
+              created_at: new Date().toISOString(),
+              status: "active",
+            });
+
+            console.log(`[Stripe Webhook] 🌐 Event portal created for ${eventId}`);
+          }
           break;
         }
 
-        // Provision / update the agency record that was pre-created during onboarding
-        // The agency row is matched by its stripe_customer_id (set at checkout-session creation)
-        const { error } = await db
-          .from("agencies")
-          .update({
-            stripe_customer_id:       stripeCustomerId,
-            stripe_subscription_id:   stripeSubscriptionId,
-            subscription_tier:        tier ?? "Z1",
-            subscription_status:      "active",
-            subscription_period_end:  new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
-          })
-          .eq("stripe_customer_id", stripeCustomerId);
+        // ── SUBSCRIPTION PAYMENT (existing logic) ─────────────────────────
+        const stripeCustomerId   = session.customer as string;
+        const stripeSubscriptionId = session.subscription as string;
 
-        if (error) {
-          console.error("[Stripe Webhook] Failed to provision subscription:", error.message);
-        } else {
-          console.log(`[Stripe Webhook] Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for customer ${stripeCustomerId}`);
+        // Only process subscription checkouts
+        if (stripeSubscriptionId) {
+          // Retrieve the subscription to get price details
+          const subscription = await getStripeServer().subscriptions.retrieve(stripeSubscriptionId);
+          const priceId = subscription.items.data[0]?.price.id;
+          const tier = tierFromPriceId(priceId);
+
+          if (!stripeCustomerId) {
+            console.warn("[Stripe Webhook] checkout.session.completed missing customer ID");
+            break;
+          }
+
+          // Provision / update the agency record that was pre-created during onboarding
+          // The agency row is matched by its stripe_customer_id (set at checkout-session creation)
+          const { error } = await db
+            .from("agencies")
+            .update({
+              stripe_customer_id:       stripeCustomerId,
+              stripe_subscription_id:   stripeSubscriptionId,
+              subscription_tier:        tier ?? "Z1",
+              subscription_status:      "active",
+              subscription_period_end:  new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
+            })
+            .eq("stripe_customer_id", stripeCustomerId);
+
+          if (error) {
+            console.error("[Stripe Webhook] Failed to provision subscription:", error.message);
+          } else {
+            console.log(`[Stripe Webhook] Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for customer ${stripeCustomerId}`);
+          }
         }
         break;
       }

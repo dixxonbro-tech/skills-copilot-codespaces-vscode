@@ -4,6 +4,7 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, DollarSign } from 'lucide-react';
 import EventCard, { EventData, EventType } from '@/components/events/EventCard';
+import EventPipeline from '@/components/events/EventPipeline';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
 import { motion } from 'framer-motion';
@@ -140,134 +141,12 @@ function ClientEventsView() {
   );
 }
 
-// ── Pipeline Stages (Kanban from Zyntune2 EventsLedger) ───────────────────────
-
-type PipelineStage = 'lead' | 'onboarding' | 'active' | 'finalizing' | 'completed';
-
-const PIPELINE_COLUMNS: { id: PipelineStage; title: string; color: string }[] = [
-  { id: 'lead',        title: 'Lead',            color: '#8B5CF6' },
-  { id: 'onboarding',  title: 'Onboarding',      color: '#3B82F6' },
-  { id: 'active',      title: 'Active Planning',  color: '#10B981' },
-  { id: 'finalizing',  title: 'Finalizing',      color: '#F59E0B' },
-  { id: 'completed',   title: 'Completed',       color: '#6B7280' },
-];
-
-interface PipelineEvent {
-  id: string;
-  name: string;
-  date: string;
-  clientName: string;
-  clientAvatar: string;
-  progress: number;
-  stage: PipelineStage;
-  budget: number;
-}
-
-const pipelineEvents: PipelineEvent[] = [
-  { id: '1', name: 'Smith-Johnson Wedding',   date: 'Oct 15, 2026', clientName: 'Sarah Smith',     clientAvatar: 'SS', progress: 65, stage: 'active',     budget: 45000 },
-  { id: '2', name: 'TechCorp Annual Summit',  date: 'Nov 02, 2026', clientName: 'TechCorp Inc.',   clientAvatar: 'TC', progress: 85, stage: 'finalizing', budget: 120000 },
-  { id: '3', name: 'Summer Vibes Festival',   date: 'Jul 20, 2026', clientName: 'LiveMusic Prod.', clientAvatar: 'LM', progress: 45, stage: 'active',     budget: 250000 },
-  { id: '4', name: 'Davis Anniversary Gala',  date: 'Sep 05, 2026', clientName: 'Michael Davis',   clientAvatar: 'MD', progress: 15, stage: 'lead',       budget: 15000 },
-  { id: '5', name: 'Martinez Quinceañera',    date: 'Jul 08, 2026', clientName: 'Sofia Martinez',  clientAvatar: 'SM', progress: 20, stage: 'lead',       budget: 8000 },
-  { id: '6', name: 'Wilson Corporate Summit', date: 'Aug 15, 2026', clientName: 'James Wilson',    clientAvatar: 'JW', progress: 30, stage: 'onboarding', budget: 35000 },
-  { id: '7', name: 'Thompson Baby Shower',    date: 'May 12, 2026', clientName: 'Emma Thompson',   clientAvatar: 'ET', progress: 100, stage: 'completed', budget: 5000 },
-];
-
-// ── Pipeline Kanban View ──────────────────────────────────────────────────────
-
-function PipelineKanban() {
-  return (
-    <div className="flex gap-4 h-[calc(100vh-16rem)] overflow-x-auto overflow-y-hidden pb-4 hide-scrollbar">
-      {PIPELINE_COLUMNS.map((col, ci) => {
-        const colEvents = pipelineEvents.filter(e => e.stage === col.id);
-        return (
-          <motion.div
-            key={col.id}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: ci * 0.08 }}
-            className="min-w-[270px] flex-1 flex flex-col"
-          >
-            {/* Column Header */}
-            <div className="mb-3">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-white">{col.title}</h3>
-                <span className="px-2 py-0.5 bg-white/10 text-zinc-400 text-[10px] font-bold rounded-full">
-                  {colEvents.length}
-                </span>
-              </div>
-              <div className="h-1 rounded-full" style={{ backgroundColor: col.color }} />
-            </div>
-
-            {/* Cards */}
-            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 hide-scrollbar">
-              {colEvents.map((event, ei) => (
-                <motion.div
-                  key={event.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: ci * 0.08 + ei * 0.04 }}
-                  whileHover={{ scale: 1.02, y: -2 }}
-                  className="bg-white/5 rounded-xl p-4 border border-white/10 hover:border-white/20 cursor-pointer transition-all shadow-lg hover:shadow-xl"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <h4 className="text-sm font-bold text-white leading-tight flex-1 pr-2">{event.name}</h4>
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0"
-                      style={{ background: `linear-gradient(135deg, ${col.color}, ${col.color}cc)` }}
-                    >
-                      {event.clientAvatar}
-                    </div>
-                  </div>
-                  <div className="space-y-1.5 mb-3">
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-500">
-                      <Calendar className="w-3 h-3" /><span>{event.date}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-500">
-                      <Users className="w-3 h-3" /><span>{event.clientName}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] text-zinc-500">
-                      <DollarSign className="w-3 h-3" />
-                      <span className="font-bold text-zinc-400">${event.budget.toLocaleString()}</span>
-                    </div>
-                  </div>
-                  {/* Progress */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[9px] text-zinc-600 uppercase tracking-widest font-bold">Progress</span>
-                      <span className="text-[10px] text-white font-bold">{event.progress}%</span>
-                    </div>
-                    <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${event.progress}%` }}
-                        transition={{ delay: ci * 0.1 + ei * 0.05 + 0.3, duration: 0.6 }}
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: col.color }}
-                      />
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-              {col.id !== 'completed' && (
-                <button className="w-full py-3 border-2 border-dashed border-white/10 hover:border-white/20 rounded-xl text-zinc-600 hover:text-zinc-400 transition-all text-xs flex items-center justify-center gap-1.5">
-                  <Plus className="w-3 h-3" /> Add Event
-                </button>
-              )}
-            </div>
-          </motion.div>
-        );
-      })}
-    </div>
-  );
-}
-
 // ── Standard Events Hub (Coordinator/Mastermind/DJ/Vendor) ────────────────────
 
 function StandardEventsHub() {
   const [filter, setFilter] = useState<EventType | 'All'>('All');
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'grid' | 'pipeline'>('grid');
+  const [view, setView] = useState<'grid' | 'pipeline'>('pipeline');
 
   const filteredEvents = mockEvents.filter(event => {
     const matchesFilter = filter === 'All' || event.type === filter;
@@ -277,35 +156,33 @@ function StandardEventsHub() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
-          <p className="text-zinc-400 mt-1">Manage and track all your upcoming events.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {/* View Toggle */}
-          <div className="flex bg-white/5 border border-white/10 rounded-lg p-0.5">
-            <button onClick={() => setView('grid')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${view === 'grid' ? 'bg-indigo-500/20 text-indigo-300' : 'text-zinc-500'}`}>
-              Cards
-            </button>
-            <button onClick={() => setView('pipeline')}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${view === 'pipeline' ? 'bg-indigo-500/20 text-indigo-300' : 'text-zinc-500'}`}>
-              Pipeline
-            </button>
-          </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
-            <Plus className="w-4 h-4" /> Create Event
-          </button>
-        </div>
-      </div>
-
-      {/* Pipeline Kanban View */}
-      {view === 'pipeline' ? (
-        <PipelineKanban />
-      ) : (
+    <div className="max-w-[1800px] mx-auto space-y-8">
+      {/* View Toggle — only shown when in grid mode */}
+      {view === 'grid' && (
         <>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
+              <p className="text-zinc-400 mt-1">Manage and track all your upcoming events.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              {/* View Toggle */}
+              <div className="flex bg-white/5 border border-white/10 rounded-lg p-0.5">
+                <button onClick={() => setView('grid')}
+                  className="px-3 py-1.5 rounded-md text-xs font-bold transition-all bg-indigo-500/20 text-indigo-300">
+                  Cards
+                </button>
+                <button onClick={() => setView('pipeline')}
+                  className="px-3 py-1.5 rounded-md text-xs font-bold transition-all text-zinc-500">
+                  Pipeline
+                </button>
+              </div>
+              <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
+                <Plus className="w-4 h-4" /> Create Event
+              </button>
+            </div>
+          </div>
+
           <div className="flex flex-col sm:flex-row items-center gap-4 justify-between bg-white/5 border border-white/10 p-4 rounded-xl backdrop-blur-sm">
             <div className="relative w-full sm:w-96">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
@@ -343,6 +220,9 @@ function StandardEventsHub() {
           )}
         </>
       )}
+
+      {/* Pipeline View — the main CRM-driven view */}
+      {view === 'pipeline' && <EventPipeline />}
     </div>
   );
 }
