@@ -1,8 +1,8 @@
 'use client';
 
 import Sidebar from '@/components/layout/Sidebar';
-import { UserCircle2 } from 'lucide-react';
-import { useAppStore, UserRole } from '@/lib/store';
+import RoleViewSelector from '@/components/layout/RoleViewSelector';
+import { useAppStore } from '@/lib/store';
 import ToastContainer from '@/components/ui/ToastContainer';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
@@ -15,7 +15,7 @@ import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, setRole, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen } = useAppStore();
+  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   useServiceWorker();
@@ -152,23 +152,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
 
-            {/* Role switcher */}
-            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full p-1 pr-4">
-              <div className="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-500/50 flex items-center justify-center text-indigo-400">
-                <UserCircle2 className="w-5 h-5" />
-              </div>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as UserRole)}
-                className="bg-transparent text-sm font-medium text-zinc-300 focus:outline-none cursor-pointer"
-              >
-                <option value="Mastermind"  className="bg-zinc-900">Mastermind</option>
-                <option value="Coordinator" className="bg-zinc-900">Coordinator</option>
-                <option value="DJ"          className="bg-zinc-900">DJ</option>
-                <option value="Client"      className="bg-zinc-900">Client</option>
-                <option value="Vendor"      className="bg-zinc-900">Vendor</option>
-              </select>
-            </div>
+            {/* Role View Selector (dev preview) */}
+            <RoleViewSelector />
           </div>
         </header>
 
