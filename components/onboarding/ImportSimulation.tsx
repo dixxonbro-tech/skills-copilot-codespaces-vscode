@@ -15,7 +15,11 @@ const steps = [
   { id: 'tasks', label: 'Zynn is generating your initial task list...', icon: LogoIcon },
 ];
 
-export default function ImportSimulation() {
+interface ImportSimulationProps {
+  onComplete?: () => void;
+}
+
+export default function ImportSimulation({ onComplete }: ImportSimulationProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const router = useRouter();
 
@@ -36,10 +40,14 @@ export default function ImportSimulation() {
   useEffect(() => {
     if (currentStepIndex === steps.length) {
       setTimeout(() => {
-        router.push('/dashboard');
+        if (onComplete) {
+          onComplete();
+        } else {
+          router.push('/dashboard');
+        }
       }, 1000);
     }
-  }, [currentStepIndex, router]);
+  }, [currentStepIndex, router, onComplete]);
 
   return (
     <div className="w-full max-w-xl mx-auto py-20 px-6">

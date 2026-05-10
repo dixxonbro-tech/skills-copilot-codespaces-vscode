@@ -223,6 +223,28 @@ export async function POST(req: Request) {
         break;
       }
 
+      // ──────────────────────────────────────────────────────────────────────
+      // Event deposit payment intent failed
+      // ──────────────────────────────────────────────────────────────────────
+      case "payment_intent.payment_failed": {
+        const pi = event.data.object as Stripe.PaymentIntent;
+        const eventId = pi.metadata?.event_id;
+
+        if (eventId) {
+          const { error } = await db
+            .from("events")
+            .update({ deposit_status: "failed" })
+            .eq("id", eventId);
+
+          if (error) {
+            console.error("[Stripe Webhook] Failed to flag deposit as failed:", error.message);
+          } else {
+            console.warn(`[Stripe Webhook] ⚠️ Deposit payment FAILED for event ${eventId} (PI: ${pi.id})`);
+          }
+        }
+        break;
+      }
+
       default:
         console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
     }

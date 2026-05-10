@@ -3,17 +3,26 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Check, Loader2, Sparkles, Zap, Building2 } from 'lucide-react';
 
 interface PricingTiersProps {
+  /** If provided, intercepts tier selection (used in standalone landing page) */
   onSelect?: (tier: string) => void;
 }
 
 const tiers = [
   {
+    id: 'free',
     name: 'Starter',
     price: 'Free',
+    priceNum: null,
+    icon: Sparkles,
+    iconColor: 'text-zinc-400',
+    iconBg: 'bg-zinc-500/10',
+    border: 'border-white/10',
+    bg: 'bg-white/[0.02]',
+    cta: 'Get started free',
+    ctaStyle: 'bg-white/10 hover:bg-white/20 text-white',
     description: 'Perfect for solo planners just getting started.',
     features: [
       'Up to 3 active events',
@@ -25,9 +34,18 @@ const tiers = [
     ],
   },
   {
+    id: 'Z1',
     name: 'Professional',
     price: '$29',
+    priceNum: 29,
+    icon: Zap,
+    iconColor: 'text-indigo-400',
+    iconBg: 'bg-indigo-500/10',
+    border: 'border-indigo-500/40',
+    bg: 'bg-indigo-950/20',
     popular: true,
+    cta: 'Start Professional',
+    ctaStyle: 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25',
     description: 'For growing planners and small teams.',
     features: [
       'Unlimited events',
@@ -35,14 +53,23 @@ const tiers = [
       'Advanced financial ledger',
       'Vendor management suite',
       'Document vault & e-sign',
-      'AI timeline generation (Zynn AI)',
+      'Zynn AI timeline generation',
       'Client portal access',
       'Priority email support',
     ],
   },
   {
+    id: 'Z3',
     name: 'Enterprise',
     price: '$79',
+    priceNum: 79,
+    icon: Building2,
+    iconColor: 'text-amber-400',
+    iconBg: 'bg-amber-500/10',
+    border: 'border-amber-500/20',
+    bg: 'bg-amber-950/10',
+    cta: 'Start Enterprise',
+    ctaStyle: 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-amber-500/20',
     description: 'For agencies and production companies at scale.',
     features: [
       'Everything in Professional',
@@ -59,117 +86,115 @@ const tiers = [
 
 export default function PricingTiers({ onSelect }: PricingTiersProps) {
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
-  const router = useRouter();
 
-  const handleSelect = async (tierName: string) => {
-    setLoadingTier(tierName);
-    
+  const handleSelect = async (tierId: string, tierName: string) => {
+    if (loadingTier) return;
+    setLoadingTier(tierId);
+
+    // If parent wants to handle (e.g. landing page), delegate up
     if (onSelect) {
-      onSelect(tierName);
-      // Wait for parent handler if provided, then proceed
+      onSelect(tierId);
+      return;
+    }
+
+    // Free tier — skip Stripe, go straight to company setup
+    if (tierId === 'free') {
+      window.location.href = '/onboarding?step=company&tier=free';
       return;
     }
 
     try {
-      const response = await fetch('/api/checkout_sessions', {
+      const res = await fetch('/api/checkout_sessions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ tier: tierName }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier: tierId }),
       });
-
-      const data = await response.json();
+      const data = await res.json();
 
       if (data.url) {
-        window.location.href = data.url; // Redirect to Stripe Checkout
+        window.location.href = data.url;
       } else {
-        console.error('Failed to create checkout session:', data.error);
+        console.error('[PricingTiers] No checkout URL returned:', data.error);
         setLoadingTier(null);
       }
-    } catch (error) {
-      console.error('Error:', error);
+    } catch (err) {
+      console.error('[PricingTiers] Checkout error:', err);
       setLoadingTier(null);
     }
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-      <div className="text-center mb-16">
-        <motion.h2 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-4xl font-extrabold text-white tracking-tight"
-        >
-          Choose your Zyntune Plan
-        </motion.h2>
-        <motion.p 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="mt-4 text-xl text-zinc-400"
-        >
-          Unlock the full power of Zynn for your event company.
-        </motion.p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {tiers.map((tier, index) => (
-          <motion.div
-            key={tier.name}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.15 + 0.3 }}
-            className={`relative rounded-3xl border p-8 flex flex-col ${
-              tier.popular 
-                ? 'bg-indigo-950/20 border-indigo-500 shadow-2xl shadow-indigo-500/10 scale-105 z-10' 
-                : 'bg-black/40 border-white/10 backdrop-blur-sm'
-            }`}
-          >
-            {tier.popular && (
-              <div className="absolute -top-4 left-0 right-0 flex justify-center">
-                <span className="bg-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1">
-                  <LogoIcon className="w-3 h-3" /> Most Popular
-                </span>
-              </div>
-            )}
-
-            <div className="mb-6">
-              <h3 className="text-2xl font-semibold text-white">{tier.name}</h3>
-              <p className="text-zinc-400 mt-2 text-sm">{tier.description}</p>
-            </div>
-
-            <div className="mb-8 flex items-baseline text-white">
-              <span className="text-5xl font-extrabold tracking-tight">{tier.price}</span>
-              <span className="text-zinc-400 ml-1 font-medium">{tier.price === 'Free' ? 'forever' : '/mo'}</span>
-            </div>
-
-            <ul className="flex-1 space-y-4 mb-8">
-              {tier.features.map((feature) => (
-                <li key={feature} className="flex items-start">
-                  <Check className={`w-5 h-5 shrink-0 mr-3 ${tier.popular ? 'text-indigo-400' : 'text-zinc-500'}`} />
-                  <span className="text-zinc-300 text-sm">{feature}</span>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              onClick={() => handleSelect(tier.name)}
-              disabled={loadingTier !== null}
-              className={`w-full py-4 rounded-xl font-semibold transition-all flex justify-center items-center ${
-                tier.popular
-                  ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25'
-                  : 'bg-white/10 hover:bg-white/20 text-white'
-              } disabled:opacity-70 disabled:cursor-not-allowed`}
+    <div className="w-full max-w-5xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {tiers.map((tier, index) => {
+          const Icon = tier.icon;
+          const isLoading = loadingTier === tier.id;
+          return (
+            <motion.div
+              key={tier.id}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 + 0.15, duration: 0.45 }}
+              className={`relative rounded-2xl border p-7 flex flex-col transition-all ${tier.bg} ${tier.border} ${
+                tier.popular ? 'shadow-2xl shadow-indigo-500/10 scale-[1.02] z-10' : ''
+              }`}
             >
-              {loadingTier === tier.name ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                `Select ${tier.name}`
+              {/* Popular badge */}
+              {tier.popular && (
+                <div className="absolute -top-3.5 left-0 right-0 flex justify-center">
+                  <span className="bg-indigo-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5">
+                    <LogoIcon className="w-3 h-3" /> Most Popular
+                  </span>
+                </div>
               )}
-            </button>
-          </motion.div>
-        ))}
+
+              {/* Icon + Name */}
+              <div className="flex items-center gap-3 mb-4">
+                <div className={`w-10 h-10 rounded-xl ${tier.iconBg} flex items-center justify-center`}>
+                  <Icon className={`w-5 h-5 ${tier.iconColor}`} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">{tier.name}</h3>
+                  <p className="text-[11px] text-zinc-500">{tier.description}</p>
+                </div>
+              </div>
+
+              {/* Price */}
+              <div className="mb-6 flex items-baseline gap-1">
+                <span className="text-4xl font-black text-white">{tier.price}</span>
+                {tier.priceNum && (
+                  <span className="text-zinc-500 text-sm font-medium">/mo</span>
+                )}
+                {!tier.priceNum && (
+                  <span className="text-zinc-500 text-sm font-medium">forever</span>
+                )}
+              </div>
+
+              {/* Features */}
+              <ul className="flex-1 space-y-3 mb-7">
+                {tier.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2.5">
+                    <Check className={`w-4 h-4 shrink-0 mt-0.5 ${tier.popular ? 'text-indigo-400' : 'text-zinc-500'}`} />
+                    <span className="text-zinc-300 text-sm leading-snug">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* CTA */}
+              <button
+                onClick={() => handleSelect(tier.id, tier.name)}
+                disabled={loadingTier !== null}
+                className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex justify-center items-center gap-2 ${tier.ctaStyle} disabled:opacity-60 disabled:cursor-not-allowed`}
+              >
+                {isLoading ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Redirecting…</>
+                ) : (
+                  tier.cta
+                )}
+              </button>
+            </motion.div>
+          );
+        })}
       </div>
     </div>
   );

@@ -277,36 +277,103 @@ export default function EventPipeline() {
     }));
   }, [filtered]);
 
-  const handleSendDeposit = (evt: PipelineEventData) => {
-    addToast(`💳 Deposit link sent to ${evt.clientEmail} for $${evt.depositAmount.toLocaleString()}`, 'success');
+  const handleSendDeposit = async (evt: PipelineEventData) => {
+    addToast(`⏳ Generating deposit link for ${evt.clientName}…`, 'info');
+    try {
+      const res = await fetch('/api/checkout_sessions/event-deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: evt.id,
+          eventName: evt.name,
+          clientEmail: evt.clientEmail,
+          depositAmount: evt.depositAmount * 100, // convert dollars → cents
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        addToast(`❌ Failed to generate deposit link: ${data.error || 'Unknown error'}`, 'error');
+        return;
+      }
+      // Copy link to clipboard and open in new tab for the planner to share
+      try { await navigator.clipboard.writeText(data.url); } catch { /* clipboard not available */ }
+      window.open(data.url, '_blank');
+      addToast(`✅ Deposit link copied & opened — send to ${evt.clientEmail} ($${evt.depositAmount.toLocaleString()})`, 'success');
+    } catch {
+      addToast('❌ Network error generating deposit link. Please try again.', 'error');
+    }
   };
 
   const handleAssignStaff = (evt: PipelineEventData) => {
     setKitModal({ open: true, event: evt });
   };
 
-  const handleKitConfirm = (permission: StaffPermission, kit: WelcomeKitTemplate) => {
+  const handleKitConfirm = async (permission: StaffPermission, kit: WelcomeKitTemplate) => {
     if (!kitModal.event) return;
-    const evtId = kitModal.event.id;
+    const evt = kitModal.event;
+
+    // Optimistic local update
+    const newAssignment: EventStaffAssignment = {
+      id: `sa_${Date.now()}`,
+      staffId: `s_${Date.now()}`,
+      staffName: 'New Staff Member',
+      staffInitials: 'NS',
+      role: 'Assigned Staff',
+      permission,
+      welcomeKitTemplate: kit,
+      welcomeKitSent: false,
+      assignedAt: new Date().toISOString(),
+      assignedBy: 'coordinator',
+    };
 
     setEvents(prev => prev.map(e => {
-      if (e.id !== evtId) return e;
-      const newAssignment: EventStaffAssignment = {
-        id: `sa_${Date.now()}`,
-        staffId: `s_${Date.now()}`,
-        staffName: 'New Staff Member',
-        staffInitials: 'NS',
-        role: 'Assigned Staff',
-        permission,
-        welcomeKitTemplate: kit,
-        welcomeKitSent: true,
-        assignedAt: new Date().toISOString(),
-        assignedBy: 'coordinator',
-      };
+      if (e.id !== evt.id) return e;
       return { ...e, staffAssignments: [...e.staffAssignments, newAssignment] };
     }));
 
-    addToast(`✅ Staff assigned with ${permission.replace('_', ' ')} access. Welcome kit (${kit}) sent!`, 'success');
+    setKitModal({ open: false, event: null });
+    addToast(`✅ Staff assigned with ${permission.replace('_', ' ')} access`, 'success');
+
+    // Fire welcome kit email if the Zynn automation is enabled
+    const { zynnAutomations } = useAppStore.getState();
+    const staffKitEnabled = zynnAutomations.staff?.enabled &&
+      zynnAutomations.staff?.automations.find(a => a.id === 'staff_kit_send')?.enabled;
+
+    if (staffKitEnabled) {
+      try {
+        await fetch('/api/email/staff-welcome-kit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            staffName: 'New Staff Member',
+            staffEmail: `staff-${Date.now()}@placeholder.zyntune.site`, // replace with real email when staff picker is built
+            staffRole: 'Assigned Staff',
+            permission,
+            kitTemplate: kit,
+            eventName: evt.name,
+            eventDate: evt.date,
+            eventLocation: evt.location,
+            coordinatorName: evt.coordinatorName ?? 'Your Coordinator',
+            coordinatorEmail: evt.clientEmail,
+            dashboardUrl: `${window.location.origin}/login`,
+          }),
+        });
+        addToast(`📧 Welcome kit (${kit}) email sent!`, 'success');
+
+        // Mark kit as sent in local state
+        setEvents(prev => prev.map(e => {
+          if (e.id !== evt.id) return e;
+          return {
+            ...e,
+            staffAssignments: e.staffAssignments.map(sa =>
+              sa.id === newAssignment.id ? { ...sa, welcomeKitSent: true } : sa
+            ),
+          };
+        }));
+      } catch {
+        addToast('⚠️ Staff assigned but welcome kit email failed to send.', 'warning');
+      }
+    }
   };
 
   // Stage stats

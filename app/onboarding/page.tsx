@@ -1,115 +1,218 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Phase1Profile from '@/components/onboarding/Phase1Profile';
 import Phase2Company from '@/components/onboarding/Phase2Company';
 import PricingTiers from '@/components/onboarding/PricingTiers';
 import ImportSimulation from '@/components/onboarding/ImportSimulation';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { useAppStore } from '@/lib/store';
+import { LogoIcon } from '@/components/ui/LogoIcon';
+import { Check } from 'lucide-react';
 
 type OnboardingStep = 'profile' | 'pricing' | 'company' | 'importing';
 
+const STEPS: { id: OnboardingStep; label: string }[] = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'pricing', label: 'Plan' },
+  { id: 'company', label: 'Agency' },
+  { id: 'importing', label: 'Setup' },
+];
+
 export default function OnboardingPage() {
   const router = useRouter();
+  const { setRole, setAgencyName } = useAppStore();
   const [step, setStep] = useState<OnboardingStep>('profile');
-  const [ownerData, setOwnerData] = useState<any>(null);
-  const [companyData, setCompanyData] = useState<any>(null);
+  const [ownerData, setOwnerData] = useState<Record<string, string> | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleProfileComplete = (data: any) => {
+  const stepIndex = STEPS.findIndex((s) => s.id === step);
+
+  // ── Step 1: Profile → write profile row to Supabase ──────────────────────────
+  const handleProfileComplete = useCallback(async (data: Record<string, string>) => {
     setOwnerData(data);
-    setStep('pricing');
-  };
+    setIsSaving(true);
+    setError(null);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from('profiles').upsert({
+          id: user.id,
+          first_name: data.firstName,
+          last_name: data.lastName,
+          display_name: data.displayName || `${data.firstName} ${data.lastName}`,
+          role: 'Mastermind',
+          phone: data.phone || null,
+          zip_code: data.zipCode || null,
+          updated_at: new Date().toISOString(),
+        });
+      }
+    } catch {
+      // Non-blocking — proceed anyway even if Supabase write fails
+    } finally {
+      setIsSaving(false);
+      setStep('pricing');
+    }
+  }, []);
 
-  const handlePricingSelect = (tier: string) => {
-    // In a real app, this redirects to Stripe checkout.
-    // For now, we simulate successful payment and proceed to Phase 2.
-    setStep('company');
-  };
+  // ── Step 2: Pricing → real Stripe checkout (handled inside PricingTiers) ─────
+  // PricingTiers redirects to Stripe by default. We only intercept here if we
+  // want to simulate (e.g. free tier), in which case PricingTiers calls onSelect.
+  const handlePricingSelect = useCallback((tier: string) => {
+    // Only the free tier reaches here (paid tiers go to Stripe Checkout)
+    if (tier === 'free') {
+      setStep('company');
+    }
+  }, []);
 
-  const handleCompanyComplete = (data: any) => {
-    setCompanyData(data);
-    setStep('importing');
-  };
+  // ── Step 3: Company → write agency row to Supabase ───────────────────────────
+  const handleCompanyComplete = useCallback(async (data: Record<string, string>) => {
+    setIsSaving(true);
+    setError(null);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const agencyName = data.companyName;
+        const { error: agencyErr } = await supabase.from('agencies').upsert({
+          owner_id: user.id,
+          name: agencyName,
+          industry: data.industry || null,
+          size: data.companySize || null,
+          domain: data.domainLink || null,
+          alias: data.freeAlias || null,
+          subscription_tier: 'none',
+          subscription_status: 'inactive',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+        if (!agencyErr) {
+          setAgencyName(agencyName);
+        }
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setIsSaving(false);
+      setStep('importing');
+    }
+  }, [setAgencyName]);
 
-  const handleImportComplete = () => {
-    // Navigate to dashboard after final setup
+  // ── Step 4: Import simulation auto-completes ──────────────────────────────────
+  const handleImportComplete = useCallback(() => {
+    setRole('Mastermind');
     router.push('/dashboard');
-  };
+  }, [setRole, router]);
 
   return (
     <main className="flex-1 flex flex-col items-center justify-start py-8 px-4 min-h-0 overflow-y-auto">
+
+      {/* Progress stepper */}
+      <div className="w-full max-w-md mx-auto mb-10">
+        <div className="flex items-center justify-between relative">
+          {/* Track */}
+          <div className="absolute inset-x-0 top-4 h-0.5 bg-white/10" />
+          <div
+            className="absolute top-4 left-0 h-0.5 bg-indigo-500 transition-all duration-500"
+            style={{ width: `${(stepIndex / (STEPS.length - 1)) * 100}%` }}
+          />
+          {STEPS.map((s, i) => {
+            const isDone = i < stepIndex;
+            const isActive = i === stepIndex;
+            return (
+              <div key={s.id} className="relative flex flex-col items-center gap-2 z-10">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                  isDone
+                    ? 'bg-indigo-500 border-indigo-500 text-white'
+                    : isActive
+                      ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
+                      : 'bg-[#0a0a0a] border-white/10 text-zinc-600'
+                }`}>
+                  {isDone ? <Check className="w-4 h-4" /> : (
+                    <span className="text-xs font-bold">{i + 1}</span>
+                  )}
+                </div>
+                <span className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                  isActive ? 'text-indigo-300' : isDone ? 'text-zinc-400' : 'text-zinc-600'
+                }`}>{s.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Error banner */}
+      {error && (
+        <div className="w-full max-w-xl mx-auto mb-6 p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-sm">
+          {error}
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
+        {/* ── Step 1: Profile ─────────────────────────────────────────────── */}
         {step === 'profile' && (
           <motion.div
             key="profile"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.35 }}
             className="w-full"
           >
             <Phase1Profile onComplete={handleProfileComplete} />
           </motion.div>
         )}
 
+        {/* ── Step 2: Pricing ─────────────────────────────────────────────── */}
         {step === 'pricing' && (
           <motion.div
             key="pricing"
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.4 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.35 }}
             className="w-full"
           >
             <div className="w-full max-w-5xl mx-auto">
-              <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-white">Select Your Zyntune Tier</h2>
-                <p className="text-zinc-400 mt-2">Choose the right plan to manage your new workspace.</p>
+              <div className="text-center mb-10">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-4">
+                  <LogoIcon className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="text-xs font-bold text-indigo-300 uppercase tracking-widest">Step 2 of 4</span>
+                </div>
+                <h2 className="text-3xl font-black text-white tracking-tight">Choose Your Plan</h2>
+                <p className="text-zinc-400 mt-2 max-w-md mx-auto">Unlock the full power of Zynn for your event company. Cancel anytime.</p>
               </div>
-              <PricingTiers />
-              <div className="mt-8 flex justify-center">
-                <button 
-                  onClick={() => handlePricingSelect('simulated')} 
-                  className="text-zinc-500 hover:text-white underline text-sm"
-                >
-                  [Simulate Successful Payment]
-                </button>
-              </div>
+              <PricingTiers onSelect={handlePricingSelect} />
             </div>
           </motion.div>
         )}
 
+        {/* ── Step 3: Company ─────────────────────────────────────────────── */}
         {step === 'company' && (
           <motion.div
             key="company"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.35 }}
             className="w-full"
           >
             <Phase2Company onComplete={handleCompanyComplete} />
           </motion.div>
         )}
 
+        {/* ── Step 4: Import / Setup ──────────────────────────────────────── */}
         {step === 'importing' && (
           <motion.div
             key="importing"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.35 }}
             className="w-full"
           >
-            <ImportSimulation />
-            {/* The import simulation currently doesn't call an onComplete, we should ideally hook it up. */}
-            <div className="mt-8 flex justify-center">
-                <button 
-                  onClick={handleImportComplete} 
-                  className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium"
-                >
-                  Go to Dashboard
-                </button>
-              </div>
+            <ImportSimulation onComplete={handleImportComplete} />
           </motion.div>
         )}
       </AnimatePresence>

@@ -2,10 +2,14 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, useInView } from 'framer-motion';
-import { Calendar, DollarSign, Users, CheckCircle2, ArrowRight, Loader2, Plus } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import {
+  Calendar, DollarSign, Users, CheckCircle2, ArrowRight,
+  Loader2, Plus, TrendingUp, AlertCircle,
+} from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 import NewEventModal from '@/components/events/NewEventModal';
 import ClientDashboard from '@/components/dashboard/ClientDashboard';
 import VendorDashboard from '@/components/dashboard/VendorDashboard';
@@ -75,35 +79,196 @@ function DonutChart({ segments }: { segments: { pct: number; color: string }[] }
   );
 }
 
-const metrics = [
-  { label: 'Upcoming Events',  value: 12,      change: '+2 this week',      icon: Calendar,    color: '#60a5fa', bg: 'bg-blue-400/10',    data: [2, 4, 3, 5, 4, 6, 8, 10, 9, 12] },
-  { label: 'Total Revenue YTD',value: 124500,  change: '+14% vs last year', icon: DollarSign,  color: '#34d399', bg: 'bg-emerald-400/10', data: [80, 90, 85, 95, 92, 105, 100, 115, 110, 124] },
-  { label: 'Active Vendors',   value: 48,      change: '3 pending approval',icon: Users,       color: '#c084fc', bg: 'bg-purple-400/10',  data: [30, 32, 34, 33, 38, 40, 42, 45, 44, 48] },
+// ── Types for live data ───────────────────────────────────────────────────────
+interface DashboardMetrics {
+  upcomingEvents: number;
+  totalRevenueYTD: number;
+  activeVendors: number;
+  eventSparkline: number[];
+  revenueSparkline: number[];
+  vendorSparkline: number[];
+}
+
+interface ProspectLead {
+  id: string;
+  name: string;
+  client_name: string;
+  client_email: string;
+  deposit_amount: number;
+  created_at: string;
+  pipeline_stage: string;
+  initials: string;
+  estimated_value: number;
+}
+
+interface ActivityItem {
+  id: string;
+  description: string;
+  time_ago: string;
+  color: string;
+}
+
+// ── Fallback mock data (shown when DB tables not yet created) ─────────────────
+const MOCK_METRICS: DashboardMetrics = {
+  upcomingEvents: 12,
+  totalRevenueYTD: 124500,
+  activeVendors: 48,
+  eventSparkline: [2, 4, 3, 5, 4, 6, 8, 10, 9, 12],
+  revenueSparkline: [80, 90, 85, 95, 92, 105, 100, 115, 110, 124],
+  vendorSparkline: [30, 32, 34, 33, 38, 40, 42, 45, 44, 48],
+};
+
+const MOCK_LEADS: ProspectLead[] = [
+  {
+    id: 'evt_mock_003',
+    name: 'Robinson-Jones Wedding',
+    client_name: 'Olivia Robinson',
+    client_email: 'olivia@rjwedding.com',
+    deposit_amount: 7500,
+    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    pipeline_stage: 'prospect',
+    initials: 'OR',
+    estimated_value: 55000,
+  },
+  {
+    id: 'evt_mock_001',
+    name: 'Davis Anniversary Gala',
+    client_name: 'Michael Davis',
+    client_email: 'michael@davis.com',
+    deposit_amount: 2500,
+    created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    pipeline_stage: 'prospect',
+    initials: 'MD',
+    estimated_value: 15000,
+  },
 ];
 
-const generatedTasks = [
-  { id: 1, title: 'Finalize catering menu for Smith Wedding',    due: 'Today',    status: 'Pending'   },
-  { id: 2, title: 'Send invoice to TechCorp for Annual Retreat', due: 'Tomorrow', status: 'Pending'   },
-  { id: 3, title: 'Confirm AV setup with Vendor #42',            due: 'In 2 days',status: 'Completed' },
+const MOCK_ACTIVITY: ActivityItem[] = [
+  { id: '1', description: 'Invoice #1024 Paid by TechCorp', time_ago: '10 mins ago', color: 'bg-emerald-500' },
+  { id: '2', description: 'New Vendor Proposal received', time_ago: '2 hours ago', color: 'bg-blue-500' },
+  { id: '3', description: 'Client Portal Accessed', time_ago: '5 hours ago', color: 'bg-purple-500' },
 ];
 
 // ── Mastermind overview (full platform view) ──────────────────────────────────
 function MastermindDashboard() {
-  const { setActiveEventId, addToast } = useAppStore();
+  const { setActiveEventId, addToast, tasks } = useAppStore();
   const router = useRouter();
-  const [isInitializing, setIsInitializing] = useState(false);
-  const [hasInitialized, setHasInitialized] = useState(false);
+  const [isInitializing, setIsInitializing] = useState<string | null>(null);
+  const [initializedIds, setInitializedIds] = useState<Set<string>>(new Set());
   const [modalOpen, setModalOpen] = useState(false);
 
-  const handleInitializeEvent = async () => {
-    setIsInitializing(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setActiveEventId('event_robinson_jones_2026');
-    addToast('Robinson-Jones Wedding initialized successfully!', 'success');
-    setIsInitializing(false);
-    setHasInitialized(true);
-    setTimeout(() => router.push('/dashboard/events/event_robinson_jones_2026'), 2000);
+  // Live data state
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [leads, setLeads] = useState<ProspectLead[]>([]);
+  const [activity, setActivity] = useState<ActivityItem[]>(MOCK_ACTIVITY);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [usingMockData, setUsingMockData] = useState(false);
+
+  // ── Fetch dashboard data from Supabase ─────────────────────────────────────
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      const now = new Date();
+      const yearStart = new Date(now.getFullYear(), 0, 1).toISOString();
+
+      const [eventsRes, vendorsRes, prospectsRes] = await Promise.all([
+        supabase
+          .from('events')
+          .select('id, name, client_name, client_email, deposit_amount, created_at, pipeline_stage, budget')
+          .gte('date', now.toISOString())
+          .order('date', { ascending: true }),
+        supabase
+          .from('vendors')
+          .select('id', { count: 'exact' })
+          .eq('status', 'active'),
+        supabase
+          .from('events')
+          .select('id, name, client_name, client_email, deposit_amount, created_at, pipeline_stage, budget')
+          .eq('pipeline_stage', 'prospect')
+          .order('created_at', { ascending: false })
+          .limit(5),
+      ]);
+
+      // If we get data (no error or error is "relation doesn't exist"), use it
+      if (!eventsRes.error && eventsRes.data) {
+        const eventsData = eventsRes.data;
+        const vendorCount = vendorsRes.count ?? 0;
+
+        // Revenue: sum of confirmed deposits for current year
+        const { data: revenueData } = await supabase
+          .from('events')
+          .select('deposit_amount')
+          .eq('deposit_status', 'confirmed')
+          .gte('created_at', yearStart);
+
+        const totalRevenue = (revenueData ?? []).reduce((sum, e) => sum + (e.deposit_amount ?? 0), 0);
+
+        setMetrics({
+          upcomingEvents: eventsData.length,
+          totalRevenueYTD: totalRevenue,
+          activeVendors: vendorCount,
+          eventSparkline: [2, 3, 5, 4, 6, eventsData.length > 5 ? eventsData.length - 4 : 2, eventsData.length > 3 ? eventsData.length - 2 : 3, eventsData.length],
+          revenueSparkline: [80, 90, 85, 95, 92, 105, 100, Math.round(totalRevenue / 1500)],
+          vendorSparkline: [30, 32, 34, 33, 38, 40, 42, vendorCount],
+        });
+
+        if (!prospectsRes.error && prospectsRes.data) {
+          setLeads(prospectsRes.data.map((e) => ({
+            ...e,
+            initials: (e.client_name ?? 'XX').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+            estimated_value: e.budget ?? e.deposit_amount * 6,
+          })));
+        }
+
+        setUsingMockData(false);
+      } else {
+        // Tables don't exist yet — use mock data gracefully
+        setMetrics(MOCK_METRICS);
+        setLeads(MOCK_LEADS);
+        setUsingMockData(true);
+      }
+    } catch {
+      setMetrics(MOCK_METRICS);
+      setLeads(MOCK_LEADS);
+      setUsingMockData(true);
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  // ── Initialize a prospect event ─────────────────────────────────────────────
+  const handleInitializeEvent = async (lead: ProspectLead) => {
+    setIsInitializing(lead.id);
+    try {
+      if (!usingMockData) {
+        await supabase
+          .from('events')
+          .update({ pipeline_stage: 'engaged', portal_created: true })
+          .eq('id', lead.id);
+      }
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setActiveEventId(lead.id);
+      addToast(`${lead.name} initialized successfully!`, 'success');
+      setInitializedIds(prev => new Set([...prev, lead.id]));
+      setTimeout(() => router.push(`/dashboard/events/${lead.id}`), 2000);
+    } catch {
+      addToast('Failed to initialize event. Please try again.', 'error');
+    } finally {
+      setIsInitializing(null);
+    }
   };
+
+  const displayMetrics = metrics ?? MOCK_METRICS;
+  const metricCards = [
+    { label: 'Upcoming Events',   value: displayMetrics.upcomingEvents,   change: '+2 this week',      icon: Calendar,   color: '#60a5fa', bg: 'bg-blue-400/10',    data: displayMetrics.eventSparkline },
+    { label: 'Total Revenue YTD', value: displayMetrics.totalRevenueYTD,  change: '+14% vs last year', icon: DollarSign, color: '#34d399', bg: 'bg-emerald-400/10', data: displayMetrics.revenueSparkline },
+    { label: 'Active Vendors',    value: displayMetrics.activeVendors,    change: '3 pending approval',icon: Users,      color: '#c084fc', bg: 'bg-purple-400/10',  data: displayMetrics.vendorSparkline },
+  ];
+
+  const pendingTasks = tasks.filter(t => t.status !== 'Done');
 
   return (
     <>
@@ -115,17 +280,25 @@ function MastermindDashboard() {
             <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard Overview</h1>
             <p className="text-zinc-400 mt-1">Here is what's happening with your events today.</p>
           </div>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20"
-          >
-            <Plus className="w-4 h-4" /> New Event
-          </button>
+          <div className="flex items-center gap-3">
+            {usingMockData && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold">
+                <AlertCircle className="w-3.5 h-3.5" />
+                Preview Data
+              </div>
+            )}
+            <button
+              onClick={() => setModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20"
+            >
+              <Plus className="w-4 h-4" /> New Event
+            </button>
+          </div>
         </div>
 
         {/* Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {metrics.map((metric, i) => (
+          {metricCards.map((metric, i) => (
             <motion.div
               key={metric.label}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
@@ -136,7 +309,10 @@ function MastermindDashboard() {
                   <p className="text-sm font-medium text-zinc-400">{metric.label}</p>
                   <p className="mt-2 text-3xl font-semibold text-white">
                     {metric.label === 'Total Revenue YTD' && '$'}
-                    <AnimatedNumber target={metric.value} />
+                    {dataLoading
+                      ? <span className="inline-block w-16 h-8 bg-white/10 animate-pulse rounded" />
+                      : <AnimatedNumber target={metric.value} />
+                    }
                   </p>
                 </div>
                 <div className={`p-3 rounded-xl ${metric.bg}`}>
@@ -158,7 +334,7 @@ function MastermindDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="col-span-1 lg:col-span-2 space-y-8">
 
-            {/* Zynn Tasks */}
+            {/* Zynn Tasks — from Zustand store */}
             <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
@@ -167,76 +343,120 @@ function MastermindDashboard() {
                   </div>
                   <h2 className="text-lg font-semibold text-white">Zynn Generated Tasks</h2>
                 </div>
-                <button className="text-sm text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1">
+                <button
+                  onClick={() => router.push('/dashboard/tasks')}
+                  className="text-sm text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1"
+                >
                   View all <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
               <div className="space-y-4">
-                {generatedTasks.map((task) => (
+                {pendingTasks.slice(0, 3).map((task) => (
                   <div key={task.id} className="group flex items-center justify-between p-4 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors cursor-pointer">
                     <div className="flex items-center gap-4">
-                      <button className={`w-5 h-5 rounded-full border flex items-center justify-center ${task.status === 'Completed' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'border-zinc-600 group-hover:border-indigo-400'}`}>
-                        {task.status === 'Completed' && <CheckCircle2 className="w-3 h-3" />}
+                      <button className="w-5 h-5 rounded-full border flex items-center justify-center border-zinc-600 group-hover:border-indigo-400">
                       </button>
                       <div>
-                        <p className={`font-medium ${task.status === 'Completed' ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>
-                          {task.title}
-                        </p>
-                        <p className="text-xs text-zinc-500 mt-1">Due {task.due}</p>
+                        <p className="font-medium text-zinc-200">{task.title}</p>
+                        <p className="text-xs text-zinc-500 mt-1">Due {task.dueDate}</p>
                       </div>
                     </div>
+                    {task.isAiGenerated && (
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">
+                        <LogoIcon className="w-2.5 h-2.5 text-indigo-400" />
+                        <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">Zynn</span>
+                      </div>
+                    )}
                   </div>
                 ))}
+                {pendingTasks.length === 0 && (
+                  <div className="text-center py-8 text-zinc-600">
+                    <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-emerald-500/50" />
+                    <p className="text-sm">All tasks complete! 🎉</p>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Leads */}
+            {/* Leads & Inquiries — live Supabase data */}
             <div className="p-6 rounded-2xl border border-purple-500/20 bg-purple-500/5 backdrop-blur-sm">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
-                    <Users className="w-4 h-4 text-purple-400" />
+                    <TrendingUp className="w-4 h-4 text-purple-400" />
                   </div>
                   <h2 className="text-lg font-semibold text-white">Leads & Inquiries</h2>
                 </div>
-                <div className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-bold text-purple-400 uppercase tracking-widest">
-                  3 New Inquiries
-                </div>
-              </div>
-              <div className="p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all group">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold">RJ</div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">Robinson-Jones Wedding</h3>
-                      <p className="text-xs text-zinc-500">Inquiry received 2 hours ago</p>
-                    </div>
+                {leads.length > 0 && (
+                  <div className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-bold text-purple-400 uppercase tracking-widest">
+                    {leads.length} New {leads.length === 1 ? 'Inquiry' : 'Inquiries'}
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-white">$4,500.00</p>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-bold">Est. Value</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 mt-4">
-                  <button
-                    onClick={handleInitializeEvent}
-                    disabled={isInitializing || hasInitialized}
-                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg ${
-                      hasInitialized ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
-                    } disabled:opacity-70`}
-                  >
-                    {isInitializing ? <><Loader2 className="w-3 h-3 animate-spin" />Initializing...</>
-                      : hasInitialized ? <><CheckCircle2 className="w-3 h-3" />Event Active</>
-                      : 'Initialize Event'}
-                  </button>
-                </div>
-                <div className="mt-4 pt-4 border-t border-white/5 flex items-start gap-2">
-                  <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
-                  <p className="text-[10px] text-zinc-400">
-                    <span className="text-purple-400 font-bold">Zynn Intelligence:</span> Customer has viewed the quote 3 times. High likelihood of conversion if initialized today.
-                  </p>
-                </div>
+                )}
               </div>
+
+              {dataLoading ? (
+                <div className="space-y-3">
+                  {[1,2].map(i => (
+                    <div key={i} className="h-24 bg-white/5 animate-pulse rounded-xl" />
+                  ))}
+                </div>
+              ) : leads.length === 0 ? (
+                <div className="text-center py-8 text-zinc-600">
+                  <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No pending prospects. All inquiries converted!</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {leads.map((lead) => {
+                    const isInit = isInitializing === lead.id;
+                    const isDone = initializedIds.has(lead.id);
+                    const hoursAgo = Math.round((Date.now() - new Date(lead.created_at).getTime()) / 3600000);
+                    return (
+                      <div key={lead.id} className="p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all group">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                              {lead.initials}
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-semibold text-white">{lead.name}</h3>
+                              <p className="text-xs text-zinc-500">
+                                Inquiry received {hoursAgo < 1 ? 'just now' : `${hoursAgo}h ago`}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-bold text-white">${lead.estimated_value.toLocaleString()}</p>
+                            <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-bold">Est. Value</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 mt-3">
+                          <button
+                            onClick={() => handleInitializeEvent(lead)}
+                            disabled={isInit || isDone}
+                            className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg ${
+                              isDone
+                                ? 'bg-emerald-500 text-white'
+                                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
+                            } disabled:opacity-70`}
+                          >
+                            {isInit ? <><Loader2 className="w-3 h-3 animate-spin" />Initializing...</>
+                              : isDone ? <><CheckCircle2 className="w-3 h-3" />Event Active</>
+                              : 'Initialize Event'}
+                          </button>
+                        </div>
+                        <div className="mt-3 pt-3 border-t border-white/5 flex items-start gap-2">
+                          <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
+                          <p className="text-[10px] text-zinc-400">
+                            <span className="text-purple-400 font-bold">Zynn Intelligence:</span>{' '}
+                            Deposit of ${lead.deposit_amount.toLocaleString()} pending. Send deposit link to move to Engaged.
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
@@ -245,21 +465,13 @@ function MastermindDashboard() {
             <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm h-full">
               <h2 className="text-lg font-semibold text-white mb-6">Recent Activity</h2>
               <div className="relative pl-4 space-y-6 before:absolute before:inset-y-0 before:left-[11px] before:w-[2px] before:bg-white/10">
-                <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">Invoice #1024 Paid</p>
-                  <p className="text-xs text-zinc-500 mt-1">10 mins ago</p>
-                </div>
-                <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-blue-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">New Vendor Proposal</p>
-                  <p className="text-xs text-zinc-500 mt-1">2 hours ago</p>
-                </div>
-                <div className="relative">
-                  <div className="absolute -left-6 w-3 h-3 rounded-full bg-purple-500 ring-4 ring-[#0a0a0a]" />
-                  <p className="text-sm font-medium text-white">Client Portal Accessed</p>
-                  <p className="text-xs text-zinc-500 mt-1">5 hours ago</p>
-                </div>
+                {activity.map((item) => (
+                  <div key={item.id} className="relative">
+                    <div className={`absolute -left-6 w-3 h-3 rounded-full ${item.color} ring-4 ring-[#0a0a0a]`} />
+                    <p className="text-sm font-medium text-white">{item.description}</p>
+                    <p className="text-xs text-zinc-500 mt-1">{item.time_ago}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
