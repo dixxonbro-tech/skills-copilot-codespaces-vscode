@@ -16,6 +16,7 @@ import VendorDashboard from '@/components/dashboard/VendorDashboard';
 import DJDashboard from '@/components/dashboard/DJDashboard';
 import CoordinatorDashboard from '@/components/dashboard/CoordinatorDashboard';
 import PlannerWidget from '@/components/dashboard/PlannerWidget';
+import { useActivityFeed } from '@/hooks/useActivityFeed';
 
 /* ── Animated counter ─────────────────────────────────────────────── */
 function AnimatedNumber({ target, prefix = '', suffix = '', duration = 1.8 }: {
@@ -157,10 +158,11 @@ function MastermindDashboard() {
   const [initializedIds, setInitializedIds] = useState<Set<string>>(new Set());
   const [modalOpen, setModalOpen] = useState(false);
 
+  const { items: activity } = useActivityFeed(6);
+
   // Live data state
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [leads, setLeads] = useState<ProspectLead[]>([]);
-  const [activity, setActivity] = useState<ActivityItem[]>(MOCK_ACTIVITY);
   const [dataLoading, setDataLoading] = useState(true);
   const [usingMockData, setUsingMockData] = useState(false);
 

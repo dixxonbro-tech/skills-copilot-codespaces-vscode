@@ -18,6 +18,7 @@ import {
   permissionLabel,
 } from '@/lib/eventPipeline';
 import StaffWelcomeKitModal from '@/components/events/StaffWelcomeKitModal';
+import { usePipelineRealtime } from '@/hooks/usePipelineRealtime';
 
 // ── Permission Icon Map ───────────────────────────────────────────────────────
 
@@ -259,6 +260,25 @@ export default function EventPipeline() {
   const [events, setEvents] = useState(MOCK_PIPELINE_EVENTS);
   const [search, setSearch] = useState('');
   const [kitModal, setKitModal] = useState<{ open: boolean; event: PipelineEventData | null }>({ open: false, event: null });
+
+  // ── Supabase Realtime: move cards when Stripe webhook updates DB ─────────────
+  usePipelineRealtime((update) => {
+    setEvents(prev => prev.map(e => {
+      if (e.id !== update.id) return e;
+      return {
+        ...e,
+        ...(update.stage        ? { stage: update.stage }               : {}),
+        ...(update.depositStatus ? { depositStatus: update.depositStatus } : {}),
+        ...(update.portalCreated !== undefined ? { portalCreated: update.portalCreated } : {}),
+      };
+    }));
+    if (update.stage === 'engaged') {
+      addToast('🎉 Event moved to Engaged — deposit confirmed!', 'success');
+    }
+    if (update.depositStatus === 'failed') {
+      addToast('⚠️ Deposit payment failed. Contact client.', 'error');
+    }
+  });
 
   const filtered = useMemo(() => {
     if (!search.trim()) return events;

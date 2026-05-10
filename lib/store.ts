@@ -183,9 +183,31 @@ interface AppState extends UserState, AgencyState, SyncState, AutomationState {
 
 // ── Store ─────────────────────────────────────────────────────────────────────
 
+// ── Automation persistence (debounced) ───────────────────────────────────────
+// Fires 1 second after the last toggle to avoid spamming the API.
+let _persistTimer: ReturnType<typeof setTimeout> | null = null;
+function schedulePersistAutomations(automations: Record<string, unknown>) {
+  if (typeof window === 'undefined') return;
+  if (_persistTimer) clearTimeout(_persistTimer);
+  _persistTimer = setTimeout(async () => {
+    try {
+      const { data: { session } } = await import('./supabase').then(m => m.supabase.auth.getSession());
+      if (!session?.access_token) return;
+      await fetch('/api/agency-settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ automations }),
+      });
+    } catch { /* non-blocking */ }
+  }, 1000);
+}
+
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       // User state
       userId: null,
       setUserId: (userId) => set({ userId }),
@@ -222,7 +244,7 @@ export const useAppStore = create<AppState>()(
       zynnAutomations: DEFAULT_AUTOMATIONS,
       isAutomationPanelOpen: false,
       setAutomationPanelOpen: (isAutomationPanelOpen) => set({ isAutomationPanelOpen }),
-      toggleSection: (section) =>
+      toggleSection: (section) => {
         set((state) => ({
           zynnAutomations: {
             ...state.zynnAutomations,
@@ -231,8 +253,11 @@ export const useAppStore = create<AppState>()(
               enabled: !state.zynnAutomations[section].enabled,
             },
           },
-        })),
-      toggleAutomation: (section, automationId) =>
+        }));
+        // Debounced persist — avoids hammering the API on rapid clicks
+        schedulePersistAutomations(get().zynnAutomations);
+      },
+      toggleAutomation: (section, automationId) => {
         set((state) => ({
           zynnAutomations: {
             ...state.zynnAutomations,
@@ -243,7 +268,9 @@ export const useAppStore = create<AppState>()(
               ),
             },
           },
-        })),
+        }));
+        schedulePersistAutomations(get().zynnAutomations);
+      },
 
       // Toasts
       toasts: [],

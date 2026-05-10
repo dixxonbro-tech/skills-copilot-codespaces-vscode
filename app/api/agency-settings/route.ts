@@ -1,0 +1,61 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/supabase';
+
+/**
+ * GET /api/agency-settings
+ * Returns the current agency_settings row for the authenticated user.
+ */
+export async function GET(req: Request) {
+  const admin = getSupabaseAdmin();
+  const authHeader = req.headers.get('authorization') ?? '';
+  const token = authHeader.replace('Bearer ', '');
+
+  const { data: { user }, error: authErr } = await admin.auth.getUser(token);
+  if (authErr || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { data, error } = await admin
+    .from('agency_settings')
+    .select('*')
+    .eq('owner_id', user.id)
+    .single();
+
+  if (error && error.code !== 'PGRST116') { // PGRST116 = no rows
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ settings: data ?? null });
+}
+
+/**
+ * POST /api/agency-settings
+ * Upserts agency_settings for the authenticated user.
+ * Body: { automations: Record<string, any> }
+ */
+export async function POST(req: Request) {
+  const admin = getSupabaseAdmin();
+  const authHeader = req.headers.get('authorization') ?? '';
+  const token = authHeader.replace('Bearer ', '');
+
+  const { data: { user }, error: authErr } = await admin.auth.getUser(token);
+  if (authErr || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const body = await req.json();
+
+  const { error } = await admin
+    .from('agency_settings')
+    .upsert({
+      owner_id: user.id,
+      zynn_automations: body.automations,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'owner_id' });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ success: true });
+}

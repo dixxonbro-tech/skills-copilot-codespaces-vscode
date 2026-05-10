@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, Clock, CheckCircle2, Circle, Flag, AlertCircle, MessageSquare, Link as LinkIcon, Save, Trash2 } from 'lucide-react';
+import { X, Calendar, Clock, CheckCircle2, Circle, Flag, AlertCircle, MessageSquare, Link as LinkIcon, Save, Trash2, Loader2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 
 const priorityConfig = {
   high:   { icon: AlertCircle, color: 'text-rose-400',   bg: 'bg-rose-500/10',   border: 'border-rose-500/30',   label: 'High Priority'   },
@@ -19,7 +20,8 @@ const statusConfig = {
 };
 
 export default function TaskModal() {
-  const { isTaskModalOpen, closeTaskModal, editingTask: task, addTask, updateTask, deleteTask } = useAppStore();
+  const { isTaskModalOpen, closeTaskModal, editingTask: task, addTask, updateTask, deleteTask, addToast } = useAppStore();
+  const [isSaving, setIsSaving] = useState(false);
   
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -46,8 +48,9 @@ export default function TaskModal() {
     }
   }, [task, isTaskModalOpen]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!title.trim()) return;
+    setIsSaving(true);
     const newTask = {
       id: task?.id || `t_${Date.now()}`,
       title: title.trim(),
@@ -55,14 +58,61 @@ export default function TaskModal() {
       status,
       dueDate: dueDate || 'No due date',
       eventId: task?.eventId,
-      isAiGenerated: isAiGenerated,
-      ...( { priority } as any )
+      isAiGenerated,
+      ...({ priority } as any)
     };
+
+    // Persist to Supabase (non-blocking — store update happens regardless)
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const dbPayload = {
+          title: newTask.title,
+          description: newTask.description || null,
+          status: newTask.status,
+          due_date: dueDate || null,
+          event_id: newTask.eventId || null,
+          is_ai_generated: newTask.isAiGenerated,
+          priority: (newTask as any).priority ?? 'medium',
+          user_id: user.id,
+          updated_at: new Date().toISOString(),
+        };
+        if (task?.id && !task.id.startsWith('t_')) {
+          // Existing DB record — update
+          await supabase.from('event_tasks').update(dbPayload).eq('id', task.id);
+        } else {
+          // New task — insert
+          const { data: inserted } = await supabase
+            .from('event_tasks')
+            .insert({ ...dbPayload, created_at: new Date().toISOString() })
+            .select('id')
+            .single();
+          // Use the real DB id if we got one
+          if (inserted?.id) newTask.id = inserted.id;
+        }
+      }
+    } catch {
+      // Supabase not available — continue with local state
+    }
+
     if (task?.id) {
       updateTask(newTask);
     } else {
       addTask(newTask);
     }
+    setIsSaving(false);
+    closeTaskModal();
+  };
+
+  const handleDelete = async () => {
+    if (!task?.id) return;
+    // Remove from Supabase if it's a real DB record
+    try {
+      if (!task.id.startsWith('t_')) {
+        await supabase.from('event_tasks').delete().eq('id', task.id);
+      }
+    } catch { /* non-blocking */ }
+    deleteTask(task.id);
     closeTaskModal();
   };
 
@@ -227,10 +277,7 @@ export default function TaskModal() {
               <div className="px-6 py-4 border-t border-white/10 shrink-0 flex items-center justify-between bg-black/20">
                 {task?.id ? (
                   <button 
-                    onClick={() => {
-                      deleteTask(task.id);
-                      closeTaskModal();
-                    }}
+                    onClick={handleDelete}
                     className="flex items-center gap-1.5 px-3 py-2 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg text-xs font-bold transition-all"
                   >
                     <Trash2 className="w-4 h-4" /> Delete Task
@@ -243,10 +290,11 @@ export default function TaskModal() {
                   </button>
                   <button 
                     onClick={handleSave}
-                    disabled={!title.trim()}
+                    disabled={!title.trim() || isSaving}
                     className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-black transition-all shadow-lg shadow-indigo-500/20"
                   >
-                    <Save className="w-4 h-4" /> {task?.id ? 'Save Changes' : 'Create Task'}
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    {isSaving ? 'Saving…' : (task?.id ? 'Save Changes' : 'Create Task')}
                   </button>
                 </div>
               </div>
