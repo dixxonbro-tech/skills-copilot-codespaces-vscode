@@ -1,7 +1,7 @@
 'use client';
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, Filter, Plus, Calendar, MapPin, Users, DollarSign,
@@ -63,7 +63,7 @@ const stageIcons: Record<EventPipelineStage, typeof UserPlus> = {
 
 // ── Event Pipeline Card ───────────────────────────────────────────────────────
 
-function PipelineCard({
+function PipelineCardBase({
   event,
   stageColor,
   onSendDeposit,
@@ -252,6 +252,9 @@ function PipelineCard({
     </motion.div>
   );
 }
+
+/** Memoized wrapper — prevents re-renders when unrelated events update via Realtime */
+const PipelineCard = memo(PipelineCardBase);
 
 // ── Main Event Pipeline Page ──────────────────────────────────────────────────
 

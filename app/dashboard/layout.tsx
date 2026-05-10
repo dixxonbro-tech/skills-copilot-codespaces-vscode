@@ -13,12 +13,52 @@ import { useState, useRef, useEffect } from 'react';
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
+import { useTaskHydration } from '@/hooks/useTaskHydration';
+import { supabase } from '@/lib/supabase';
+import { ZyntunErrorBoundary } from '@/components/ui/ErrorBoundary';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen } = useAppStore();
+  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   useServiceWorker();
+
+  // Hydrate tasks from Supabase on mount
+  useTaskHydration();
+
+  // Load persisted automation settings from Supabase
+  useEffect(() => {
+    const loadAutomations = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return;
+        const res = await fetch('/api/agency-settings', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) return;
+        const { settings } = await res.json();
+        if (!settings?.zynn_automations) return;
+        // Merge saved states into current store without overwriting structure
+        const saved = settings.zynn_automations as Record<string, { enabled: boolean; automations?: { id: string; enabled: boolean }[] }>;
+        Object.entries(saved).forEach(([sectionId, sectionData]) => {
+          const current = zynnAutomations[sectionId as keyof typeof zynnAutomations];
+          if (!current) return;
+          // Sync section master toggle
+          if (sectionData.enabled !== current.enabled) {
+            toggleSection(sectionId as any);
+          }
+          // Sync individual automation toggles
+          sectionData.automations?.forEach(savedAuto => {
+            const currentAuto = current.automations.find(a => a.id === savedAuto.id);
+            if (currentAuto && savedAuto.enabled !== currentAuto.enabled) {
+              toggleAutomation(sectionId as any, savedAuto.id);
+            }
+          });
+        });
+      } catch { /* non-blocking */ }
+    };
+    loadAutomations();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -169,7 +209,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              {children}
+              <ZyntunErrorBoundary>
+                {children}
+              </ZyntunErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>
