@@ -28,6 +28,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
 
   // ── Auth ──────────────────────────────────────────────────────────
   const handleLogin = async (e: React.FormEvent) => {
@@ -86,6 +88,29 @@ export default function LoginPage() {
     } catch {
       setError('An unexpected error occurred. Please try again.');
       setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      setError('Enter your email address above, then click Forgot password.');
+      return;
+    }
+    setResetLoading(true);
+    setError(null);
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      });
+      if (resetErr) {
+        setError(resetErr.message);
+      } else {
+        setResetSent(true);
+      }
+    } catch {
+      setError('Unable to send reset email. Please try again.');
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -375,10 +400,12 @@ export default function LoginPage() {
                       </label>
                       <button
                         type="button"
-                        className={`text-[12px] font-medium transition-colors
+                        onClick={handleForgotPassword}
+                        disabled={resetLoading}
+                        className={`text-[12px] font-medium transition-colors disabled:opacity-50
                           ${portal === 'client' ? 'text-rose-400 hover:text-rose-300' : 'text-violet-400 hover:text-violet-300'}`}
                       >
-                        Forgot password?
+                        {resetLoading ? 'Sending…' : resetSent ? '✓ Reset email sent' : 'Forgot password?'}
                       </button>
                     </div>
                     <div className="relative">
