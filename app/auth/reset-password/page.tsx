@@ -17,12 +17,16 @@ function ResetPasswordContent() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  // Supabase sends the recovery token in the URL hash — exchange it for a session
+  // Supabase v2: listen for PASSWORD_RECOVERY event to confirm the reset link is valid.
+  // This fires automatically when Supabase detects the #access_token in the URL.
   useEffect(() => {
-    const hash = typeof window !== 'undefined' ? window.location.hash : '';
-    if (hash.includes('type=recovery')) {
-      supabase.auth.exchangeCodeForSession(hash.slice(1));
-    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        // Session is now established — user can submit their new password
+        setError(null);
+      }
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
   const handleReset = async (e: React.FormEvent) => {
