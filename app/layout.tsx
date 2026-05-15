@@ -9,7 +9,8 @@ const inter = Inter({
   display: "swap", // Prevents FOIT for faster perceived load
 });
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://zyntune.site";
+// || (not ??) so that empty-string env vars also fall back to the default
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://zyntune.site";
 
 export const viewport: Viewport = {
   width: "device-width",
