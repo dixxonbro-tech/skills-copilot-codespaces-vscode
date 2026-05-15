@@ -77,6 +77,6 @@ export const config = {
      *  - favicon.ico, public assets
      *  - /api/* (webhook handlers, Stripe, etc.)
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/|dev-login).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/|dev-login|auth/callback).*)',
   ],
 };
