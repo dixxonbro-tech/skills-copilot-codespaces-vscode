@@ -9,6 +9,7 @@ import {
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import NewEventModal from '@/components/events/NewEventModal';
 import ClientDashboard from '@/components/dashboard/ClientDashboard';
@@ -150,6 +151,20 @@ const MOCK_ACTIVITY: ActivityItem[] = [
   { id: '3', description: 'Client Portal Accessed', time_ago: '5 hours ago', color: 'bg-purple-500' },
 ];
 
+// Active events shown at top of mastermind overview
+const ACTIVE_EVENTS = [
+  { id: '1', name: 'Smith-Johnson Wedding',  date: 'Oct 15',  daysOut: 151, status: 'In Progress', progress: 65 },
+  { id: '2', name: 'TechCorp Annual Summit',  date: 'Nov 02',  daysOut: 169, status: 'Planning',    progress: 35 },
+  { id: '3', name: 'Summer Vibes Festival',   date: 'Jul 20',  daysOut: 64,  status: 'In Progress', progress: 45 },
+  { id: '4', name: 'Davis Anniversary Gala',  date: 'Sep 05',  daysOut: 111, status: 'Planning',    progress: 15 },
+];
+
+const EVENT_STATUS_STYLE: Record<string, string> = {
+  'In Progress': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  'Planning':    'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  'Day-Of':      'text-rose-400 bg-rose-500/10 border-rose-500/20 animate-pulse',
+};
+
 // ── Mastermind overview (full platform view) ──────────────────────────────────
 function MastermindDashboard() {
   const { setActiveEventId, addToast, tasks } = useAppStore();
@@ -279,8 +294,11 @@ function MastermindDashboard() {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">Dashboard Overview</h1>
-            <p className="text-zinc-400 mt-1">Here is what's happening with your events today.</p>
+            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Mastermind</p>
+            <h1 className="text-3xl font-black tracking-tight text-white">Command Center</h1>
+            <p className="text-zinc-400 mt-1 text-sm">
+              <span className="text-white font-bold">{ACTIVE_EVENTS.length} active events</span> across your portfolio.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             {usingMockData && (
@@ -295,6 +313,44 @@ function MastermindDashboard() {
             >
               <Plus className="w-4 h-4" /> New Event
             </button>
+          </div>
+        </div>
+
+        {/* Active Events Quick-Strip */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">Active Events</h2>
+            <Link href="/dashboard/events" className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+              View all <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {ACTIVE_EVENTS.map((ev, i) => (
+              <motion.div
+                key={ev.id}
+                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+              >
+                <Link
+                  href={`/dashboard/events/${ev.id}`}
+                  className="group block p-4 border border-white/10 rounded-2xl bg-white/[0.03] hover:border-indigo-500/30 hover:bg-indigo-500/5 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border ${EVENT_STATUS_STYLE[ev.status] ?? EVENT_STATUS_STYLE['Planning']}`}>
+                      {ev.status}
+                    </span>
+                    <span className="text-[9px] text-zinc-600">{ev.daysOut}d</span>
+                  </div>
+                  <p className="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors leading-tight mb-2">{ev.name}</p>
+                  <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" style={{ width: `${ev.progress}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-[9px] text-zinc-600">{ev.date}</span>
+                    <span className="text-[9px] font-bold text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">Open →</span>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
           </div>
         </div>
 
@@ -432,7 +488,7 @@ function MastermindDashboard() {
                             <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-bold">Est. Value</p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 mt-3">
+                        <div className="flex items-center gap-2 mt-3">
                           <button
                             onClick={() => handleInitializeEvent(lead)}
                             disabled={isInit || isDone}
@@ -446,6 +502,14 @@ function MastermindDashboard() {
                               : isDone ? <><CheckCircle2 className="w-3 h-3" />Event Active</>
                               : 'Initialize Event'}
                           </button>
+                          {isDone && (
+                            <Link
+                              href={`/dashboard/events/${lead.id}`}
+                              className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                            >
+                              Open Workspace <ArrowRight className="w-3 h-3" />
+                            </Link>
+                          )}
                         </div>
                         <div className="mt-3 pt-3 border-t border-white/5 flex items-start gap-2">
                           <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
