@@ -29,7 +29,7 @@ const SETTINGS_NAV = [
   {
     group: 'Your Company',
     items: [
-      { label: 'Agency Profile',    href: '/dashboard/settings',              icon: Building,     desc: 'Name, logo, address, timezone'    },
+      { label: 'Agency Profile',    href: '/dashboard/settings',              icon: Building,     desc: 'Name, logo, address, contact, email'  },
       { label: 'Booking Widget',    href: '/dashboard/settings/booking-widget',icon: Globe,        desc: 'Embed code, availability rules'   },
       { label: 'Billing & Plan',    href: '/dashboard/settings/billing',      icon: CreditCard,   desc: 'Subscription, invoices, upgrade'  },
     ],
@@ -44,7 +44,7 @@ const SETTINGS_NAV = [
   {
     group: 'Integrations',
     items: [
-      { label: 'Stripe Connect',    href: '/dashboard/settings/stripe',       icon: CreditCard,   desc: 'Payouts, bank account'            },
+      { label: 'Payout Methods',    href: '/dashboard/settings/stripe',       icon: CreditCard,   desc: 'Stripe Connect or PayPal'             },
       { label: 'Calendar Sync',     href: '/dashboard/settings/calendar-sync',icon: CalendarSync, desc: 'Google, Apple, iCal'              },
       { label: 'Email & Resend',    href: '/dashboard/settings/email',        icon: Mail,         desc: 'Sender domain, templates'         },
       { label: 'Webhooks & API',    href: '/dashboard/settings/webhooks',     icon: Webhook,      desc: 'Endpoints, secret keys'           },
