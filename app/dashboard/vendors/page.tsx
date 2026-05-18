@@ -2,9 +2,10 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus } from 'lucide-react';
+import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
+import AddVendorSlideOver from '@/components/vendors/AddVendorSlideOver';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -138,18 +139,30 @@ export default function VendorsPage() {
   const [search, setSearch]     = useState('');
   const [tierFilter, setTierFilter] = useState<VendorTier | 'All'>('All');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [addOpen, setAddOpen]   = useState(false);
+  const [vendors, setVendors]   = useState(VENDORS);
 
-  const filtered = VENDORS.filter(v => {
+  const handleVendorAdded = (v: { id: string; name: string; role: string; email: string; phone?: string; location?: string; tier: string }) => {
+    setVendors(prev => [{
+      id: v.id, name: v.name, role: v.category ?? v.role, tier: (v.tier as VendorTier) ?? 'Pending',
+      color: 'bg-zinc-500', email: v.email, phone: v.phone, location: v.location,
+      eventsCompleted: 0, avgRating: 0, reviews: [], contractStatus: 'none',
+    } as Vendor, ...prev]);
+  };
+
+  const filtered = vendors.filter(v => {
     const matchSearch = v.name.toLowerCase().includes(search.toLowerCase()) ||
                         v.role.toLowerCase().includes(search.toLowerCase());
     const matchTier   = tierFilter === 'All' || v.tier === tierFilter;
     return matchSearch && matchTier;
   });
 
-  const avgOverall = VENDORS.reduce((s, v) => s + v.avgRating, 0) / VENDORS.length;
+  const avgOverall = vendors.length > 0 ? vendors.reduce((s, v) => s + v.avgRating, 0) / vendors.length : 0;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <>
+      <AddVendorSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleVendorAdded as Parameters<typeof AddVendorSlideOver>[0]['onAdded']} />
+      <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -159,7 +172,7 @@ export default function VendorsPage() {
           </h1>
           <p className="text-zinc-400 mt-1">Manage your professional network and agency team.</p>
         </div>
-        <button onClick={() => addToast('Add vendor panel opened.', 'info')}
+        <button onClick={() => setAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
           <UserPlus className="w-4 h-4" />
           Add New
@@ -309,18 +322,20 @@ export default function VendorsPage() {
 
                       {/* Actions */}
                       <div className="flex gap-2">
-                        <button onClick={() => addToast(`Message sent to ${vendor.name}.`, 'info')}
+                        <a href={`mailto:${vendor.email}?subject=Re: ${vendor.name} — Event Inquiry`}
                           className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all">
-                          <Send className="w-3 h-3" /> Message
-                        </button>
-                        <button onClick={() => addToast(`Contract management opened for ${vendor.name}.`, 'info')}
+                          <Send className="w-3 h-3" /> Email
+                        </a>
+                        {vendor.phone && (
+                          <a href={`tel:${vendor.phone}`}
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
+                            <Phone className="w-3 h-3" />
+                          </a>
+                        )}
+                        <a href={`/dashboard/contracts?vendor=${encodeURIComponent(vendor.name)}`}
                           className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
                           <FileText className="w-3 h-3" /> Contracts
-                        </button>
-                        <button onClick={() => addToast(`Vendor profile opened for ${vendor.name}.`, 'info')}
-                          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
-                          <Users className="w-3 h-3" /> Full Profile
-                        </button>
+                        </a>
                       </div>
                     </div>
                   </motion.div>
@@ -330,6 +345,6 @@ export default function VendorsPage() {
           );
         })}
       </div>
-    </div>
+    </>
   );
 }

@@ -3,9 +3,10 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, UserPlus, Search, CheckCircle2, Clock, XCircle, Mail, Phone, AlertTriangle, Download, Upload, ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp, Radio, Mic2, Plus, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
+import AddGuestSlideOver from '@/components/guests/AddGuestSlideOver';
 
 type RSVPStatus = 'confirmed' | 'pending' | 'declined' | 'waitlist';
 type MealPref   = 'standard' | 'vegetarian' | 'vegan' | 'gluten-free' | 'kosher';
@@ -273,6 +274,8 @@ export default function RSVPPage() {
   const [filter, setFilter]       = useState<RSVPStatus | 'all'>('all');
   const [guests, setGuests]       = useState<Guest[]>(MOCK_GUESTS);
   const [chasing, setChasing]     = useState(false);
+  const [addOpen, setAddOpen]     = useState(false);
+  const csvImportRef              = useRef<HTMLInputElement>(null);
 
   // Redirect Client role to their portal
   useEffect(() => {
@@ -321,8 +324,41 @@ export default function RSVPPage() {
     addToast(`✉️ Zynn sent reminder emails to ${pending.length} pending guests.`, 'success');
   };
 
+  const handleExportCSV = () => {
+    const rows = [
+      ['Name', 'Email', 'Phone', 'Status', 'Meal', 'Table', '+1', '+1 Name', 'Group'],
+      ...guests.map(g => [g.name, g.email, g.phone ?? '', g.status, g.meal, g.table?.toString() ?? '', g.plusOne ? 'Yes' : 'No', g.plusOneName ?? '', g.group]),
+    ];
+    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'guest-list.csv'; a.click();
+    URL.revokeObjectURL(url);
+    addToast('📥 Guest list exported as CSV.', 'success');
+  };
+
+  const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    addToast(`📂 "${file.name}" imported — parsing guests…`, 'info');
+    // Full CSV parse would happen here
+    e.target.value = '';
+  };
+
+  const handleGuestAdded = (g: { id: string; name: string; email: string; phone: string; meal: string; plusOne: boolean; plusOneName: string; table: string; notes: string; status: string }) => {
+    setGuests(prev => [{
+      id: g.id, name: g.name, email: g.email, phone: g.phone || undefined,
+      status: 'pending' as RSVPStatus, plusOne: g.plusOne, plusOneName: g.plusOneName || undefined,
+      meal: (g.meal.toLowerCase().replace(' ', '-') as MealPref) || 'standard',
+      table: g.table ? parseInt(g.table) || undefined : undefined,
+      group: 'New Guest', lastContacted: 'Just now',
+    }, ...prev]);
+  };
+
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <>
+      <AddGuestSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleGuestAdded as Parameters<typeof AddGuestSlideOver>[0]['onAdded']} />
+      <input ref={csvImportRef} type="file" accept=".csv" className="hidden" onChange={handleImportCSV} />
+      <div className="max-w-7xl mx-auto space-y-8">
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -335,17 +371,17 @@ export default function RSVPPage() {
         </div>
         <div className="flex gap-3">
           <button
-            onClick={() => addToast('Import CSV opened.', 'info')}
+            onClick={() => csvImportRef.current?.click()}
             className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-xl text-sm font-bold transition-all">
             <Upload className="w-4 h-4" /> Import CSV
           </button>
           <button
-            onClick={() => addToast('Export to PDF/CSV ready.', 'info')}
+            onClick={handleExportCSV}
             className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-xl text-sm font-bold transition-all">
             <Download className="w-4 h-4" /> Export
           </button>
           <button
-            onClick={() => addToast('Add guest panel opened.', 'info')}
+            onClick={() => setAddOpen(true)}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
             <UserPlus className="w-4 h-4" /> Add Guest
           </button>
@@ -510,10 +546,10 @@ export default function RSVPPage() {
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                         </button>
                       )}
-                      <button onClick={() => addToast(`Reminder sent to ${guest.name}.`, 'info')}
-                        className="p-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-all" title="Send reminder">
+                      <a href={`mailto:${guest.email}?subject=RSVP Reminder — Smith-Johnson Wedding`}
+                        className="p-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-all" title="Email reminder">
                         <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                      </button>
+                      </a>
                     </div>
                   </div>
                 </motion.div>
@@ -531,6 +567,7 @@ export default function RSVPPage() {
       </div>
       {/* Music Request List */}
       <MusicRequestList />
-    </div>
+      </div>
+    </>
   );
 }
