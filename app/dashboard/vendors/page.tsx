@@ -2,10 +2,11 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink } from 'lucide-react';
+import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink, Edit2, UserMinus, DollarSign, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import AddVendorSlideOver from '@/components/vendors/AddVendorSlideOver';
+import EditVendorSlideOver from '@/components/vendors/EditVendorSlideOver';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,7 @@ interface Vendor {
   contractStatus: ContractStatus;
   lastEvent?: string;
   nextEvent?: string;
+  vendorSplit?: string;
 }
 
 // ── Mock Data ────────────────────────────────────────────────────────────────
@@ -42,7 +44,7 @@ const VENDORS: Vendor[] = [
   {
     id: 'v1', name: 'Elite Catering NY', role: 'Catering', tier: 'Preferred', color: 'bg-emerald-500',
     email: 'contact@elitecatering.com', phone: '555-0201', location: 'New York, NY',
-    eventsCompleted: 14, avgRating: 4.8,
+    eventsCompleted: 14, avgRating: 4.8, vendorSplit: '$3,500',
     reviews: [
       { eventName: 'Smith-Johnson Wedding', date: 'Oct 2026', rating: 5, comment: 'Exceptional service. Handled the last-minute dietary changes flawlessly.' },
       { eventName: 'Davis Anniversary', date: 'Sep 2026', rating: 4.5, comment: 'Great food, slightly late on dessert setup.' },
@@ -136,11 +138,33 @@ function StarRating({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg
 
 export default function VendorsPage() {
   const { addToast } = useAppStore();
-  const [search, setSearch]     = useState('');
-  const [tierFilter, setTierFilter] = useState<VendorTier | 'All'>('All');
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [addOpen, setAddOpen]   = useState(false);
-  const [vendors, setVendors]   = useState(VENDORS);
+  const [search, setSearch]         = useState('');
+  const [tierFilter, setTierFilter]  = useState<VendorTier | 'All'>('All');
+  const [expanded, setExpanded]      = useState<string | null>(null);
+  const [addOpen, setAddOpen]        = useState(false);
+  const [editVendor, setEditVendor]  = useState<Vendor | null>(null);
+  const [unassignId, setUnassignId]  = useState<string | null>(null);
+  const [unassignNote, setUnassignNote] = useState('');
+  const [vendors, setVendors]        = useState(VENDORS);
+
+  const handleVendorSaved = (updated: Pick<Vendor, 'id' | 'name' | 'role' | 'email' | 'phone' | 'location' | 'vendorSplit'>) => {
+    setVendors(prev => prev.map(v => v.id === updated.id ? { ...v, ...updated } : v));
+  };
+
+  const handleUnassign = (vendorId: string) => {
+    const v = vendors.find(v => v.id === vendorId);
+    if (!v) return;
+    addToast(`${v.name} unassigned from this event. Notification sent.`, 'success');
+    setUnassignId(null);
+    setUnassignNote('');
+    // In production: remove from event-vendor join table
+  };
+
+  const handleSendLink = (vendor: Vendor) => {
+    const link = `https://zyntune.site/v/${vendor.id}/portal`;
+    navigator.clipboard?.writeText(link).catch(() => {});
+    addToast(`🔗 Vendor link for ${vendor.name} copied to clipboard.`, 'success');
+  };
 
   const handleVendorAdded = (v: { id: string; name: string; category: string; email: string; phone?: string; location?: string; tier: string; notes?: string }) => {
     setVendors(prev => [{
@@ -162,6 +186,38 @@ export default function VendorsPage() {
   return (
     <>
       <AddVendorSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleVendorAdded} />
+      <EditVendorSlideOver open={!!editVendor} vendor={editVendor} onClose={() => setEditVendor(null)} onSaved={handleVendorSaved} />
+
+      {/* Unassign Confirm Modal */}
+      <AnimatePresence>
+        {unassignId && (() => {
+          const v = vendors.find(v => v.id === unassignId);
+          return (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={() => setUnassignId(null)}>
+              <motion.div initial={{ scale: 0.95, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 8 }}
+                className="bg-[#111] border border-white/10 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+                <h3 className="text-base font-black text-white mb-1">Unassign Vendor?</h3>
+                <p className="text-xs text-zinc-500 mb-4">Remove <span className="text-white font-bold">{v?.name}</span> from this event. They will be notified.</p>
+                <textarea value={unassignNote} onChange={e => setUnassignNote(e.target.value)}
+                  placeholder="Optional reason / note to vendor…"
+                  rows={3}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50 resize-none mb-4" />
+                <div className="flex gap-2">
+                  <button onClick={() => handleUnassign(unassignId)}
+                    className="flex-1 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-400 rounded-xl text-sm font-bold transition-all">
+                    Unassign
+                  </button>
+                  <button onClick={() => setUnassignId(null)}
+                    className="flex-1 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-xl text-sm font-medium transition-all border border-white/10">
+                    Cancel
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
       <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -320,11 +376,19 @@ export default function VendorsPage() {
                         ))}
                       </div>
 
+                      {/* Vendor Split */}
+                      {vendor.vendorSplit && (
+                        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-black/30 border border-white/5">
+                          <span className="text-xs text-zinc-400 flex items-center gap-1.5"><DollarSign className="w-3 h-3 text-emerald-400" /> Vendor Split</span>
+                          <span className="text-sm font-black text-emerald-400">{vendor.vendorSplit}</span>
+                        </div>
+                      )}
+
                       {/* Actions */}
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 flex-wrap">
                         <a href={`mailto:${vendor.email}?subject=Re: ${vendor.name} — Event Inquiry`}
                           className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all">
-                          <Send className="w-3 h-3" /> Email
+                          <Mail className="w-3 h-3" /> Email
                         </a>
                         {vendor.phone && (
                           <a href={`tel:${vendor.phone}`}
@@ -332,10 +396,22 @@ export default function VendorsPage() {
                             <Phone className="w-3 h-3" />
                           </a>
                         )}
+                        <button onClick={() => setEditVendor(vendor)}
+                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
+                          <Edit2 className="w-3 h-3" /> Edit
+                        </button>
+                        <button onClick={() => handleSendLink(vendor)}
+                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20 rounded-xl text-xs font-bold transition-all">
+                          <Link2 className="w-3 h-3" /> Vendor Link
+                        </button>
                         <a href={`/dashboard/contracts?vendor=${encodeURIComponent(vendor.name)}`}
-                          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
+                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
                           <FileText className="w-3 h-3" /> Contracts
                         </a>
+                        <button onClick={() => setUnassignId(vendor.id)}
+                          className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all">
+                          <UserMinus className="w-3 h-3" /> Unassign
+                        </button>
                       </div>
                     </div>
                   </motion.div>
