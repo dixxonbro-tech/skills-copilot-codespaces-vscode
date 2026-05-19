@@ -32,7 +32,7 @@ function FieldRow({ label, desc, locked, lockedReason, children }: {
       <div className="sm:w-48 shrink-0">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold text-white">{label}</p>
-          {locked && <Lock className="w-3 h-3 text-zinc-600" title={lockedReason} />}
+          {locked && <Lock className="w-3 h-3 text-zinc-600" />}
         </div>
         {desc && <p className="text-[11px] text-zinc-600 mt-0.5">{desc}</p>}
         {locked && lockedReason && <p className="text-[10px] text-zinc-700 mt-1">{lockedReason}</p>}

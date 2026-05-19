@@ -142,9 +142,9 @@ export default function VendorsPage() {
   const [addOpen, setAddOpen]   = useState(false);
   const [vendors, setVendors]   = useState(VENDORS);
 
-  const handleVendorAdded = (v: { id: string; name: string; role: string; email: string; phone?: string; location?: string; tier: string }) => {
+  const handleVendorAdded = (v: { id: string; name: string; category: string; email: string; phone?: string; location?: string; tier: string; notes?: string }) => {
     setVendors(prev => [{
-      id: v.id, name: v.name, role: v.category ?? v.role, tier: (v.tier as VendorTier) ?? 'Pending',
+      id: v.id, name: v.name, role: v.category, tier: (v.tier as VendorTier) ?? 'Pending',
       color: 'bg-zinc-500', email: v.email, phone: v.phone, location: v.location,
       eventsCompleted: 0, avgRating: 0, reviews: [], contractStatus: 'none',
     } as Vendor, ...prev]);
@@ -161,7 +161,7 @@ export default function VendorsPage() {
 
   return (
     <>
-      <AddVendorSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleVendorAdded as Parameters<typeof AddVendorSlideOver>[0]['onAdded']} />
+      <AddVendorSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleVendorAdded} />
       <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
