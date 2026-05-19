@@ -8,7 +8,7 @@ import {
   LayoutDashboard, CalendarDays, DollarSign, Users, CreditCard,
   FileText, PieChart, FileBarChart, LayoutTemplate, HelpCircle,
   Settings, ChevronRight, Clock, ShieldCheck, Calendar,
-  MessageSquare,
+  MessageSquare, Radio, UserCheck,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 import ProfileSheet from './ProfileSheet';
@@ -28,8 +28,10 @@ const navItems: NavItem[] = [
   { name: 'Zynn AI',          href: '/dashboard/zynn-ai',                   icon: LogoIcon,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
   { name: 'Events',           href: '/dashboard/events',                    icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client', 'DJ', 'Vendor'] },
   { name: 'Calendar',         href: '/dashboard/calendar',                  icon: Calendar,        roles: ['Mastermind', 'Coordinator', 'DJ', 'Client'] },
+  { name: 'CRM',              href: '/dashboard/crm',                       icon: UserCheck,       roles: ['Mastermind', 'Coordinator'], badge: 'NEW', badgeColor: 'emerald' },
   { name: 'Tasks',            href: '/dashboard/tasks',                     icon: Clock,           roles: ['Mastermind', 'Coordinator', 'Vendor'] },
-  { name: 'Vendors & Staff',  href: '/dashboard/vendors',                   icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'DJ Booth',         href: '/dashboard/dj-booth',                  icon: Radio,           roles: ['Mastermind', 'DJ'], badge: 'LIVE', badgeColor: 'rose' },
+  { name: 'Vendors',          href: '/dashboard/vendors',                   icon: Users,           roles: ['Mastermind', 'Coordinator'] },
   { name: 'Staff Management', href: '/dashboard/settings/staff-management', icon: ShieldCheck,     roles: ['Mastermind'] },
   { name: 'Financials',       href: '/dashboard/financials',                icon: CreditCard,      roles: ['Mastermind'] },
   { name: 'Payments',         href: '/dashboard/payments',                  icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },

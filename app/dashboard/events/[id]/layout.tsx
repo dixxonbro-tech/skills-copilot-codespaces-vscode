@@ -15,7 +15,7 @@ import { use } from 'react';
 import {
   ArrowLeft, Radio, Edit3, ListOrdered, Users, LayoutGrid,
   Users2, CheckSquare, MessageSquare, Globe, LayoutDashboard,
-  Calendar, MapPin, ChevronRight,
+  Calendar, MapPin, ChevronRight, DollarSign,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
@@ -33,6 +33,7 @@ const WORKSPACE_TABS: WorkspaceTab[] = [
   { name: 'Live Timeline', slug: 'timeline',     icon: Radio,           badge: 'LIVE', badgeColor: 'rose',    roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
   { name: 'Run of Show',   slug: 'run-of-show',  icon: ListOrdered,     badge: 'ROS',  badgeColor: 'rose',    roles: ['Mastermind', 'Coordinator', 'DJ'] },
   { name: 'Editor',        slug: 'editor',       icon: Edit3,                                                  roles: ['Mastermind', 'Coordinator'] },
+  { name: 'Budget',        slug: 'budget',       icon: DollarSign,                                             roles: ['Mastermind', 'Coordinator', 'Client'] },
   { name: 'Guests',        slug: 'guests',       icon: Users,                                                  roles: ['Mastermind', 'Coordinator', 'Client'] },
   { name: 'Floor Plan',    slug: 'floor-plan',   icon: LayoutGrid,                                             roles: ['Mastermind', 'Coordinator'] },
   { name: 'Vendors',       slug: 'vendors',      icon: Users2,                                                 roles: ['Mastermind', 'Coordinator'] },

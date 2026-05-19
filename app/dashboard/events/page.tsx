@@ -2,7 +2,7 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
-import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, DollarSign } from 'lucide-react';
+import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, DollarSign, LayoutGrid, List, ArrowDownToLine } from 'lucide-react';
 import EventCard, { EventData, EventType } from '@/components/events/EventCard';
 import EventPipeline from '@/components/events/EventPipeline';
 import Link from 'next/link';
@@ -146,7 +146,9 @@ function ClientEventsView() {
 function StandardEventsHub() {
   const [filter, setFilter] = useState<EventType | 'All'>('All');
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'grid' | 'pipeline'>('pipeline');
+  const [view, setView] = useState<'cards' | 'list' | 'pipeline'>('pipeline');
+  const [showNewProspect, setShowNewProspect] = useState(false);
+  const [showImport, setShowImport] = useState(false);
 
   const filteredEvents = mockEvents.filter(event => {
     const matchesFilter = filter === 'All' || event.type === filter;
@@ -156,73 +158,124 @@ function StandardEventsHub() {
   });
 
   return (
-    <div className="max-w-[1800px] mx-auto space-y-8">
-      {/* View Toggle — only shown when in grid mode */}
-      {view === 'grid' && (
-        <>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
-              <p className="text-zinc-400 mt-1">Manage and track all your upcoming events.</p>
-            </div>
-            <div className="flex items-center gap-3">
-              {/* View Toggle */}
-              <div className="flex bg-white/5 border border-white/10 rounded-lg p-0.5">
-                <button onClick={() => setView('grid')}
-                  className="px-3 py-1.5 rounded-md text-xs font-bold transition-all bg-indigo-500/20 text-indigo-300">
-                  Cards
-                </button>
-                <button onClick={() => setView('pipeline')}
-                  className="px-3 py-1.5 rounded-md text-xs font-bold transition-all text-zinc-500">
-                  Pipeline
-                </button>
-              </div>
-              <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
-                <Plus className="w-4 h-4" /> Create Event
+    <div className="max-w-[1800px] mx-auto space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
+          <p className="text-zinc-400 mt-1 text-sm">Manage your full event lifecycle — from prospect to completion.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* View Toggle */}
+          <div className="flex bg-white/5 border border-white/10 rounded-lg p-0.5">
+            {([['cards', LayoutGrid], ['list', List], ['pipeline', ArrowRight]] as const).map(([v, Icon]) => (
+              <button
+                key={v}
+                onClick={() => setView(v as 'cards' | 'list' | 'pipeline')}
+                title={v.charAt(0).toUpperCase() + v.slice(1) + ' view'}
+                className={`p-2 rounded-md text-xs font-bold transition-all ${view === v ? 'bg-indigo-500/20 text-indigo-300' : 'text-zinc-500 hover:text-zinc-300'}`}
+              >
+                <Icon className="w-4 h-4" />
               </button>
-            </div>
+            ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4 justify-between bg-white/5 border border-white/10 p-4 rounded-xl backdrop-blur-sm">
-            <div className="relative w-full sm:w-96">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input type="text" placeholder="Search events or clients..." value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
-              <Filter className="w-4 h-4 text-zinc-500 mr-2 shrink-0" />
-              {eventTypes.map(type => (
-                <button key={type} onClick={() => setFilter(type as EventType | 'All')}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                    filter === type ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-transparent text-zinc-400 hover:text-zinc-200 border border-transparent hover:border-white/10'
-                  }`}>{type}</button>
-              ))}
-            </div>
-          </div>
+          {/* Import Existing */}
+          <button
+            onClick={() => setShowImport(true)}
+            className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-lg text-sm font-medium transition-colors"
+          >
+            <ArrowDownToLine className="w-4 h-4" /> IMPORT
+          </button>
 
-          {filteredEvents.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredEvents.map((event, index) => (
-                <EventCard key={event.id} event={event} index={index} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <Search className="w-8 h-8 text-zinc-500" />
-              </div>
-              <h3 className="text-xl font-medium text-white mb-2">No events found</h3>
-              <p className="text-zinc-400 max-w-md mx-auto">
-                We couldn&apos;t find any events matching your current filters. Try adjusting your search or create a new event.
-              </p>
-            </div>
-          )}
-        </>
+          {/* New Prospect */}
+          <button
+            onClick={() => setShowNewProspect(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-colors shadow-lg shadow-indigo-500/25"
+          >
+            <Plus className="w-4 h-4" /> New Prospect
+          </button>
+        </div>
+      </div>
+
+      {/* Search & Filters — shown in card/list modes */}
+      {view !== 'pipeline' && (
+        <div className="flex flex-col sm:flex-row items-center gap-4 justify-between bg-white/5 border border-white/10 p-4 rounded-xl backdrop-blur-sm">
+          <div className="relative w-full sm:w-96">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+            <input type="text" placeholder="Search events or clients..." value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
+            <Filter className="w-4 h-4 text-zinc-500 mr-2 shrink-0" />
+            {eventTypes.map(type => (
+              <button key={type} onClick={() => setFilter(type as EventType | 'All')}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                  filter === type ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-transparent text-zinc-400 hover:text-zinc-200 border border-transparent hover:border-white/10'
+                }`}>{type}</button>
+            ))}
+          </div>
+        </div>
       )}
 
-      {/* Pipeline View — the main CRM-driven view */}
-      {view === 'pipeline' && <EventPipeline />}
+      {/* Cards View */}
+      {view === 'cards' && (
+        filteredEvents.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event, index) => (
+              <EventCard key={event.id} event={event} index={index} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-20 text-center border border-white/5 rounded-2xl bg-white/[0.02]">
+            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+              <Search className="w-8 h-8 text-zinc-500" />
+            </div>
+            <h3 className="text-xl font-medium text-white mb-2">No events found</h3>
+            <p className="text-zinc-400 max-w-md mx-auto">Adjust your filters or create a new event.</p>
+          </div>
+        )
+      )}
+
+      {/* List View */}
+      {view === 'list' && (
+        <div className="rounded-xl border border-white/10 overflow-hidden">
+          <table className="w-full">
+            <thead className="border-b border-white/10 bg-white/3">
+              <tr>
+                {['Event', 'Type', 'Date', 'Client', 'Guests', 'Budget', 'Status'].map(h => (
+                  <th key={h} className="px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest text-zinc-500">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredEvents.map(event => (
+                <tr key={event.id} className="border-t border-white/5 hover:bg-white/3 transition-colors group cursor-pointer"
+                  onClick={() => window.location.href = `/dashboard/events/${event.id}`}
+                >
+                  <td className="px-4 py-3 text-sm font-semibold text-white">{event.name}</td>
+                  <td className="px-4 py-3 text-xs text-zinc-500">{event.type}</td>
+                  <td className="px-4 py-3 text-xs text-zinc-400">{event.date}</td>
+                  <td className="px-4 py-3 text-xs text-zinc-400">{event.clientName}</td>
+                  <td className="px-4 py-3 text-xs text-zinc-400">{event.guestCount}</td>
+                  <td className="px-4 py-3 text-xs text-zinc-400">${event.budget.toLocaleString()}</td>
+                  <td className="px-4 py-3">
+                    <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
+                      event.status === 'Confirmed' ? 'text-violet-400 bg-violet-500/10 border-violet-500/20' :
+                      event.status === 'In Progress' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' :
+                      'text-blue-400 bg-blue-500/10 border-blue-500/20'
+                    }`}>{event.status}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Pipeline View */}
+      {view === 'pipeline' && <EventPipeline onViewChange={setView} />}
     </div>
   );
 }

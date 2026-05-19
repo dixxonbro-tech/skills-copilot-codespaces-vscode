@@ -7,9 +7,10 @@ import ToastContainer from '@/components/ui/ToastContainer';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
-import { usePathname } from 'next/navigation';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
@@ -21,6 +22,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   useServiceWorker();
 
   // Hydrate tasks from Supabase on mount
@@ -79,6 +81,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="h-16 border-b border-white/10 flex items-center px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50">
           <div className="flex-1" />
           <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3">
+            {/* Global Back Button */}
+            <button
+              onClick={() => router.back()}
+              title="Go back"
+              className="hidden md:flex p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+
             {/* Global Search */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-text">
               <Search className="w-4 h-4 text-zinc-400" />
@@ -88,6 +100,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className="bg-transparent border-none focus:outline-none text-sm text-white placeholder:text-zinc-500 w-48"
               />
             </div>
+          </div>
 
             {/* Quick Actions */}
             <div className="flex items-center gap-2">
