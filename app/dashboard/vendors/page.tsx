@@ -345,6 +345,7 @@ export default function VendorsPage() {
           );
         })}
       </div>
+      </div>
     </>
   );
 }
