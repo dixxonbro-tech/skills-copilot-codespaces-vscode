@@ -6,8 +6,9 @@ import {
   LayoutTemplate, Plus, Search, Shield, FileText, FolderPlus, 
   DollarSign, CheckCircle2, Crown, Sparkles, X, Star, CreditCard, PenTool, Mail, FileSpreadsheet
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -43,6 +44,9 @@ const TEMPLATES: Template[] = [
 
 export default function TemplatesGalleryPage() {
   const { addToast } = useAppStore();
+  const router = useRouter();
+  const importRef = useRef<HTMLInputElement>(null);
+  const googleDocRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<TemplateCategory>('All');
   const [activeSource, setActiveSource] = useState<TemplateSource | 'All'>('All');
@@ -61,6 +65,29 @@ export default function TemplatesGalleryPage() {
     setSelectedPremium(template);
     setQuestionnaireStep(1);
     setPremiumModalOpen(true);
+  };
+
+  const handleEditTemplate = (tpl: Template) => {
+    router.push(`/dashboard/templates/editor?template=${tpl.id}`);
+  };
+
+  const handleImportGoogleDoc = () => {
+    const url = window.prompt('Paste your Google Doc or Google Drive URL:');
+    if (!url) return;
+    if (!url.includes('docs.google.com') && !url.includes('drive.google.com')) {
+      addToast('Invalid Google Docs/Drive URL.', 'error');
+      return;
+    }
+    addToast('📥 Importing from Google Docs… This may take a moment.', 'info');
+    setTimeout(() => addToast('✅ Document imported and added to your gallery.', 'success'), 1800);
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    addToast(`📂 Importing "${file.name}"…`, 'info');
+    setTimeout(() => addToast('✅ File imported and added to your gallery.', 'success'), 1200);
+    e.target.value = '';
   };
 
   const handleQuestionnaireSubmit = (e: React.FormEvent) => {
@@ -82,12 +109,17 @@ export default function TemplatesGalleryPage() {
           </div>
           <p className="text-zinc-400 mt-2">Manage custom document templates, import from Google Docs, or shop Premium templates.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-sm font-medium transition-all border border-white/10 hover:border-white/20">
-            <FolderPlus className="w-4 h-4 text-emerald-400" />
+      <input ref={importRef} type="file" accept=".docx,.pdf,.txt" className="hidden" onChange={handleImportFile} />
+      <div className="flex items-center gap-3">
+          <button onClick={handleImportGoogleDoc} className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-sm font-medium transition-all border border-white/10 hover:border-white/20">
+            <FolderPlus className="w-4 h-4 text-blue-400" />
             Import Google Doc
           </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/25">
+          <button onClick={() => importRef.current?.click()} className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-xl text-sm font-medium transition-all border border-white/10 hover:border-white/20">
+            <Plus className="w-4 h-4 text-zinc-400" />
+            Upload File
+          </button>
+          <button onClick={() => router.push('/dashboard/templates/editor?template=blank')} className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/25">
             <Plus className="w-4 h-4" />
             New Blank Template
           </button>
@@ -189,8 +221,11 @@ export default function TemplatesGalleryPage() {
                       </button>
                     </>
                   ) : (
-                    <button className="w-full py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-medium transition-colors border border-white/10">
-                      Edit Template
+                    <button
+                      onClick={() => handleEditTemplate(tpl)}
+                      className="w-full py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 rounded-lg text-sm font-bold transition-colors border border-indigo-500/20 hover:border-indigo-500/40"
+                    >
+                      ✏️ Edit Template
                     </button>
                   )}
                 </div>

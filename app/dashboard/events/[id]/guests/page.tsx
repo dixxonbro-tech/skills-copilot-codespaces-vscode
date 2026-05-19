@@ -277,12 +277,20 @@ export default function RSVPPage() {
   const [addOpen, setAddOpen]     = useState(false);
   const csvImportRef              = useRef<HTMLInputElement>(null);
 
-  // Redirect Client role to their portal
+  // Redirect Client role to their portal (defer to avoid blank flash)
   useEffect(() => {
     if (role === 'Client') {
       router.replace('/dashboard/events/1/portal');
     }
   }, [role, router]);
+
+  // Guests filtered *before* any early return so hooks are always called consistently
+  const filtered = guests.filter(g => {
+    const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||
+                        g.email.toLowerCase().includes(search.toLowerCase());
+    const matchFilter = filter === 'all' || g.status === filter;
+    return matchSearch && matchFilter;
+  });
 
   if (role === 'Client') {
     return (
@@ -294,13 +302,6 @@ export default function RSVPPage() {
       </div>
     );
   }
-
-  const filtered = guests.filter(g => {
-    const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||
-                        g.email.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === 'all' || g.status === filter;
-    return matchSearch && matchFilter;
-  });
 
   const confirmed  = guests.filter(g => g.status === 'confirmed');
   const pending    = guests.filter(g => g.status === 'pending');
