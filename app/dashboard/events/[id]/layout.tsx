@@ -11,7 +11,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { use } from 'react';
+import { use, useEffect } from 'react';
 import {
   ArrowLeft, Radio, Edit3, ListOrdered, Users, LayoutGrid,
   Users2, CheckSquare, MessageSquare, Globe, LayoutDashboard,
@@ -67,7 +67,13 @@ export default function EventWorkspaceLayout({
 }) {
   const { id } = use(params);
   const pathname = usePathname();
-  const { role } = useAppStore();
+  const { role, setActiveEventId } = useAppStore();
+
+  // Phase 1 — auto-populate event context so Settings pages know which event we're in
+  useEffect(() => {
+    setActiveEventId(id);
+    return () => setActiveEventId(null); // clear when leaving workspace
+  }, [id, setActiveEventId]);
 
   const event = MOCK_EVENTS[id] ?? {
     name: `Event #${id}`,

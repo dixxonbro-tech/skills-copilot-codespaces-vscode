@@ -2,16 +2,24 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap, ArrowUpRight, X, Calendar, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
+
+const MOCK_EVENTS_SETTINGS: Record<string, { name: string; date: string; location: string; type: string }> = {
+  '1': { name: 'Smith-Johnson Wedding',  date: 'Oct 15, 2026', location: 'The Grand Estate, NY', type: 'Wedding'       },
+  '2': { name: 'TechCorp Annual Summit', date: 'Nov 02, 2026', location: 'Moscone Center, SF',   type: 'Corporate'     },
+  '3': { name: 'Summer Vibes Festival',  date: 'Jul 20, 2026', location: 'Golden Gate Park',     type: 'Concert'       },
+  '4': { name: 'Davis Anniversary Gala', date: 'Sep 05, 2026', location: 'Ritz Carlton, Chicago',type: 'Private Party' },
+};
 
 const tabs = ['Owner Profile', 'Company Settings', 'Staff & HR', 'Extended Settings', 'Resilience & AI'];
 
 export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
-  const { isOnline, setIsOnline, lastSyncedAt, pendingChangesCount } = useAppStore();
+  const { isOnline, setIsOnline, lastSyncedAt, pendingChangesCount, activeEventId, setActiveEventId } = useAppStore();
+  const activeEvent = activeEventId ? MOCK_EVENTS_SETTINGS[activeEventId] : null;
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -35,6 +43,44 @@ export default function SystemSettingsPage() {
         </h1>
         <p className="text-zinc-400 mt-1">Manage your personal profile, company details, and Zyntune configurations.</p>
       </div>
+
+      {/* Phase 1 — Event Context Card */}
+      {activeEvent && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+          className="p-5 rounded-2xl border border-indigo-500/25 bg-gradient-to-r from-indigo-500/8 to-purple-500/5 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[9px] font-black text-indigo-400/70 uppercase tracking-widest">Opened from Event</p>
+              <p className="text-base font-black text-white mt-0.5 truncate">{activeEvent.name}</p>
+              <div className="flex items-center gap-4 mt-1 flex-wrap">
+                <span className="text-[11px] text-indigo-300/60 flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />{activeEvent.date}
+                </span>
+                <span className="text-[11px] text-indigo-300/60 flex items-center gap-1">
+                  <MapPin className="w-3 h-3" />{activeEvent.location}
+                </span>
+              </div>
+            </div>
+            <button onClick={() => setActiveEventId(null)} className="p-1 text-indigo-500/40 hover:text-indigo-400 transition-colors shrink-0">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'Event Workspace', href: `/dashboard/events/${activeEventId}` },
+              { label: 'Budget',          href: `/dashboard/events/${activeEventId}/budget` },
+              { label: 'Guests',          href: `/dashboard/events/${activeEventId}/guests` },
+              { label: 'Vendors',         href: `/dashboard/events/${activeEventId}/vendors` },
+              { label: 'Timeline',        href: `/dashboard/events/${activeEventId}/timeline` },
+            ].map(({ label, href }) => (
+              <Link key={label} href={href}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-300 text-xs font-bold transition-all">
+                {label} <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       <div className="flex border-b border-white/10">
         {tabs.map(tab => (

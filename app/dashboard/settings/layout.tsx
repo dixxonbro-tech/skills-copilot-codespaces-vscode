@@ -11,11 +11,19 @@ import Link from 'next/link';
 import {
   User, Lock, Bell, Building, Globe, CreditCard,
   Users, Shield, Zap, Database, Webhook, Mail,
-  CalendarSync, Bot, ChevronRight, LogOut,
+  CalendarSync, Bot, ChevronRight, LogOut, ArrowLeft, Calendar, X,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
+
+// Mirror of the MOCK_EVENTS from the event workspace layout
+const SETTINGS_EVENT_LOOKUP: Record<string, { name: string; date: string }> = {
+  '1': { name: 'Smith-Johnson Wedding',  date: 'Oct 15, 2026' },
+  '2': { name: 'TechCorp Annual Summit', date: 'Nov 02, 2026' },
+  '3': { name: 'Summer Vibes Festival',  date: 'Jul 20, 2026' },
+  '4': { name: 'Davis Anniversary Gala', date: 'Sep 05, 2026' },
+};
 
 const SETTINGS_NAV = [
   {
@@ -63,7 +71,9 @@ const SETTINGS_NAV = [
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { addToast } = useAppStore();
+  const { addToast, activeEventId, setActiveEventId } = useAppStore();
+
+  const activeEvent = activeEventId ? SETTINGS_EVENT_LOOKUP[activeEventId] : null;
 
   const handleLogout = async () => {
     try {
@@ -80,6 +90,28 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
       {/* ── Settings sidebar ──────────────────────────────────────────── */}
       <aside className="w-64 shrink-0 border-r border-white/10 bg-[#09090c] flex flex-col sticky top-0 h-screen overflow-y-auto">
+        {/* Event context banner — shown when navigated from an event workspace */}
+        {activeEvent && (
+          <div className="mx-3 mt-4 p-3 rounded-xl border border-indigo-500/25 bg-indigo-500/8 space-y-2">
+            <div className="flex items-start justify-between gap-1">
+              <div className="min-w-0">
+                <p className="text-[9px] font-black text-indigo-400/70 uppercase tracking-widest">Event Context</p>
+                <p className="text-xs font-bold text-indigo-200 truncate mt-0.5">{activeEvent.name}</p>
+                <p className="text-[10px] text-indigo-400/50 flex items-center gap-1 mt-0.5">
+                  <Calendar className="w-2.5 h-2.5" />{activeEvent.date}
+                </p>
+              </div>
+              <button onClick={() => setActiveEventId(null)} className="p-0.5 text-indigo-500/50 hover:text-indigo-400 transition-colors shrink-0">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <Link href={`/dashboard/events/${activeEventId}`}
+              className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors">
+              <ArrowLeft className="w-3 h-3" /> Back to Event Workspace
+            </Link>
+          </div>
+        )}
+
         <div className="px-5 pt-6 pb-4 border-b border-white/10">
           <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-1">Mastermind</p>
           <h2 className="text-lg font-black text-white">Settings</h2>
