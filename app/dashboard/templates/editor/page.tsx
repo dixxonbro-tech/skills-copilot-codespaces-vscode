@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
@@ -93,7 +93,21 @@ function execFormat(cmd: string, value?: string) {
   document.execCommand(cmd, false, value);
 }
 
+// ── Main Export ─────────────────────────────────────────────────────────────
+// useSearchParams() requires Suspense in Next.js 13+ static rendering
 export default function TemplateEditorPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center h-64">
+        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    }>
+      <TemplateEditorInner />
+    </Suspense>
+  );
+}
+
+function TemplateEditorInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { addToast } = useAppStore();
