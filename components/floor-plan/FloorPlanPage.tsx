@@ -75,34 +75,58 @@ const INITIAL_ELEMENTS: FloorElement[] = [
 
 export default function FloorPlanPage() {
   const { addToast } = useAppStore();
-  const [tables, setTables]       = useState<TableItem[]>(INITIAL_TABLES);
-  const [elements]                = useState<FloorElement[]>(INITIAL_ELEMENTS);
-  const [selected, setSelected]   = useState<string | null>('t6');
-  const [dragging, setDragging]   = useState<string | null>(null);
-  const [zoom, setZoom]           = useState(100);
-  const floorRef                  = useRef<HTMLDivElement>(null);
+  const [tables, setTables]         = useState<TableItem[]>(INITIAL_TABLES);
+  const [elements]                  = useState<FloorElement[]>(INITIAL_ELEMENTS);
+  const [selected, setSelected]     = useState<string | null>(null);
+  const [dragging, setDragging]     = useState<string | null>(null);
+  const [zoom, setZoom]             = useState(100);
+  const [activePanel, setActivePanel] = useState<'detail' | 'assign'>('detail');
+  const floorRef                    = useRef<HTMLDivElement>(null);
+
+  // Drag-vs-click disambiguation
+  const dragOrigin   = useRef<{ x: number; y: number } | null>(null);
+  const didDrag      = useRef(false);
+  const DRAG_THRESHOLD = 5; // px
 
   const totalSeats   = tables.reduce((s, t) => s + t.seats, 0);
   const seatedGuests = tables.reduce((s, t) => s + t.guests.length, 0);
-  const unseated     = 127 - seatedGuests; // from guest list
+  const unseated     = 127 - seatedGuests;
 
   const selectedTable = tables.find(t => t.id === selected);
 
+  // ── Pointer handlers with drag threshold ────────────────────────────────
   const handleMouseDown = (id: string) => (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelected(id);
+    dragOrigin.current = { x: e.clientX, y: e.clientY };
+    didDrag.current = false;
     setDragging(id);
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!dragging || !floorRef.current) return;
+    if (!dragging || !floorRef.current || !dragOrigin.current) return;
+    const dx = Math.abs(e.clientX - dragOrigin.current.x);
+    const dy = Math.abs(e.clientY - dragOrigin.current.y);
+    if (!didDrag.current && dx < DRAG_THRESHOLD && dy < DRAG_THRESHOLD) return;
+    didDrag.current = true;
     const rect = floorRef.current.getBoundingClientRect();
     const x = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
     const y = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
     setTables(prev => prev.map(t => t.id === dragging ? { ...t, x, y } : t));
   };
 
-  const handleMouseUp = () => setDragging(null);
+  const handleMouseUp = (id?: string) => () => {
+    if (!didDrag.current && id) {
+      // It was a click — select the table and open detail panel
+      setSelected(id);
+    }
+    setDragging(null);
+    dragOrigin.current = null;
+  };
+
+  const handleCanvasClick = () => {
+    if (!didDrag.current) setSelected(null);
+    didDrag.current = false;
+  };
 
   const addTable = (shape: TableShape) => {
     const config = SHAPE_CONFIG[shape];
@@ -200,10 +224,10 @@ export default function FloorPlanPage() {
           <div
             ref={floorRef}
             onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            onClick={() => setSelected(null)}
-            className="relative bg-[#0c0c0c] border border-white/10 rounded-2xl overflow-hidden cursor-crosshair"
+            onMouseUp={() => { setDragging(null); dragOrigin.current = null; }}
+            onMouseLeave={() => { setDragging(null); dragOrigin.current = null; }}
+            onClick={handleCanvasClick}
+            className={`relative bg-[#0c0c0c] border border-white/10 rounded-2xl overflow-hidden ${dragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
             style={{ height: '500px', transform: `scale(${zoom / 100})`, transformOrigin: 'top left' }}
           >
             {/* Grid */}
@@ -228,7 +252,7 @@ export default function FloorPlanPage() {
               );
             })}
 
-            {/* Tables (draggable) */}
+            {/* Tables (drag + click) */}
             {tables.map(table => {
               const isSelected = selected === table.id;
               const isFull = table.guests.length >= table.seats;
@@ -238,22 +262,23 @@ export default function FloorPlanPage() {
               return (
                 <div key={table.id}
                   onMouseDown={handleMouseDown(table.id)}
-                  className={`absolute flex flex-col items-center cursor-grab active:cursor-grabbing transition-shadow ${
+                  onMouseUp={handleMouseUp(table.id)}
+                  className={`absolute flex flex-col items-center select-none transition-shadow ${
                     isSelected ? 'z-20' : 'z-10'
-                  }`}
+                  } ${dragging === table.id ? 'cursor-grabbing' : 'cursor-grab'}`}
                   style={{ left: `${table.x}%`, top: `${table.y}%`, transform: 'translate(-50%, -50%)' }}>
                   <div className={`${sizeClass} ${shapeClass} border-2 flex items-center justify-center transition-all ${
                     isSelected
-                      ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30'
+                      ? 'border-indigo-500 bg-indigo-500/20 shadow-lg shadow-indigo-500/30 scale-110'
                       : isFull
-                        ? 'border-emerald-500/30 bg-emerald-500/10'
-                        : 'border-white/20 bg-white/5 hover:border-white/30'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 hover:scale-105'
+                        : 'border-white/20 bg-white/5 hover:border-white/30 hover:scale-105'
                   }`}>
                     <span className="text-[9px] font-black text-white leading-tight text-center">
                       {table.guests.length}/{table.seats}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-bold mt-1 whitespace-nowrap ${isSelected ? 'text-indigo-300' : 'text-zinc-600'}`}>
+                  <span className={`text-[8px] font-bold mt-1 whitespace-nowrap transition-colors ${isSelected ? 'text-indigo-300' : 'text-zinc-600'}`}>
                     {table.name}
                   </span>
                 </div>
