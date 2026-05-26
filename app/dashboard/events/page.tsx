@@ -2,23 +2,21 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
-import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, DollarSign, LayoutGrid, List, ArrowDownToLine } from 'lucide-react';
-import EventCard, { EventData, EventType } from '@/components/events/EventCard';
+import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, LayoutGrid, List, ArrowDownToLine, RefreshCw, Info } from 'lucide-react';
+import EventCard, { EventData, EventType, EventStatus } from '@/components/events/EventCard';
 import EventPipeline from '@/components/events/EventPipeline';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
 import { motion } from 'framer-motion';
+import { useEvents } from '@/hooks/useEvents';
 
-// Mock Data — full roster for coordinators/masterminds
-const mockEvents: EventData[] = [
-  { id: '1', name: 'Smith-Johnson Wedding', type: 'Wedding', date: 'Oct 15, 2026', time: '4:00 PM', location: 'The Grand Estate, NY', clientName: 'Sarah Smith', guestCount: 150, status: 'Planning', budget: 45000, progress: 65, imageUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=800' },
-  { id: '2', name: 'TechCorp Annual Summit', type: 'Corporate', date: 'Nov 02, 2026', time: '9:00 AM', location: 'Moscone Center, SF', clientName: 'TechCorp Inc.', guestCount: 800, status: 'Confirmed', budget: 120000, progress: 85, imageUrl: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=800' },
-  { id: '3', name: 'Summer Vibes Festival', type: 'Concert', date: 'Jul 20, 2026', time: '12:00 PM', location: 'Golden Gate Park', clientName: 'LiveMusic Productions', guestCount: 5000, status: 'In Progress', budget: 250000, progress: 45, imageUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&q=80&w=800' },
-  { id: '4', name: 'Davis Anniversary Gala', type: 'Private Party', date: 'Sep 05, 2026', time: '7:00 PM', location: 'Ritz Carlton, Chicago', clientName: 'Michael Davis', guestCount: 75, status: 'Planning', budget: 15000, progress: 15, imageUrl: 'https://images.unsplash.com/photo-1530103862676-de8892b12fa6?auto=format&fit=crop&q=80&w=800' },
-];
-
-// Client only sees their single event
-const clientEvent = mockEvents[0];
+// Static fallback used only by ClientEventsView
+const clientFallbackEvent: EventData = {
+  id: '1', name: 'Smith-Johnson Wedding', type: 'Wedding', date: 'Oct 15, 2026', time: '4:00 PM',
+  location: 'The Grand Estate, NY', clientName: 'Sarah Smith', guestCount: 150,
+  status: 'Planning', budget: 45000, progress: 65,
+  imageUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=800',
+};
 
 const eventTypes: (EventType | 'All')[] = ['All', 'Wedding', 'Corporate', 'Concert', 'Private Party'];
 
@@ -32,7 +30,7 @@ function ClientEventsView() {
       {/* My Event Header */}
       <div>
         <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">Your Event</p>
-        <h1 className="text-3xl font-black tracking-tight text-white">{clientEvent.name}</h1>
+        <h1 className="text-3xl font-black tracking-tight text-white">{clientFallbackEvent.name}</h1>
         <p className="text-zinc-400 mt-1 text-sm">Your event account, mood boards, and collaboration — all in one place.</p>
       </div>
 
@@ -45,15 +43,15 @@ function ClientEventsView() {
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center text-white text-lg font-black shrink-0">SJ</div>
               <div>
-                <h2 className="text-xl font-black text-white">{clientEvent.name}</h2>
-                <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded">{clientEvent.status}</span>
+                <h2 className="text-xl font-black text-white">{clientFallbackEvent.name}</h2>
+                <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded">{clientFallbackEvent.status}</span>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {[
-                { icon: Calendar, label: clientEvent.date, sub: clientEvent.time },
-                { icon: MapPin, label: clientEvent.location, sub: '' },
-                { icon: Users, label: `${clientEvent.guestCount} Guests`, sub: '' },
+                { icon: Calendar, label: clientFallbackEvent.date, sub: clientFallbackEvent.time },
+                { icon: MapPin, label: clientFallbackEvent.location, sub: '' },
+                { icon: Users, label: `${clientFallbackEvent.guestCount} Guests`, sub: '' },
                 { icon: Clock, label: `${daysUntil} Days Away`, sub: '' },
               ].map(({ icon: Icon, label, sub }) => (
                 <div key={label} className="flex items-center gap-2 text-zinc-300">
@@ -150,7 +148,25 @@ function StandardEventsHub() {
   const [showNewProspect, setShowNewProspect] = useState(false);
   const [showImport, setShowImport] = useState(false);
 
-  const filteredEvents = mockEvents.filter(event => {
+  // Live Supabase data with mock fallback
+  const { events: liveEvents, loading, error, refresh, usingMockData } = useEvents();
+
+  // Shape live events to EventData for EventCard
+  const allEvents: EventData[] = liveEvents.map(e => ({
+    id: e.id,
+    name: e.name,
+    type: e.type as EventType,
+    date: e.date,
+    time: e.time,
+    location: e.location,
+    clientName: e.clientName,
+    guestCount: e.guestCount,
+    status: e.status as EventStatus,
+    budget: e.budget,
+    progress: 50,  // computed from tasks in future
+  }));
+
+  const filteredEvents = allEvents.filter(event => {
     const matchesFilter = filter === 'All' || event.type === filter;
     const matchesSearch = event.name.toLowerCase().includes(search.toLowerCase()) ||
                           event.clientName.toLowerCase().includes(search.toLowerCase());
@@ -159,11 +175,31 @@ function StandardEventsHub() {
 
   return (
     <div className="max-w-[1800px] mx-auto space-y-6">
+
+      {/* Live data status banner */}
+      {usingMockData && !loading && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold">
+          <Info className="w-4 h-4 shrink-0" />
+          <span>Showing demo data. <a href="/auth/login" className="underline hover:text-amber-300">Sign in</a> to load your real events.</span>
+          <button onClick={refresh} className="ml-auto flex items-center gap-1 hover:text-amber-300 transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" /> Retry
+          </button>
+        </motion.div>
+      )}
+      {error && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+          <Info className="w-4 h-4" /> {error}
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
-          <p className="text-zinc-400 mt-1 text-sm">Manage your full event lifecycle — from prospect to completion.</p>
+          <p className="text-zinc-400 mt-1 text-sm">
+            {loading ? 'Loading events…' : `${allEvents.length} event${allEvents.length !== 1 ? 's' : ''} · Manage your full event lifecycle.`}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           {/* View Toggle */}
