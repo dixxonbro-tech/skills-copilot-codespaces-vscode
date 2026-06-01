@@ -1,7 +1,8 @@
 'use client';
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { useInventory, type UIInventoryItem } from '@/hooks/useInventory';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Package, Search, Plus, AlertTriangle, CheckCircle2, BarChart3, Filter, Grid, List, Edit3, Trash2, ArrowUp, ArrowDown, Tag, Palette, Move, Eye, ChevronDown, X, Save, Check, Copy } from 'lucide-react';
 
@@ -35,7 +36,7 @@ interface DecorKit {
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
-const INVENTORY: InventoryItem[] = [
+const RICH_INVENTORY: InventoryItem[] = [
   { id: '1', sku: 'DCR-001', name: 'Acrylic Seating Chart Frame',   category: 'Signage',      qty: 8,   minQty: 2, reserved: 3, color: 'Clear',         status: 'In Stock',    eventAssigned: 'Smith-Johnson Wedding', kitGroup: 'Modern Elegance' },
   { id: '2', sku: 'DCR-002', name: 'Gold Candelabra (3-arm)',        category: 'Decor',        qty: 12,  minQty: 4, reserved: 6, color: 'Gold',           status: 'In Stock',    eventAssigned: 'Smith-Johnson Wedding', kitGroup: 'Garden Romantic' },
   { id: '3', sku: 'LIN-001', name: 'Ivory Satin Tablecloth (90")',   category: 'Linens',       qty: 3,   minQty: 5, reserved: 0, color: 'Ivory',          status: 'Low Stock'   },
@@ -47,6 +48,30 @@ const INVENTORY: InventoryItem[] = [
   { id: '9', sku: 'SIG-001', name: 'Neon "Mr & Mrs" Sign',           category: 'Signage',      qty: 2,   minQty: 1, reserved: 1,  color: 'White',         status: 'In Stock'    },
   { id:'10', sku: 'DCR-003', name: 'Pampas Grass Bundle (Large)',    category: 'Decor',        qty: 1,   minQty: 3, reserved: 1, color: 'Cream',           status: 'Low Stock',  kitGroup: 'Boho Luxe'               },
 ];
+
+/** Derive page-local InventoryItem status from quantity vs threshold */
+function deriveStatus(qty: number, minQty: number): ItemStatus {
+  if (qty === 0) return 'Out of Stock';
+  if (qty <= minQty) return 'Low Stock';
+  return 'In Stock';
+}
+
+/** Map hook's UIInventoryItem → page-local InventoryItem */
+function toLocalItem(ui: UIInventoryItem): InventoryItem {
+  const reserved = Math.max(0, ui.quantity - ui.availableQty);
+  const qty = ui.quantity;
+  const minQty = ui.lowStockThreshold;
+  return {
+    id: ui.id,
+    name: ui.name,
+    sku: ui.sku,
+    category: (ui.category.charAt(0).toUpperCase() + ui.category.slice(1)) as ItemCategory,
+    qty,
+    minQty,
+    reserved,
+    status: deriveStatus(qty, minQty),
+  };
+}
 
 const DECOR_KITS: DecorKit[] = [
   { id: 'k1', name: 'Garden Romantic',  theme: 'Dusty Rose & Sage, soft candlelight, lush florals',     emoji: '🌸', items: ['2','8'],        color: 'from-rose-500/10 to-emerald-500/10 border-rose-500/20'    },
@@ -168,7 +193,13 @@ function DecorKitCustomizer({
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function InventoryManagerPage() {
-  const [items,    setItems]    = useState<InventoryItem[]>(INVENTORY);
+  const { items: hookItems, loading, usingMockData, adjustQuantity } = useInventory();
+
+  // Fall back to rich mock data for demo; map hook items when authenticated
+  const items = useMemo<InventoryItem[]>(() => {
+    if (usingMockData) return RICH_INVENTORY;
+    return hookItems.map(toLocalItem);
+  }, [hookItems, usingMockData]);
   const [category, setCategory] = useState<ItemCategory | 'All'>('All');
   const [search,   setSearch]   = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
@@ -346,14 +377,14 @@ export default function InventoryManagerPage() {
                         <div className="col-span-1 flex items-center justify-center">
                           <div className="flex items-center gap-1">
                             <button
-                              onClick={() => setItems((prev) => prev.map((x) => x.id === item.id ? { ...x, qty: Math.max(0, x.qty - 1) } : x))}
+                              onClick={() => { if (!usingMockData) { adjustQuantity(item.id, -1); } }}
                               className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-400"
                             >
                               <ArrowDown className="w-2.5 h-2.5" />
                             </button>
                             <span className="text-sm font-black text-white tabular-nums w-8 text-center">{item.qty}</span>
                             <button
-                              onClick={() => setItems((prev) => prev.map((x) => x.id === item.id ? { ...x, qty: x.qty + 1 } : x))}
+                              onClick={() => { if (!usingMockData) { adjustQuantity(item.id, 1); } }}
                               className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-400"
                             >
                               <ArrowUp className="w-2.5 h-2.5" />

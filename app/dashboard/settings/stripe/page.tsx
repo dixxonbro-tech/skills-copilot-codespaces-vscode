@@ -1,28 +1,60 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CreditCard, Check, ChevronRight, Building, AlertTriangle, ExternalLink } from 'lucide-react';
+import { CreditCard, Check, ChevronRight, Building, AlertTriangle, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 
 type PayoutMethod = 'stripe' | 'paypal' | 'none';
 
-export default function PayoutMethodsPage() {
+function PayoutMethodsInner() {
   const { addToast } = useAppStore();
+  const searchParams = useSearchParams();
   const [selected, setSelected] = useState<PayoutMethod>('none');
   const [connecting, setConnecting] = useState(false);
 
-  const handleConnect = async (method: PayoutMethod) => {
+  // Handle OAuth return from Stripe
+  useEffect(() => {
+    const connected = searchParams.get('connected');
+    const error     = searchParams.get('error');
+    if (connected === '1') {
+      setSelected('stripe');
+      addToast('✅ Stripe Connect linked! Payouts enabled.', 'success');
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (error) {
+      const msg = error === 'denied' ? 'Stripe Connect was cancelled.' : 'Failed to connect Stripe. Please try again.';
+      addToast(msg, 'warning');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [searchParams, addToast]);
+
+  const handleConnectStripe = async () => {
+    setConnecting(true);
+    try {
+      // Get the current session token to pass to the OAuth init endpoint
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('Please log in to connect Stripe.', 'warning');
+        setConnecting(false);
+        return;
+      }
+      // Redirect to OAuth initiation route (server handles the Stripe redirect)
+      window.location.href = `/api/stripe/connect?token=${session.access_token}`;
+    } catch {
+      addToast('Could not initiate Stripe Connect. Try again.', 'warning');
+      setConnecting(false);
+    }
+  };
+
+  const handleConnectPayPal = async () => {
     setConnecting(true);
     await new Promise(r => setTimeout(r, 1200));
     setConnecting(false);
-    setSelected(method);
-    addToast(
-      method === 'stripe'
-        ? '✅ Stripe Connect linked! Payouts enabled.'
-        : '✅ PayPal account linked! Payouts enabled.',
-      'success'
-    );
+    setSelected('paypal');
+    addToast('✅ PayPal account linked! Payouts enabled.', 'success');
   };
 
   return (
@@ -110,7 +142,7 @@ export default function PayoutMethodsPage() {
             </div>
           ) : (
             <button
-              onClick={() => handleConnect('stripe')}
+              onClick={() => handleConnectStripe()}
               disabled={connecting}
               className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-70 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2"
             >
@@ -182,7 +214,7 @@ export default function PayoutMethodsPage() {
             </div>
           ) : (
             <button
-              onClick={() => handleConnect('paypal')}
+              onClick={() => handleConnectPayPal()}
               disabled={connecting}
               className="w-full py-2.5 bg-[#0070ba] hover:bg-[#005ea6] disabled:opacity-70 text-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2"
             >
@@ -192,5 +224,13 @@ export default function PayoutMethodsPage() {
         </motion.div>
       </div>
     </div>
+  );
+}
+
+export default function PayoutMethodsPage() {
+  return (
+    <Suspense fallback={null}>
+      <PayoutMethodsInner />
+    </Suspense>
   );
 }

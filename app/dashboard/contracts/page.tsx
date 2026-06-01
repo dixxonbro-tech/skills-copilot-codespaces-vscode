@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PenTool, FileText, CheckCircle2, Clock, AlertTriangle, Download, Send, Trash2, Plus, X, Undo2, User } from 'lucide-react';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useContracts, type UIContract } from '@/hooks/useContracts';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,12 +26,30 @@ interface ContractDocument {
 
 // ── Mock Data ────────────────────────────────────────────────────────────────
 
-const MOCK_CONTRACTS: ContractDocument[] = [
+const RICH_CONTRACTS: ContractDocument[] = [
   { id: 'c1', title: 'Wedding Coordination Agreement', clientName: 'Sarah & James Smith-Johnson', eventName: 'Smith-Johnson Wedding', status: 'signed', sentDate: 'Jul 10, 2026', signedDate: 'Jul 12, 2026', amount: 45000, signerEmail: 'sarah.johnson@email.com' },
   { id: 'c2', title: 'Corporate Event Package', clientName: 'TechCorp Inc.', eventName: 'TechCorp Annual Summit', status: 'viewed', sentDate: 'Aug 05, 2026', expiresDate: 'Sep 05, 2026', amount: 48000, signerEmail: 'events@techcorp.com' },
   { id: 'c3', title: 'DJ Services Agreement', clientName: 'Marcus & Julia Davis', eventName: 'Davis Anniversary Gala', status: 'sent', sentDate: 'Sep 01, 2026', expiresDate: 'Sep 15, 2026', amount: 3500, signerEmail: 'm.davis@email.com' },
   { id: 'c4', title: 'Floral Design Contract', clientName: 'Bloom Florals', eventName: 'Smith-Johnson Wedding', status: 'draft', amount: 4200, signerEmail: 'orders@bloomflorals.com' },
 ];
+
+/** Map a UIContract from the hook to the page's local ContractDocument type. */
+function uiToContract(ui: UIContract): ContractDocument {
+  const fmtDate = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined;
+  return {
+    id: ui.id,
+    title: ui.title,
+    clientName: ui.clientName,
+    eventName: '', // hook doesn't carry event name; filled downstream if needed
+    status: ui.status as ContractStatus,
+    sentDate: fmtDate(ui.createdAt),
+    signedDate: fmtDate(ui.signedAt),
+    expiresDate: fmtDate(ui.expiresAt),
+    amount: ui.totalValue,
+    signerEmail: ui.clientEmail,
+  };
+}
 
 // ── Status Config ────────────────────────────────────────────────────────────
 
@@ -189,9 +208,17 @@ function SignaturePad({ onSave, onCancel }: { onSave: (dataUrl: string) => void;
 
 export default function ContractsPage() {
   const { addToast } = useAppStore();
-  const [contracts, setContracts] = useState<ContractDocument[]>(MOCK_CONTRACTS);
+  const hook = useContracts();
+  // Local override state only used in mock-data mode
+  const [localContracts, setLocalContracts] = useState<ContractDocument[]>(RICH_CONTRACTS);
   const [signingId, setSigningId]  = useState<string | null>(null);
   const [filter, setFilter]        = useState<ContractStatus | 'all'>('all');
+
+  // Derive page-level contracts from the hook when authenticated, otherwise use rich fallback
+  const contracts: ContractDocument[] = useMemo(() => {
+    if (hook.usingMockData) return localContracts;
+    return hook.contracts.map(uiToContract);
+  }, [hook.contracts, hook.usingMockData, localContracts]);
 
   const filtered = contracts.filter(c => filter === 'all' || c.status === filter);
   const signedCount  = contracts.filter(c => c.status === 'signed').length;
@@ -199,18 +226,26 @@ export default function ContractsPage() {
   const totalValue   = contracts.filter(c => c.status === 'signed').reduce((s, c) => s + c.amount, 0);
 
   const handleSign = (contractId: string, _dataUrl: string) => {
-    setContracts(prev =>
-      prev.map(c => c.id === contractId ? { ...c, status: 'signed' as ContractStatus, signedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) } : c)
-    );
+    if (!hook.usingMockData) {
+      hook.updateContract(contractId, { status: 'signed', signed_at: new Date().toISOString() } as any);
+    } else {
+      setLocalContracts(prev =>
+        prev.map(c => c.id === contractId ? { ...c, status: 'signed' as ContractStatus, signedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) } : c)
+      );
+    }
     setSigningId(null);
     const contract = contracts.find(c => c.id === contractId);
     addToast(`✅ "${contract?.title}" signed successfully. Audit trail generated.`, 'success');
   };
 
   const handleSend = (contractId: string) => {
-    setContracts(prev =>
-      prev.map(c => c.id === contractId ? { ...c, status: 'sent' as ContractStatus, sentDate: 'Today' } : c)
-    );
+    if (!hook.usingMockData) {
+      hook.updateContract(contractId, { status: 'sent' } as any);
+    } else {
+      setLocalContracts(prev =>
+        prev.map(c => c.id === contractId ? { ...c, status: 'sent' as ContractStatus, sentDate: 'Today' } : c)
+      );
+    }
     const contract = contracts.find(c => c.id === contractId);
     addToast(`📧 Contract sent to ${contract?.signerEmail} for signature.`, 'info');
   };

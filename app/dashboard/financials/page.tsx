@@ -4,7 +4,8 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight, Upload, AlertTriangle, Users, Plus, Filter, ChevronDown, CheckCircle2, Clock, FileText, BarChart3, Lock, Activity, Download } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useFinancials, type UILedgerItem } from '@/hooks/useFinancials';
 
 type LedgerItemStatus = 'paid' | 'pending' | 'overdue' | 'disputed';
 type LedgerItemType = 'income' | 'expense';
@@ -21,7 +22,7 @@ interface LedgerItem {
   marginImpact?: number;
 }
 
-const LEDGER_ITEMS: LedgerItem[] = [
+const MOCK_LEDGER_ITEMS: LedgerItem[] = [
   { id: 'li1', vendor: 'TechCorp Inc.', description: 'Annual Summit — Full Package', amount: 48000, type: 'income', status: 'paid', event: 'TechCorp Annual Summit', date: 'Nov 02', marginImpact: 0 },
   { id: 'li2', vendor: 'Sarah Smith', description: 'Smith-Johnson Wedding — 50% Deposit', amount: 22500, type: 'income', status: 'paid', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: 0 },
   { id: 'li3', vendor: 'LiveMusic Productions', description: 'Summer Vibes — Stage Fee', amount: 95000, type: 'income', status: 'pending', event: 'Summer Vibes Festival', date: 'Jul 20', marginImpact: 0 },
@@ -31,6 +32,15 @@ const LEDGER_ITEMS: LedgerItem[] = [
   { id: 'li7', vendor: 'Lumina Pro Audio', description: 'AV Package & Setup', amount: -6800, type: 'expense', status: 'paid', event: 'TechCorp Annual Summit', date: 'Nov 02', marginImpact: 0 },
   { id: 'li8', vendor: 'Bloom Florals', description: 'Floral Design & Install', amount: -4200, type: 'expense', status: 'disputed', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: -0.9 },
 ];
+
+function uiToLedgerItem(item: UILedgerItem): LedgerItem {
+  return {
+    id: item.id, vendor: item.category, description: item.description,
+    amount: item.type === 'expense' ? -Math.abs(item.amount) : item.amount,
+    type: item.type, status: item.status as LedgerItemStatus,
+    event: item.eventId ?? '', date: new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }),
+  };
+}
 
 const EVENT_PROFITABILITY = [
   { event: 'Smith-Johnson Wedding', revenue: 45000, expenses: 36700, margin: 18.4, budgeted: 20.0, status: 'warning' as const },
@@ -58,6 +68,7 @@ function marginStatusColor(status: 'warning' | 'good' | 'great') {
 
 export default function FinancialsPage() {
   const { addToast } = useAppStore();
+  const { items: hookItems, loading, usingMockData, totalIncome: hookIncome, totalExpenses: hookExpenses } = useFinancials();
   const [filter, setFilter] = useState<'all' | LedgerItemType>('all');
   const [uploadLoading, setUploadLoading] = useState(false);
   const [liveMargin, setLiveMargin] = useState(31.2);
@@ -72,11 +83,16 @@ export default function FinancialsPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const filtered = LEDGER_ITEMS.filter(i => filter === 'all' || i.type === filter);
-  const totalRevenue = LEDGER_ITEMS.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
-  const totalExpenses = Math.abs(LEDGER_ITEMS.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0));
+  const ledgerItems = useMemo(() => {
+    if (usingMockData) return MOCK_LEDGER_ITEMS;
+    return hookItems.map(uiToLedgerItem);
+  }, [hookItems, usingMockData]);
+
+  const filtered = ledgerItems.filter(i => filter === 'all' || i.type === filter);
+  const totalRevenue = usingMockData ? ledgerItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0) : hookIncome;
+  const totalExpenses = usingMockData ? Math.abs(ledgerItems.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0)) : hookExpenses;
   const netProfit = totalRevenue - totalExpenses;
-  const margin = ((netProfit / totalRevenue) * 100).toFixed(1);
+  const margin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : '0.0';
 
   const handleUpload = async () => {
     setUploadLoading(true);
@@ -87,7 +103,7 @@ export default function FinancialsPage() {
 
   const handleExportCSV = () => {
     const headers = ['Vendor', 'Description', 'Amount', 'Type', 'Status', 'Event', 'Date', 'Margin Impact'];
-    const rows = LEDGER_ITEMS.map(item => [
+    const rows = ledgerItems.map(item => [
       item.vendor,
       item.description,
       item.amount,

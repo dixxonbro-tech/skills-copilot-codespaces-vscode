@@ -1,10 +1,14 @@
 'use client';
 
+import { useMemo } from 'react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import { motion } from 'framer-motion';
 import { PieChart, TrendingUp, TrendingDown, DollarSign, Calendar, Users, Star, BarChart3, ArrowUpRight, ArrowDownRight, Target, Award, Clock } from 'lucide-react';
 
-const monthlyRevenue = [
+// ── Rich mock data (kept as fallback for unauthenticated / demo mode) ─────────
+
+const MOCK_MONTHLY_REVENUE = [
   { month: 'Jan', revenue: 8200, events: 2, margin: 38 },
   { month: 'Feb', revenue: 11400, events: 3, margin: 41 },
   { month: 'Mar', revenue: 9800, events: 2, margin: 35 },
@@ -19,26 +23,93 @@ const monthlyRevenue = [
   { month: 'Dec', revenue: 35200, events: 8, margin: 48 },
 ];
 
-const eventTypeBreakdown = [
-  { type: 'Weddings', revenue: 89400, count: 18, margin: 47, color: 'from-rose-500 to-pink-600', bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-400' },
-  { type: 'Corporate', revenue: 64200, count: 12, margin: 41, color: 'from-blue-500 to-indigo-600', bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400' },
-  { type: 'Concerts', revenue: 48600, count: 6, margin: 38, color: 'from-purple-500 to-violet-600', bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400' },
-  { type: 'Private', revenue: 21300, count: 9, margin: 52, color: 'from-emerald-500 to-teal-600', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400' },
+const EVENT_TYPE_COLORS: Record<string, { color: string; bg: string; border: string; text: string }> = {
+  Weddings: { color: 'from-rose-500 to-pink-600', bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-400' },
+  Wedding:  { color: 'from-rose-500 to-pink-600', bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-400' },
+  Corporate:{ color: 'from-blue-500 to-indigo-600', bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400' },
+  Concerts: { color: 'from-purple-500 to-violet-600', bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400' },
+  Concert:  { color: 'from-purple-500 to-violet-600', bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400' },
+  Private:  { color: 'from-emerald-500 to-teal-600', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400' },
+  'Private Party': { color: 'from-emerald-500 to-teal-600', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400' },
+  Social:   { color: 'from-amber-500 to-orange-600', bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-400' },
+};
+const DEFAULT_EVENT_COLOR = { color: 'from-zinc-500 to-zinc-600', bg: 'bg-zinc-500/10', border: 'border-zinc-500/20', text: 'text-zinc-400' };
+
+const MOCK_EVENT_TYPE_BREAKDOWN = [
+  { type: 'Weddings', revenue: 89400, count: 18, margin: 47, ...EVENT_TYPE_COLORS['Weddings'] },
+  { type: 'Corporate', revenue: 64200, count: 12, margin: 41, ...EVENT_TYPE_COLORS['Corporate'] },
+  { type: 'Concerts', revenue: 48600, count: 6, margin: 38, ...EVENT_TYPE_COLORS['Concerts'] },
+  { type: 'Private', revenue: 21300, count: 9, margin: 52, ...EVENT_TYPE_COLORS['Private'] },
 ];
 
-const topVendors = [
+const MOCK_TOP_VENDORS = [
   { name: 'Elite Catering NY', spend: 28400, events: 14, rating: 4.9, onTime: 98 },
   { name: 'Grand Estate Venue', spend: 41200, events: 8, rating: 4.8, onTime: 100 },
   { name: 'Lumina Pro Audio', spend: 14600, events: 11, rating: 4.7, onTime: 94 },
   { name: 'Bloom Florals', spend: 9800, events: 16, rating: 4.9, onTime: 97 },
 ];
 
-const maxRevenue = Math.max(...monthlyRevenue.map(m => m.revenue));
-
 export default function AnalyticsPage() {
-  const totalRevenue = monthlyRevenue.reduce((s, m) => s + m.revenue, 0);
-  const avgMargin = Math.round(monthlyRevenue.reduce((s, m) => s + m.margin, 0) / monthlyRevenue.length);
-  const totalEvents = monthlyRevenue.reduce((s, m) => s + m.events, 0);
+  const { analytics, loading, usingMockData } = useAnalytics();
+
+  // ── Derive chart-ready data from hook or rich mocks ────────────────────────
+
+  const monthlyRevenue = useMemo(() => {
+    if (usingMockData) return MOCK_MONTHLY_REVENUE;
+    return analytics.monthlyRevenue.map((m) => ({
+      month: m.month,
+      revenue: m.revenue,
+      events: 0,               // hook doesn't carry per-month event count
+      margin: m.expenses > 0 ? Math.round(((m.revenue - m.expenses) / m.revenue) * 100) : 0,
+    }));
+  }, [analytics.monthlyRevenue, usingMockData]);
+
+  const eventTypeBreakdown = useMemo(() => {
+    if (usingMockData) return MOCK_EVENT_TYPE_BREAKDOWN;
+    return analytics.eventTypeBreakdown.map((et) => {
+      const style = EVENT_TYPE_COLORS[et.type] ?? DEFAULT_EVENT_COLOR;
+      return {
+        type: et.type,
+        revenue: et.revenue,
+        count: et.count,
+        margin: 0,              // hook doesn't carry per-type margin
+        ...style,
+      };
+    });
+  }, [analytics.eventTypeBreakdown, usingMockData]);
+
+  const topVendors = useMemo(() => {
+    if (usingMockData) return MOCK_TOP_VENDORS;
+    return analytics.topVendors.map((v) => ({
+      name: v.name,
+      spend: 0,                 // hook doesn't carry vendor spend
+      events: 0,
+      rating: v.rating ?? 0,
+      onTime: 0,                // hook doesn't carry on-time %
+    }));
+  }, [analytics.topVendors, usingMockData]);
+
+  const maxRevenue = useMemo(
+    () => Math.max(...monthlyRevenue.map((m) => m.revenue), 1),
+    [monthlyRevenue],
+  );
+
+  // ── KPI values ─────────────────────────────────────────────────────────────
+
+  const totalRevenue = useMemo(() => {
+    if (!usingMockData) return analytics.totalRevenue;
+    return monthlyRevenue.reduce((s, m) => s + m.revenue, 0);
+  }, [analytics.totalRevenue, monthlyRevenue, usingMockData]);
+
+  const avgMargin = useMemo(() => {
+    if (!usingMockData) return analytics.margin;
+    return Math.round(monthlyRevenue.reduce((s, m) => s + m.margin, 0) / monthlyRevenue.length);
+  }, [analytics.margin, monthlyRevenue, usingMockData]);
+
+  const totalEvents = useMemo(() => {
+    if (!usingMockData) return analytics.eventCount;
+    return monthlyRevenue.reduce((s, m) => s + m.events, 0);
+  }, [analytics.eventCount, monthlyRevenue, usingMockData]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">

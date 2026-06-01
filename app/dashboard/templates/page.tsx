@@ -6,10 +6,11 @@ import {
   LayoutTemplate, Plus, Search, Shield, FileText, FolderPlus, 
   DollarSign, CheckCircle2, Crown, Sparkles, X, Star, CreditCard, PenTool, Mail, FileSpreadsheet
 } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { useTemplates, type UITemplate } from '@/hooks/useTemplates';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ interface Template {
 
 // ── Mock Data ────────────────────────────────────────────────────────────────
 
-const TEMPLATES: Template[] = [
+const RICH_TEMPLATES: Template[] = [
   { id: '1', name: 'Standard Wedding Contract', category: 'Contracts', source: 'Doc Drafter', preview: 'A comprehensive standard contract with {{Client_Name}} and {{Event_Date}} placeholders.' },
   { id: '2', name: 'Corporate Event Invoice', category: 'Invoices', source: 'Doc Drafter', preview: 'Clean invoice layout auto-filled from budget module.' },
   { id: '3', name: 'Client Onboarding Email', category: 'Email Drafts', source: 'Google Docs', preview: 'Welcome email imported directly from Google Drive.' },
@@ -54,7 +55,32 @@ export default function TemplatesGalleryPage() {
   const [selectedPremium, setSelectedPremium] = useState<Template | null>(null);
   const [questionnaireStep, setQuestionnaireStep] = useState(1);
 
-  const filteredTemplates = TEMPLATES.filter(t => {
+  // ── Hook ──────────────────────────────────────────────────────────────────
+  const {
+    templates: hookTemplates,
+    loading,
+    usingMockData,
+    addTemplate,
+    updateTemplate,
+    removeTemplate,
+    refresh,
+  } = useTemplates();
+
+  // Derive local Template[] from hook data, falling back to rich mock data
+  const templates = useMemo<Template[]>(() => {
+    if (usingMockData) return RICH_TEMPLATES;
+    return hookTemplates.map((t): Template => ({
+      id: t.id,
+      name: t.name,
+      category: (t.category as TemplateCategory) || 'Contracts',
+      source: (t.isPremium ? 'Premium' : t.source as TemplateSource) || 'Doc Drafter',
+      preview: t.description,
+      price: t.isPremium ? undefined : undefined,
+      description: t.description,
+    }));
+  }, [hookTemplates, usingMockData]);
+
+  const filteredTemplates = templates.filter(t => {
     const matchesSearch = t.name.toLowerCase().includes(search.toLowerCase());
     const matchesCat = activeCategory === 'All' || t.category === activeCategory;
     const matchesSource = activeSource === 'All' || t.source === activeSource;

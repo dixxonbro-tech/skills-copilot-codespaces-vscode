@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Clock, MapPin, Users, Link2, CheckCircle2, RefreshCw, ExternalLink, Calendar as CalIcon, Filter, Eye } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useEvents } from '@/hooks/useEvents';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -33,9 +34,9 @@ const COLOR_MAP: Record<EventColor, { bg: string; border: string; text: string; 
   sky:     { bg: 'bg-sky-500/15',     border: 'border-sky-500/30',     text: 'text-sky-300',     dot: 'bg-sky-500' },
 };
 
-// ── Mock Data ────────────────────────────────────────────────────────────────
+// ── Rich Mock Fallback ────────────────────────────────────────────────────────────
 
-const EVENTS: CalendarEvent[] = [
+const MOCK_EVENTS: CalendarEvent[] = [
   { id: 'e1',  title: 'Smith-Johnson Wedding',         date: '2026-10-15', time: '4:00 PM',  endTime: '10:30 PM', location: 'The Grand Estate, NY',   color: 'indigo',  category: 'event',    synced: true },
   { id: 'e2',  title: 'TechCorp Annual Summit',        date: '2026-11-08', time: '9:00 AM',  endTime: '6:00 PM',  location: 'Convention Center, NYC', color: 'rose',    category: 'event',    synced: true },
   { id: 'e3',  title: 'Davis Anniversary Gala',        date: '2026-09-20', time: '7:00 PM',  endTime: '11:00 PM', location: 'The Roosevelt Hotel',    color: 'emerald', category: 'event',    synced: true },
@@ -124,8 +125,19 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(9); // October = 9 (0-indexed)
   const [currentYear, setCurrentYear]   = useState(2026);
   const [selectedDate, setSelectedDate] = useState<string | null>('2026-10-15');
+  const { events: hookEvents, usingMockData } = useEvents();
   const [catFilter, setCatFilter]       = useState<CalendarEvent['category'] | 'all'>('all');
   const [view, setView]                 = useState<'month' | 'list'>('month');
+
+  const EVENTS = useMemo(() => {
+    if (usingMockData) return MOCK_EVENTS;
+    const COLORS: EventColor[] = ['indigo', 'rose', 'emerald', 'amber', 'purple', 'sky'];
+    return hookEvents.map((e, i) => ({
+      id: e.id, title: e.name, date: e.date, time: e.time || '12:00 PM', endTime: '',
+      location: e.location || '', color: COLORS[i % COLORS.length],
+      category: 'event' as const, synced: true,
+    }));
+  }, [hookEvents, usingMockData]);
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth);
   const firstDay    = getFirstDayOfMonth(currentYear, currentMonth);

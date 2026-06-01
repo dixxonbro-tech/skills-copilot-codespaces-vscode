@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { UserCheck, Plus, Search, Phone, Mail, Calendar, MessageSquare, Star, Filter, ChevronRight, Clock } from 'lucide-react';
+import { useCRM, type UICRMContact } from '@/hooks/useCRM';
 
 type LeadStatus = 'new' | 'contacted' | 'quoted' | 'booked' | 'lost';
 
@@ -21,14 +22,6 @@ interface Lead {
   source: 'calendar' | 'booking_widget' | 'referral' | 'manual';
 }
 
-const MOCK_LEADS: Lead[] = [
-  { id: '1', clientName: 'Jennifer & Mark Torres', email: 'jtorres@email.com', phone: '(555) 201-4422', eventType: 'Wedding', eventDate: 'Mar 14, 2027', budget: 55000, status: 'quoted', priority: 'high', lastContact: '2 hours ago', notes: 'Interested in full-service package. Needs venue recommendation.', source: 'booking_widget' },
-  { id: '2', clientName: 'Apex Technologies', email: 'events@apextech.io', phone: '(555) 800-1199', eventType: 'Corporate', eventDate: 'Feb 05, 2027', budget: 85000, status: 'contacted', priority: 'high', lastContact: 'Yesterday', notes: 'Annual company retreat. 200+ attendees. AV heavy.', source: 'calendar' },
-  { id: '3', clientName: 'Rachel Nguyen', email: 'rachel.n@gmail.com', phone: '(555) 303-7784', eventType: 'Birthday', eventDate: 'Jan 25, 2027', budget: 8000, status: 'new', priority: 'medium', lastContact: '3 days ago', notes: 'Sweet 16. Wants DJ and photo booth.', source: 'booking_widget' },
-  { id: '4', clientName: 'Downtown Art Gallery', email: 'director@downtownart.com', phone: '(555) 445-2200', eventType: 'Private Party', eventDate: 'Dec 20, 2026', budget: 12000, status: 'booked', priority: 'low', lastContact: '1 week ago', notes: 'Holiday gala. Contract signed.', source: 'referral' },
-  { id: '5', clientName: 'David & Claire Walsh', email: 'david.walsh@email.com', phone: '(555) 677-9933', eventType: 'Wedding', eventDate: 'Jun 06, 2027', budget: 72000, status: 'new', priority: 'high', lastContact: '1 day ago', notes: 'Inquiry via availability calendar. Hot lead.', source: 'calendar' },
-];
-
 const STATUS_CONFIG: Record<LeadStatus, { label: string; color: string }> = {
   new:       { label: 'New Lead',   color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
   contacted: { label: 'Contacted',  color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
@@ -43,11 +36,41 @@ const PRIORITY_DOT: Record<string, string> = {
   low: 'bg-zinc-600',
 };
 
+// Rich mock fallback for when hook has no real data
+const RICH_LEADS: Lead[] = [
+  { id: '1', clientName: 'Jennifer & Mark Torres', email: 'jtorres@email.com', phone: '(555) 201-4422', eventType: 'Wedding', eventDate: 'Mar 14, 2027', budget: 55000, status: 'quoted', priority: 'high', lastContact: '2 hours ago', notes: 'Interested in full-service package. Needs venue recommendation.', source: 'booking_widget' },
+  { id: '2', clientName: 'Apex Technologies', email: 'events@apextech.io', phone: '(555) 800-1199', eventType: 'Corporate', eventDate: 'Feb 05, 2027', budget: 85000, status: 'contacted', priority: 'high', lastContact: 'Yesterday', notes: 'Annual company retreat. 200+ attendees. AV heavy.', source: 'calendar' },
+  { id: '3', clientName: 'Rachel Nguyen', email: 'rachel.n@gmail.com', phone: '(555) 303-7784', eventType: 'Birthday', eventDate: 'Jan 25, 2027', budget: 8000, status: 'new', priority: 'medium', lastContact: '3 days ago', notes: 'Sweet 16. Wants DJ and photo booth.', source: 'booking_widget' },
+  { id: '4', clientName: 'Downtown Art Gallery', email: 'director@downtownart.com', phone: '(555) 445-2200', eventType: 'Private Party', eventDate: 'Dec 20, 2026', budget: 12000, status: 'booked', priority: 'low', lastContact: '1 week ago', notes: 'Holiday gala. Contract signed.', source: 'referral' },
+  { id: '5', clientName: 'David & Claire Walsh', email: 'david.walsh@email.com', phone: '(555) 677-9933', eventType: 'Wedding', eventDate: 'Jun 06, 2027', budget: 72000, status: 'new', priority: 'high', lastContact: '1 day ago', notes: 'Inquiry via availability calendar. Hot lead.', source: 'calendar' },
+];
+
+function crmToLead(c: UICRMContact): Lead {
+  const stageToStatus: Record<string, LeadStatus> = {
+    new: 'new', contacted: 'contacted', qualified: 'quoted', proposal: 'quoted',
+    negotiation: 'quoted', won: 'booked', lost: 'lost',
+  };
+  return {
+    id: c.id, clientName: c.name, email: c.email, phone: c.phone,
+    eventType: c.eventTypeInterest || 'General', eventDate: '',
+    budget: c.estimatedBudget ?? 0,
+    status: stageToStatus[c.stage] ?? 'new',
+    priority: c.score >= 80 ? 'high' : c.score >= 50 ? 'medium' : 'low',
+    lastContact: c.lastContactedAt ? new Date(c.lastContactedAt).toLocaleDateString() : 'Never',
+    notes: c.notes, source: (c.source as Lead['source']) ?? 'manual',
+  };
+}
+
 export default function CRMPage() {
-  const [leads] = useState<Lead[]>(MOCK_LEADS);
+  const { contacts: hookContacts, loading, usingMockData } = useCRM();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<LeadStatus | 'all'>('all');
   const [selected, setSelected] = useState<Lead | null>(null);
+
+  const leads = useMemo(() => {
+    if (usingMockData) return RICH_LEADS;
+    return hookContacts.map(crmToLead);
+  }, [hookContacts, usingMockData]);
 
   const filtered = leads.filter(l => {
     const q = search.toLowerCase();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStripeServer } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { sendEmail, paymentReceivedTemplate, paymentFailedTemplate } from "@/lib/email";
 import Stripe from "stripe";
 
 /**
@@ -245,13 +246,66 @@ export async function POST(req: Request) {
         break;
       }
 
+      // ──────────────────────────────────────────────────────────────────────
+      // Payment intent succeeded → send client receipt email
+      // ──────────────────────────────────────────────────────────────────────
+      case "payment_intent.succeeded": {
+        const pi = event.data.object as Stripe.PaymentIntent;
+        const clientEmail = pi.metadata?.client_email ?? pi.receipt_email;
+        const clientName  = pi.metadata?.client_name ?? 'Valued Client';
+        const eventName   = pi.metadata?.event_name ?? 'your event';
+        const amount      = `$${(pi.amount_received / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+        // Mark ledger item paid if linked
+        const ledgerId = pi.metadata?.ledger_item_id;
+        if (ledgerId) {
+          void (async () => {
+            try {
+              await db.from('ledger_items').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', ledgerId);
+            } catch { /* non-blocking */ }
+          })();
+        }
+
+        // Send receipt
+        if (clientEmail) {
+          await sendEmail({
+            to: clientEmail,
+            subject: `Payment Received – ${eventName}`,
+            html: paymentReceivedTemplate({
+              clientName,
+              eventName,
+              amount,
+              date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+            }),
+          }).catch(e => console.error('[Stripe Webhook] Receipt email failed:', e.message));
+        }
+        break;
+      }
+
+      // ──────────────────────────────────────────────────────────────────────
+      // Stripe Connect account updated → sync capabilities
+      // ──────────────────────────────────────────────────────────────────────
+      case "account.updated": {
+        const account = event.data.object as Stripe.Account;
+        void (async () => {
+          try {
+            await db
+              .from('agencies')
+              .update({ stripe_connect_enabled: account.charges_enabled && account.payouts_enabled })
+              .eq('stripe_connect_account_id', account.id);
+          } catch { /* non-blocking */ }
+        })();
+        break;
+      }
+
       default:
         console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Handler error";
     console.error("[Stripe Webhook] Handler error:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Return 200 to avoid Stripe retrying non-retriable errors
+    return NextResponse.json({ received: true, warning: message });
   }
 
   return NextResponse.json({ received: true });

@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink, Edit2, UserMinus, DollarSign, Link2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useVendors, type UIVendor } from '@/hooks/useVendors';
 import AddVendorSlideOver from '@/components/vendors/AddVendorSlideOver';
 import EditVendorSlideOver from '@/components/vendors/EditVendorSlideOver';
 
@@ -38,9 +39,9 @@ interface Vendor {
   vendorSplit?: string;
 }
 
-// ── Mock Data ────────────────────────────────────────────────────────────────
+// ── Rich Mock Fallback (used when hook has no real data) ─────────────────────
 
-const VENDORS: Vendor[] = [
+const RICH_VENDORS: Vendor[] = [
   {
     id: 'v1', name: 'Elite Catering NY', role: 'Catering', tier: 'Preferred', color: 'bg-emerald-500',
     email: 'contact@elitecatering.com', phone: '555-0201', location: 'New York, NY',
@@ -100,6 +101,16 @@ const VENDORS: Vendor[] = [
   },
 ];
 
+const VENDOR_COLORS = ['bg-emerald-500', 'bg-blue-500', 'bg-indigo-500', 'bg-rose-500', 'bg-purple-500', 'bg-pink-500', 'bg-amber-500', 'bg-sky-500'];
+
+function uiVendorToVendor(v: UIVendor, idx: number): Vendor {
+  return {
+    id: v.id, name: v.name, role: v.category, tier: 'Pending', color: VENDOR_COLORS[idx % VENDOR_COLORS.length],
+    email: v.email, phone: v.phone || undefined, location: undefined,
+    eventsCompleted: 0, avgRating: v.rating ?? 0, reviews: [], contractStatus: 'none',
+  };
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const tierConfig: Record<VendorTier, { color: string; bg: string; border: string }> = {
@@ -138,6 +149,7 @@ function StarRating({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg
 
 export default function VendorsPage() {
   const { addToast } = useAppStore();
+  const { vendors: hookVendors, loading, usingMockData, addVendor, updateVendor, removeVendor } = useVendors();
   const [search, setSearch]         = useState('');
   const [tierFilter, setTierFilter]  = useState<VendorTier | 'All'>('All');
   const [expanded, setExpanded]      = useState<string | null>(null);
@@ -145,10 +157,15 @@ export default function VendorsPage() {
   const [editVendor, setEditVendor]  = useState<Vendor | null>(null);
   const [unassignId, setUnassignId]  = useState<string | null>(null);
   const [unassignNote, setUnassignNote] = useState('');
-  const [vendors, setVendors]        = useState(VENDORS);
+
+  // Map hook data → rich Vendor type; use rich mock when usingMockData
+  const vendors = useMemo(() => {
+    if (usingMockData) return RICH_VENDORS;
+    return hookVendors.map((v, i) => uiVendorToVendor(v, i));
+  }, [hookVendors, usingMockData]);
 
   const handleVendorSaved = (updated: Pick<Vendor, 'id' | 'name' | 'role' | 'email' | 'phone' | 'location' | 'vendorSplit'>) => {
-    setVendors(prev => prev.map(v => v.id === updated.id ? { ...v, ...updated } : v));
+    updateVendor(updated.id, { name: updated.name, category: updated.role, email: updated.email, phone: updated.phone ?? '' });
   };
 
   const handleUnassign = (vendorId: string) => {
@@ -167,11 +184,7 @@ export default function VendorsPage() {
   };
 
   const handleVendorAdded = (v: { id: string; name: string; category: string; email: string; phone?: string; location?: string; tier: string; notes?: string }) => {
-    setVendors(prev => [{
-      id: v.id, name: v.name, role: v.category, tier: (v.tier as VendorTier) ?? 'Pending',
-      color: 'bg-zinc-500', email: v.email, phone: v.phone, location: v.location,
-      eventsCompleted: 0, avgRating: 0, reviews: [], contractStatus: 'none',
-    } as Vendor, ...prev]);
+    addVendor({ name: v.name, category: v.category, email: v.email, phone: v.phone ?? '', notes: v.notes ?? '', status: 'pending' });
   };
 
   const filtered = vendors.filter(v => {
@@ -238,10 +251,10 @@ export default function VendorsPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Vendors', value: VENDORS.length, color: 'text-indigo-400' },
-          { label: 'Preferred',     value: VENDORS.filter(v => v.tier === 'Preferred').length, color: 'text-emerald-400' },
+          { label: 'Total Vendors', value: vendors.length, color: 'text-indigo-400' },
+          { label: 'Preferred',     value: vendors.filter(v => v.tier === 'Preferred').length, color: 'text-emerald-400' },
           { label: 'Avg. Rating',   value: avgOverall.toFixed(1), color: 'text-amber-400' },
-          { label: 'Pending Contracts', value: VENDORS.filter(v => v.contractStatus === 'sent' || v.contractStatus === 'viewed').length, color: 'text-blue-400' },
+          { label: 'Pending Contracts', value: vendors.filter(v => v.contractStatus === 'sent' || v.contractStatus === 'viewed').length, color: 'text-blue-400' },
         ].map((kpi, i) => (
           <motion.div key={kpi.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
             className="p-4 rounded-2xl border border-white/10 bg-white/5 text-center">

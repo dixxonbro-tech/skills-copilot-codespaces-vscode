@@ -193,3 +193,120 @@ export function vendorConfirmationTemplate(params: {
 </html>
   `.trim();
 }
+
+// ── Payment Receipt Template ──────────────────────────────────────────────────
+
+export function paymentReceivedTemplate(params: {
+  clientName: string;
+  eventName: string;
+  amount: string;
+  date: string;
+}): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Payment Received</title></head>
+<body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #1e1e2e;border-radius:12px;overflow:hidden;">
+        <tr><td style="background:linear-gradient(135deg,#064e3b,#10b981);padding:32px;text-align:center;">
+          <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Payment Confirmed</p>
+          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">Zyntune</h1>
+        </td></tr>
+        <tr><td style="padding:40px 48px;">
+          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Thanks, ${params.clientName}!</h2>
+          <p style="margin:0 0 28px;color:#8f8fa8;font-size:15px;line-height:1.6;">We've received your payment for <strong style="color:#e2e2e8;">${params.eventName}</strong>.</p>
+          <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;width:100%;box-sizing:border-box;margin:0 0 28px;">
+            <tr><td style="padding:16px 24px;border-bottom:1px solid #1e1e2e;">
+              <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Amount Paid</span>
+              <p style="margin:4px 0 0;color:#10b981;font-size:28px;font-weight:800;">${params.amount}</p>
+            </td></tr>
+            <tr><td style="padding:16px 24px;border-bottom:1px solid #1e1e2e;">
+              <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Event</span>
+              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${params.eventName}</p>
+            </td></tr>
+            <tr><td style="padding:16px 24px;">
+              <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
+              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${params.date}</p>
+            </td></tr>
+          </table>
+          <p style="margin:0;color:#6b6b80;font-size:13px;">Questions? <a href="mailto:support@zyntune.site" style="color:#10b981;">support@zyntune.site</a></p>
+        </td></tr>
+        <tr><td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
+          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">Powered by <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`.trim();
+}
+
+// ── Payment Failed Template ───────────────────────────────────────────────────
+
+export function paymentFailedTemplate(params: { name: string }): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Action Required: Payment Failed</title></head>
+<body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #2a1a1a;border-radius:12px;overflow:hidden;">
+        <tr><td style="background:linear-gradient(135deg,#7f1d1d,#ef4444);padding:32px;text-align:center;">
+          <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Action Required</p>
+          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">Zyntune</h1>
+        </td></tr>
+        <tr><td style="padding:40px 48px;">
+          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.name},</h2>
+          <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
+            We weren't able to process your Zyntune subscription payment. Your account is <strong style="color:#ef4444;">past due</strong>.
+          </p>
+          <table cellpadding="0" cellspacing="0" width="100%"><tr><td align="center">
+            <a href="https://zyntune.site/dashboard/settings/billing" style="display:inline-block;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;">
+              Update Payment Method
+            </a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
+          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;"><a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`.trim();
+}
+
+// ── Widget Lead Confirmation Template ────────────────────────────────────────
+
+export function widgetLeadConfirmationTemplate(params: {
+  firstName: string;
+  eventType: string;
+  agencyName?: string;
+}): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Inquiry Received!</title></head>
+<body style="margin:0;padding:0;background:#f4f4f8;font-family:'Inter',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f8;padding:40px 0;">
+    <tr><td align="center">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.08);">
+        <tr><td style="background:linear-gradient(135deg,#6c3bff,#a855f7);padding:28px;text-align:center;">
+          <h1 style="margin:0;color:#fff;font-size:24px;font-weight:700;">Inquiry Received 🎉</h1>
+          <p style="margin:6px 0 0;color:rgba(255,255,255,.8);font-size:14px;">Powered by Zyntune</p>
+        </td></tr>
+        <tr><td style="padding:36px 40px;">
+          <h2 style="margin:0 0 12px;color:#111;font-size:20px;">Hi ${params.firstName}!</h2>
+          <p style="margin:0 0 20px;color:#555;font-size:15px;line-height:1.7;">
+            Thanks for reaching out about your <strong>${params.eventType || 'event'}</strong>.
+            ${params.agencyName ? `<strong>${params.agencyName}</strong> has received your inquiry and` : 'Your coordinator'} will be in touch within <strong>24 hours</strong>.
+          </p>
+          <p style="margin:0;color:#888;font-size:13px;">Feel free to reply with any additional details.</p>
+        </td></tr>
+        <tr><td style="padding:16px 40px;border-top:1px solid #eee;">
+          <p style="margin:0;color:#bbb;font-size:12px;text-align:center;">Powered by <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`.trim();
+}
+

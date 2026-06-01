@@ -12,6 +12,7 @@
     "node": ">=20.x"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@radix-ui/react-slot": "^1.2.4",
     "@stripe/stripe-js": "^9.2.0",
     "@supabase/ssr": "^0.10.2",

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Calendar, MonitorSmartphone, Code, Save, Copy, Check, Globe, Palette, ToggleLeft, ToggleRight } from 'lucide-react';
+import { ArrowLeft, Calendar, MonitorSmartphone, Code, Save, Copy, Check, Globe, Palette, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -16,7 +16,9 @@ export default function BookingWidgetSettings() {
   const [showWeekends, setShowWeekends] = useState(true);
 
   const companyId = agencyId ?? 'your-agency-id';
-  const embedCode = `<script src="https://zyntune.com/widget.js"></script>\n<div id="zyntune-booking" data-company-id="${companyId}" data-color="${brandColor}" data-lead-time="${leadTime}"></div>`;
+  const widgetSrc = `https://zyntune.site/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
+  const embedCode = `<!-- Zyntune Booking Widget -->\n<script src="${widgetSrc}"></script>\n<div id="zyntune-booking" data-agency="${companyId}" data-color="${brandColor}" data-lead-time="${leadTime}"></div>`;
+  const testUrl = `https://zyntune.site/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(embedCode);
@@ -171,13 +173,24 @@ export default function BookingWidgetSettings() {
             </div>
           </motion.div>
           
-          <button
-            onClick={handleSave}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25"
-          >
-            <Save className="w-4 h-4" />
-            Save Changes
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={handleSave}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-colors shadow-lg shadow-indigo-500/25"
+            >
+              <Save className="w-4 h-4" />
+              Save Changes
+            </button>
+            <a
+              href={`/widget-preview?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-xl text-sm font-bold transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Test Live
+            </a>
+          </div>
         </div>
 
         {/* Live Preview Panel */}

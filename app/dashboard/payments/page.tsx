@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, DollarSign, CheckCircle2, Clock, AlertTriangle, Plus, Bell, ChevronDown, Send, Calendar, ArrowRight, Zap, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useFinancials } from '@/hooks/useFinancials';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,9 +29,9 @@ interface PaymentSchedule {
   milestones: PaymentMilestone[];
 }
 
-// ── Mock Data ────────────────────────────────────────────────────────────────
+// ── Rich Mock Fallback ────────────────────────────────────────────────────────
 
-const MOCK_SCHEDULES: PaymentSchedule[] = [
+const RICH_SCHEDULES: PaymentSchedule[] = [
   {
     id: 'ps1',
     clientName: 'Sarah & James Smith-Johnson',
@@ -162,22 +163,53 @@ function NewScheduleForm({ onSave, onCancel }: { onSave: (s: PaymentSchedule) =>
 
 export default function PaymentSchedulesPage() {
   const { addToast } = useAppStore();
-  const [schedules, setSchedules] = useState<PaymentSchedule[]>(MOCK_SCHEDULES);
+  const { items: hookItems, loading, usingMockData } = useFinancials();
+  const [localSchedules, setLocalSchedules] = useState<PaymentSchedule[]>(RICH_SCHEDULES);
   const [showForm, setShowForm]   = useState(false);
-  const [expanded, setExpanded]   = useState<string | null>(MOCK_SCHEDULES[0].id);
+  const [expanded, setExpanded]   = useState<string | null>(RICH_SCHEDULES[0].id);
+
+  const schedules = useMemo(() => {
+    if (usingMockData) return localSchedules;
+    // Group ledger items by event as payment schedules
+    const byEvent = new Map<string, PaymentSchedule>();
+    for (const item of hookItems) {
+      const eventKey = item.eventId ?? 'general';
+      if (!byEvent.has(eventKey)) {
+        byEvent.set(eventKey, {
+          id: `ps_${eventKey}`,
+          clientName: item.category,
+          eventName: eventKey,
+          totalAmount: 0,
+          milestones: [],
+        });
+      }
+      const sched = byEvent.get(eventKey)!;
+      const statusMap: Record<string, MilestoneStatus> = { paid: 'paid', pending: 'due', overdue: 'overdue' };
+      sched.milestones.push({
+        id: item.id,
+        label: item.description,
+        amount: Math.abs(item.amount),
+        dueDate: new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        status: statusMap[item.status] ?? 'upcoming',
+        autoReminder: true,
+      });
+      sched.totalAmount += Math.abs(item.amount);
+    }
+    return Array.from(byEvent.values());
+  }, [hookItems, usingMockData, localSchedules]);
 
   const totalCollected = schedules.flatMap(s => s.milestones).filter(m => m.status === 'paid').reduce((s, m) => s + m.amount, 0);
   const totalOutstanding = schedules.flatMap(s => s.milestones).filter(m => m.status !== 'paid').reduce((s, m) => s + m.amount, 0);
   const overdueCount = schedules.flatMap(s => s.milestones).filter(m => m.status === 'overdue').length;
 
   const addSchedule = (s: PaymentSchedule) => {
-    setSchedules(prev => [s, ...prev]);
+    setLocalSchedules(prev => [s, ...prev]);
     setShowForm(false);
     addToast(`Payment schedule for "${s.eventName}" created.`, 'success');
   };
 
   const markPaid = (scheduleId: string, milestoneId: string) => {
-    setSchedules(prev =>
+    setLocalSchedules(prev =>
       prev.map(s =>
         s.id === scheduleId
           ? { ...s, milestones: s.milestones.map(m => m.id === milestoneId ? { ...m, status: 'paid' as MilestoneStatus, paidDate: 'Today' } : m) }

@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, FileText, Send, Brush, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, ChevronDown, Mail, Clock, Users, Bell, ToggleLeft, ToggleRight, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
+import { useZynnChat } from '@/hooks/useZynnChat';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -133,10 +134,13 @@ export default function ZynnAIPage() {
   const { addToast, openTaskModal } = useAppStore();
   const [rules, setRules]       = useState<CommRule[]>(INITIAL_RULES);
   const [showForm, setShowForm] = useState(false);
-  const [chatMsg, setChatMsg]   = useState('');
-  const [chatHistory, setChatHistory] = useState([
-    { from: 'zynn', text: 'The caterer (Taste of Joy) is scheduled to arrive at 2:00 PM at the loading dock.' },
-  ]);
+  const { messages: chatHistory, input: chatMsg, setInput: setChatMsg, send: sendChat, loading: chatLoading } = useZynnChat();
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll chat to bottom on new messages
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatHistory]);
 
   const toggleRule = (id: string) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, active: !r.active } : r));
@@ -155,18 +159,7 @@ export default function ZynnAIPage() {
     addToast(`Rule "${rule.name}" created and activated.`, 'success');
   };
 
-  const sendChat = () => {
-    if (!chatMsg.trim()) return;
-    const userMsg = chatMsg.trim();
-    setChatHistory(prev => [...prev, { from: 'user', text: userMsg }]);
-    setChatMsg('');
-    setTimeout(() => {
-      setChatHistory(prev => [...prev, {
-        from: 'zynn',
-        text: `Based on your active events, here's what I know about "${userMsg}": I've checked the event data and can confirm the relevant details. Would you like me to draft a message or create a task?`,
-      }]);
-    }, 900);
-  };
+
 
   const activeCount = rules.filter(r => r.active).length;
   const totalRuns   = rules.reduce((s, r) => s + r.runCount, 0);
@@ -286,17 +279,19 @@ export default function ZynnAIPage() {
           <p className="text-zinc-400 text-sm mb-5">Auto-creates contracts, itemized invoices, and event briefs from client parameters.</p>
           <div className="space-y-3">
             {[
-              { label: 'Draft New Contract',  sub: 'From client parameters',   color: 'purple' },
-              { label: 'Generate Invoice',    sub: 'Itemized breakdown',        color: 'indigo' },
-              { label: 'Create Event Brief',  sub: 'Vendor-ready PDF',          color: 'blue'   },
+              { label: 'Draft New Contract',  sub: 'From client parameters',   color: 'purple', prompt: 'Draft a professional wedding coordination contract template with payment schedule, cancellation policy, and liability clauses.' },
+              { label: 'Generate Invoice',    sub: 'Itemized breakdown',        color: 'indigo', prompt: 'Create an itemized event invoice template with line items for coordination, venue, catering, AV, and florals.' },
+              { label: 'Create Event Brief',  sub: 'Vendor-ready PDF',          color: 'blue',   prompt: 'Write a comprehensive event brief template for vendors covering timeline, contact info, load-in instructions, and emergency protocols.' },
               { label: 'Create Task',         sub: 'Internal coordination',    color: 'emerald', isTask: true },
             ].map(btn => (
               <button key={btn.label}
                 onClick={() => {
                   if (btn.isTask) {
                     openTaskModal();
-                  } else {
-                    addToast(`Zynn is drafting: ${btn.label}…`, 'info');
+                  } else if (btn.prompt) {
+                    sendChat(btn.prompt);
+                    // Scroll to Q&A panel
+                    document.getElementById('zynn-qa-panel')?.scrollIntoView({ behavior: 'smooth' });
                   }
                 }}
                 className={`w-full flex items-center justify-between p-4 bg-${btn.color}-500/10 hover:bg-${btn.color}-500/20 rounded-xl border border-${btn.color}-500/20 transition-colors group/btn`}>
@@ -314,41 +309,52 @@ export default function ZynnAIPage() {
         </motion.div>
 
         {/* Active Event Q&A */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+        <motion.div id="zynn-qa-panel" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
           className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm relative overflow-hidden group flex flex-col">
           <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-amber-500/20 transition-colors" />
           <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-2">
-            <MessageSquare className="w-5 h-5 text-amber-400" /> Active Event Q&A
+            <MessageSquare className="w-5 h-5 text-amber-400" /> Ask Zynn
           </h2>
-          <p className="text-zinc-400 text-sm mb-4">Ask Zynn anything about your active events — schedule, vendors, logistics.</p>
+          <p className="text-zinc-400 text-sm mb-4">Ask anything about your events, vendors, finances, or get content drafted instantly.</p>
 
           <div className="flex-1 bg-black/40 rounded-xl border border-white/5 p-4 flex flex-col" style={{ minHeight: '200px' }}>
-            <div className="flex-1 overflow-y-auto space-y-3 mb-3">
-              {chatHistory.map((msg, i) => (
-                <div key={i} className={`flex gap-2 ${msg.from === 'user' ? 'justify-end' : ''}`}>
+            <div className="flex-1 overflow-y-auto space-y-3 mb-3 max-h-72">
+              {chatHistory.map((msg) => (
+                <div key={msg.id} className={`flex gap-2 ${msg.from === 'user' ? 'justify-end' : ''}`}>
                   {msg.from === 'zynn' && (
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg mt-0.5">
                       <LogoIcon className="w-3 h-3 text-white" />
                     </div>
                   )}
-                  <div className={`rounded-xl p-2.5 text-xs max-w-[80%] ${
+                  <div className={`rounded-xl p-2.5 text-xs max-w-[80%] leading-relaxed ${
                     msg.from === 'user'
                       ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-200'
                       : 'bg-white/5 border border-white/10 text-zinc-300'
-                  }`}>{msg.text}</div>
+                  }`}>
+                    {msg.text}
+                    {msg.streaming && (
+                      <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-0.5 animate-pulse rounded-sm" />
+                    )}
+                  </div>
                 </div>
               ))}
+              <div ref={chatEndRef} />
             </div>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={chatMsg}
                 onChange={e => setChatMsg(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && sendChat()}
-                placeholder="Ask Zynn about an event…"
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
+                onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendChat()}
+                placeholder="Ask Zynn about an event, vendor, or ask for a draft…"
+                disabled={chatLoading}
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50 disabled:opacity-50"
               />
-              <button onClick={sendChat} className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors">
+              <button
+                onClick={() => sendChat()}
+                disabled={chatLoading || !chatMsg.trim()}
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 rounded-lg transition-colors"
+              >
                 <Send className="w-4 h-4 text-white" />
               </button>
             </div>

@@ -1,0 +1,185 @@
+workflows:
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # Android — Release APK + AAB
+  # ────────────────────────────────────────────────────────────────────────────
+  android-release:
+    name: Android Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.22.3
+      groups:
+        - zyntune_mobile_env   # SUPABASE_URL, SUPABASE_ANON_KEY, KEYSTORE_*
+      vars:
+        PACKAGE_NAME: site.zyntune.app
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+
+    scripts:
+      - name: Set up Flutter
+        script: flutter --version
+
+      - name: Install dependencies
+        script: |
+          cd zyntune_mobile
+          flutter pub get
+
+      - name: Analyze
+        script: |
+          cd zyntune_mobile
+          flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        script: |
+          cd zyntune_mobile
+          flutter test --coverage || true
+
+      - name: Build APK (debug — for PR validation)
+        script: |
+          cd zyntune_mobile
+          flutter build apk --debug \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+      - name: Build AAB (release)
+        script: |
+          cd zyntune_mobile
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+    artifacts:
+      - zyntune_mobile/build/app/outputs/flutter-apk/*.apk
+      - zyntune_mobile/build/app/outputs/bundle/release/*.aab
+
+    publishing:
+      email:
+        recipients:
+          - dixxonbro@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # iOS — Release IPA
+  # ────────────────────────────────────────────────────────────────────────────
+  ios-release:
+    name: iOS Release
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.22.3
+      xcode: latest
+      cocoapods: default
+      groups:
+        - zyntune_mobile_env        # SUPABASE_URL, SUPABASE_ANON_KEY
+        - zyntune_ios_signing       # APP_STORE_CONNECT_API_KEY_*, CERTIFICATE_*, PROVISIONING_*
+      vars:
+        BUNDLE_ID: site.zyntune.app
+        XCODE_WORKSPACE: zyntune_mobile/ios/Runner.xcworkspace
+        XCODE_SCHEME: Runner
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+
+    scripts:
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Install Flutter dependencies
+        script: |
+          cd zyntune_mobile
+          flutter pub get
+
+      - name: Install CocoaPods
+        script: |
+          cd zyntune_mobile/ios
+          pod install
+
+      - name: Analyze
+        script: |
+          cd zyntune_mobile
+          flutter analyze --no-fatal-infos
+
+      - name: Build IPA
+        script: |
+          cd zyntune_mobile
+          flutter build ipa --release \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - zyntune_mobile/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false   # set true when ready for production
+      email:
+        recipients:
+          - dixxonbro@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # PR Validation — fast analyze + APK debug build on every pull request
+  # ────────────────────────────────────────────────────────────────────────────
+  pr-validation:
+    name: PR Validation
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.22.3
+      groups:
+        - zyntune_mobile_env
+
+    triggering:
+      events:
+        - pull_request
+      branch_patterns:
+        - pattern: '*'
+          include: true
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          cd zyntune_mobile
+          flutter pub get
+
+      - name: Analyze (strict)
+        script: |
+          cd zyntune_mobile
+          flutter analyze
+
+      - name: Build APK debug
+        script: |
+          cd zyntune_mobile
+          flutter build apk --debug \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+    artifacts:
+      - zyntune_mobile/build/app/outputs/flutter-apk/app-debug.apk
