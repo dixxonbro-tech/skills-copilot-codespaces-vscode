@@ -183,7 +183,7 @@ export default function TemplatesGalleryPage() {
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         <AnimatePresence mode="popLayout">
           {filteredTemplates.map((tpl, i) => (
             <motion.div
@@ -337,7 +337,7 @@ export default function TemplatesGalleryPage() {
                         <input required type="text" placeholder="e.g. Zyntune Productions LLC" className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50" />
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium text-zinc-300 mb-1.5">Primary Brand Color (Hex)</label>
                           <input required type="text" placeholder="#000000" className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50" />

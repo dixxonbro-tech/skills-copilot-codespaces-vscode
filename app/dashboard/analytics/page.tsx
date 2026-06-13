@@ -114,7 +114,7 @@ export default function AnalyticsPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
             <BarChart3 className="w-8 h-8 text-indigo-400" />
@@ -122,13 +122,13 @@ export default function AnalyticsPage() {
           </h1>
           <p className="text-zinc-400 mt-1">Year-to-date performance, profitability, and vendor intelligence.</p>
         </div>
-        <div className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-sm font-bold text-indigo-400">
+        <div className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-sm font-bold text-indigo-400 shrink-0">
           FY 2026
         </div>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, change: '+14%', up: true, icon: DollarSign, color: 'emerald' },
           { label: 'Net Margin (Avg)', value: `${avgMargin}%`, change: '+3.2pts', up: true, icon: TrendingUp, color: 'indigo' },

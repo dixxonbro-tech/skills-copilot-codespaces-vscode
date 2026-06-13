@@ -8,11 +8,12 @@ import {
   LayoutDashboard, CalendarDays, DollarSign, Users, CreditCard,
   FileText, PieChart, FileBarChart, LayoutTemplate, HelpCircle,
   Settings, ChevronRight, Clock, ShieldCheck, Calendar,
-  MessageSquare, Radio, UserCheck,
+  MessageSquare, Radio, UserCheck, X,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 import ProfileSheet from './ProfileSheet';
 import { getSupabase } from '@/lib/supabase';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface NavItem {
   name: string;
@@ -52,7 +53,14 @@ const roleColors: Record<UserRole, { bg: string; text: string; border: string }>
   Vendor:      { bg: 'bg-amber-500/20',   text: 'text-amber-300',   border: 'border-amber-500/30'   },
 };
 
-export default function Sidebar() {
+interface SidebarProps {
+  /** Mobile drawer open state — controlled from DashboardLayout */
+  mobileOpen?: boolean;
+  /** Called when user closes the mobile drawer */
+  onMobileClose?: () => void;
+}
+
+export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { role, pendingChangesCount, isOnline, addToast } = useAppStore();
@@ -81,115 +89,172 @@ export default function Sidebar() {
     }
   };
 
-  return (
+  const handleNavClick = () => {
+    // Close drawer on mobile after navigation
+    onMobileClose?.();
+  };
+
+  const sidebarContent = (
     <>
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
 
-      <aside className="w-64 border-r border-white/10 bg-[#0a0a0a] h-screen flex flex-col sticky top-0 z-40">
-        {/* Brand */}
-        <div className="h-16 flex items-center px-6 border-b border-white/10">
+      {/* Brand */}
+      <div className="h-16 flex items-center px-6 border-b border-white/10 shrink-0">
+        <div className="flex items-center gap-2 flex-1">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+            <LogoIcon className="w-4 h-4 text-white" />
+          </div>
+          <span className="font-bold text-lg tracking-tight text-white">Zyntune</span>
+        </div>
+        {/* Close button — mobile drawer only */}
+        <button
+          onClick={onMobileClose}
+          className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-zinc-500 hover:text-zinc-200 transition-colors"
+          aria-label="Close menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Role Badge */}
+      <div className="px-4 pt-4 shrink-0">
+        <div className={`flex items-center justify-between px-3 py-2 rounded-xl ${rc.bg} border ${rc.border}`}>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <LogoIcon className="w-4 h-4 text-white" />
+            <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+            <span className={`text-xs font-black uppercase tracking-widest ${rc.text}`}>{role}</span>
+          </div>
+          {pendingChangesCount > 0 && (
+            <div className="flex items-center gap-1 text-[9px] text-amber-400 font-bold">
+              <Clock className="w-2.5 h-2.5" />
+              {pendingChangesCount} pending
             </div>
-            <span className="font-bold text-lg tracking-tight text-white">Zyntune</span>
-          </div>
+          )}
         </div>
+      </div>
 
-        {/* Role Badge */}
-        <div className="px-4 pt-4">
-          <div className={`flex items-center justify-between px-3 py-2 rounded-xl ${rc.bg} border ${rc.border}`}>
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-              <span className={`text-xs font-black uppercase tracking-widest ${rc.text}`}>{role}</span>
-            </div>
-            {pendingChangesCount > 0 && (
-              <div className="flex items-center gap-1 text-[9px] text-amber-400 font-bold">
-                <Clock className="w-2.5 h-2.5" />
-                {pendingChangesCount} pending
-              </div>
-            )}
-          </div>
+      {/* Event context banner */}
+      {insideEvent && (
+        <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-indigo-500/8 border border-indigo-500/20 shrink-0">
+          <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-0.5">Active Event</p>
+          <p className="text-[11px] text-white font-semibold truncate">Smith-Johnson Wedding</p>
+          <Link
+            href="/dashboard/events"
+            onClick={handleNavClick}
+            className="text-[9px] text-zinc-500 hover:text-zinc-400 transition-colors mt-0.5 inline-block"
+          >
+            ← Back to all events
+          </Link>
         </div>
+      )}
 
-        {/* Event context banner */}
-        {insideEvent && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-indigo-500/8 border border-indigo-500/20">
-            <p className="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-0.5">Active Event</p>
-            <p className="text-[11px] text-white font-semibold truncate">Smith-Johnson Wedding</p>
-            <Link href="/dashboard/events" className="text-[9px] text-zinc-500 hover:text-zinc-400 transition-colors mt-0.5 inline-block">
-              ← Back to all events
-            </Link>
-          </div>
-        )}
-
-        {/* Nav */}
-        <nav className="flex-1 px-4 py-4 space-y-0.5 overflow-y-auto">
-          {visibleItems.map((item) => {
-            const active = isActive(item);
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  active
-                    ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
-                    : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200 border border-transparent'
-                }`}
-              >
-                <item.icon className={`w-4 h-4 shrink-0 transition-all ${active ? 'text-indigo-400' : 'text-zinc-500 group-hover:text-zinc-300'}`} />
-                <span className="flex-1 truncate">{item.name}</span>
-                {item.badge && (
-                  <span className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
-                    item.badgeColor === 'indigo'  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' :
-                    item.badgeColor === 'emerald' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
-                                                    'bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse'
-                  }`}>
-                    {item.badge}
-                  </span>
-                )}
-                {active && <ChevronRight className="w-3 h-3 text-indigo-500 shrink-0" />}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Bottom — profile + settings + logout */}
-        <div className="p-4 border-t border-white/10 space-y-2">
-          {role === 'Mastermind' && (
+      {/* Nav */}
+      <nav className="flex-1 px-4 py-4 space-y-0.5 overflow-y-auto">
+        {visibleItems.map((item) => {
+          const active = isActive(item);
+          return (
             <Link
-              href="/dashboard/settings"
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent ${
-                pathname.startsWith('/dashboard/settings')
-                  ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
-                  : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+              key={item.name}
+              href={item.href}
+              onClick={handleNavClick}
+              className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                active
+                  ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                  : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200 border border-transparent'
               }`}
             >
-              <Settings className="w-4 h-4 text-zinc-500" />
-              System Settings
+              <item.icon className={`w-4 h-4 shrink-0 transition-all ${active ? 'text-indigo-400' : 'text-zinc-500 group-hover:text-zinc-300'}`} />
+              <span className="flex-1 truncate">{item.name}</span>
+              {item.badge && (
+                <span className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                  item.badgeColor === 'indigo'  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' :
+                  item.badgeColor === 'emerald' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                                                  'bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse'
+                }`}>
+                  {item.badge}
+                </span>
+              )}
+              {active && <ChevronRight className="w-3 h-3 text-indigo-500 shrink-0" />}
             </Link>
-          )}
+          );
+        })}
+      </nav>
 
-          {/* Profile row — clickable, opens ProfileSheet */}
-          <div className="pt-2 border-t border-white/5">
-            <button
-              onClick={() => setProfileOpen(true)}
-              className="w-full flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-black text-white shadow-lg shadow-indigo-500/20 shrink-0 ring-2 ring-transparent group-hover:ring-indigo-500/30 transition-all">
-                  AR
-                </div>
-                <div className="text-left min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">Alex R.</p>
-                  <p className="text-[9px] text-zinc-600">View profile & settings</p>
-                </div>
+      {/* Bottom — profile + settings */}
+      <div className="p-4 border-t border-white/10 space-y-2 shrink-0">
+        {role === 'Mastermind' && (
+          <Link
+            href="/dashboard/settings"
+            onClick={handleNavClick}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent ${
+              pathname.startsWith('/dashboard/settings')
+                ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+            }`}
+          >
+            <Settings className="w-4 h-4 text-zinc-500" />
+            System Settings
+          </Link>
+        )}
+
+        {/* Profile row */}
+        <div className="pt-2 border-t border-white/5">
+          <button
+            onClick={() => setProfileOpen(true)}
+            className="w-full flex items-center justify-between px-2 py-2.5 rounded-xl hover:bg-white/5 border border-transparent hover:border-white/10 transition-all group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-black text-white shadow-lg shadow-indigo-500/20 shrink-0 ring-2 ring-transparent group-hover:ring-indigo-500/30 transition-all">
+                AR
               </div>
-              <ChevronRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-400 transition-colors shrink-0" />
-            </button>
-          </div>
+              <div className="text-left min-w-0">
+                <p className="text-sm font-semibold text-white truncate">Alex R.</p>
+                <p className="text-[9px] text-zinc-600">View profile & settings</p>
+              </div>
+            </div>
+            <ChevronRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-400 transition-colors shrink-0" />
+          </button>
         </div>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* ── Desktop Sidebar (lg+) ── */}
+      <aside className="hidden lg:flex w-64 border-r border-white/10 bg-[#0a0a0a] h-screen flex-col sticky top-0 z-40 shrink-0">
+        {sidebarContent}
       </aside>
+
+      {/* ── Mobile Drawer (< lg) ── */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              key="sidebar-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+              onClick={onMobileClose}
+              aria-hidden="true"
+            />
+            {/* Drawer panel */}
+            <motion.aside
+              key="sidebar-drawer"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              className="lg:hidden fixed left-0 top-0 bottom-0 z-50 w-72 bg-[#0a0a0a] border-r border-white/10 flex flex-col overflow-hidden"
+              style={{ paddingTop: 'env(safe-area-inset-top)' }}
+            >
+              {sidebarContent}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </>
   );
 }

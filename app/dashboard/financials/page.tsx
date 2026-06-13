@@ -127,7 +127,7 @@ export default function FinancialsPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
             <CreditCard className="w-8 h-8 text-indigo-400" />
@@ -135,7 +135,7 @@ export default function FinancialsPage() {
           </h1>
           <p className="text-zinc-400 mt-1">Real-time profitability tracking and vendor payout management.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={handleExportCSV}
             className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-sm font-bold transition-all"

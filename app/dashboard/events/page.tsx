@@ -276,7 +276,8 @@ function StandardEventsHub() {
 
       {/* List View */}
       {view === 'list' && (
-        <div className="rounded-xl border border-white/10 overflow-hidden">
+        <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+        <div className="rounded-xl border border-white/10 overflow-hidden min-w-[640px]">
           <table className="w-full">
             <thead className="border-b border-white/10 bg-white/3">
               <tr>
@@ -307,6 +308,7 @@ function StandardEventsHub() {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       )}
 

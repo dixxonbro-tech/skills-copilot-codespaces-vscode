@@ -81,14 +81,29 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+    ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+    : null;
+
   return (
     <html
       lang="en"
       className={`dark ${inter.variable} h-full antialiased`}
     >
+      <head>
+        {/* Preconnect to Supabase for faster auth + DB calls */}
+        {supabaseHost && (
+          <>
+            <link rel="preconnect" href={supabaseHost} />
+            <link rel="dns-prefetch" href={supabaseHost} />
+          </>
+        )}
+        {/* Preconnect to Stripe JS */}
+        <link rel="preconnect" href="https://js.stripe.com" />
+        <link rel="dns-prefetch" href="https://js.stripe.com" />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}
-
       </body>
     </html>
   );

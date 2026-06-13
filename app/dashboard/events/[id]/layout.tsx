@@ -98,7 +98,7 @@ export default function EventWorkspaceLayout({
       <div className="sticky top-0 z-30 bg-[#09090b]/95 backdrop-blur-md border-b border-white/10">
 
         {/* Breadcrumb */}
-        <div className="px-8 pt-4 flex items-center gap-2 text-[11px] text-zinc-500">
+        <div className="px-4 md:px-8 pt-3 md:pt-4 flex items-center gap-2 text-[11px] text-zinc-500">
           <Link href="/dashboard" className="hover:text-zinc-300 transition-colors">Dashboard</Link>
           <ChevronRight className="w-3 h-3" />
           <Link href="/dashboard/events" className="hover:text-zinc-300 transition-colors">Events</Link>
@@ -107,7 +107,7 @@ export default function EventWorkspaceLayout({
         </div>
 
         {/* Event title row */}
-        <div className="px-8 py-3 flex items-center justify-between gap-4">
+        <div className="px-4 md:px-8 py-2 md:py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
             <Link
               href="/dashboard/events"
@@ -142,7 +142,7 @@ export default function EventWorkspaceLayout({
         </div>
 
         {/* ── Workspace tab bar ──────────────────────────────────────────── */}
-        <div className="px-6 flex items-end gap-1 overflow-x-auto hide-scrollbar">
+        <div className="px-2 md:px-6 flex items-end gap-0.5 md:gap-1 overflow-x-auto scrollbar-hide">
           {visibleTabs.map((tab) => {
             const active = isTabActive(tab);
             const href = `/dashboard/events/${id}${tab.slug ? `/${tab.slug}` : ''}`;
@@ -150,7 +150,7 @@ export default function EventWorkspaceLayout({
               <Link
                 key={tab.slug}
                 href={href}
-                className={`group relative flex items-center gap-1.5 px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-all ${
+                className={`group relative flex items-center gap-1 md:gap-1.5 px-2.5 md:px-4 py-2.5 text-[11px] md:text-[13px] font-semibold whitespace-nowrap border-b-2 transition-all ${
                   active
                     ? 'border-indigo-500 text-indigo-400'
                     : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-600'
@@ -174,7 +174,7 @@ export default function EventWorkspaceLayout({
       </div>
 
       {/* ── Page content ────────────────────────────────────────────────── */}
-      <main className="flex-1 px-8 py-8">
+      <main className="flex-1 px-4 py-4 md:px-8 md:py-8">
         {children}
       </main>
     </div>

@@ -103,7 +103,7 @@ export default function CRMPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
         {[
           { label: 'Total Leads', value: stats.total, color: 'zinc' },
           { label: 'New', value: stats.new, color: 'sky' },
@@ -129,7 +129,7 @@ export default function CRMPage() {
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search leads..."
                 className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0">
               <Filter className="w-4 h-4 text-zinc-500" />
               {(['all', 'new', 'contacted', 'quoted', 'booked', 'lost'] as const).map(s => (
                 <button key={s} onClick={() => setStatusFilter(s)}

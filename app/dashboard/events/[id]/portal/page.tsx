@@ -102,7 +102,7 @@ function OverviewTab({ eventId }: { eventId: string }) {
           </div>
         </div>
         {/* Quick stats */}
-        <div className="grid grid-cols-3 gap-4 mt-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
           {[
             { icon: Bell,       label: 'Unread Messages', value: unread,  color: 'text-amber-400'  },
             { icon: CheckCircle2, label: 'Pending Approvals', value: pending, color: 'text-rose-400' },

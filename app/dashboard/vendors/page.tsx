@@ -233,7 +233,7 @@ export default function VendorsPage() {
       </AnimatePresence>
       <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
             <Users className="w-8 h-8 text-purple-400" />
@@ -249,7 +249,7 @@ export default function VendorsPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Vendors', value: vendors.length, color: 'text-indigo-400' },
           { label: 'Preferred',     value: vendors.filter(v => v.tier === 'Preferred').length, color: 'text-emerald-400' },

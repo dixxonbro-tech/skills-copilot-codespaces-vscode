@@ -160,6 +160,29 @@
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* ── Mobile horizontal scroll lane ────────────────────────────────── */
+.mobile-scroll-x {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+.mobile-scroll-x > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* ── Safe area bottom padding (for bottom nav / home indicator) ────── */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pb-nav-safe {
+  /* Bottom nav (4rem) + safe area */
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* ── Portrait-optimized mobile (default) ─────────────────────────── */
 /* Reduce GPU-intensive blur effects on mobile to ensure <2s load */
 @media (max-width: 639px) {

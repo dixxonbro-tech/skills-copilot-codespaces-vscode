@@ -19,6 +19,7 @@ export function FloatingIcon() {
 
   const BUBBLE_SIZE = 52;
   const PADDING = 24;
+  const BOTTOM_NAV_H = 80; // height of mobile bottom nav (64px + insets)
 
   useEffect(() => {
     setIsMounted(true);
@@ -32,7 +33,10 @@ export function FloatingIcon() {
     if (windowSize.width > 0) {
       controls.set({
         x: windowSize.width - BUBBLE_SIZE - PADDING,
-        y: windowSize.height - BUBBLE_SIZE - PADDING,
+        // On mobile (< 1024px) lift above the bottom nav bar
+        y: windowSize.width < 1024
+          ? windowSize.height - BUBBLE_SIZE - PADDING - BOTTOM_NAV_H
+          : windowSize.height - BUBBLE_SIZE - PADDING,
       });
     }
   }, [windowSize.width, windowSize.height, controls]);
@@ -49,17 +53,20 @@ export function FloatingIcon() {
     const { point } = info;
     const isLeft = point.x < windowSize.width / 2;
     const isTop = point.y < windowSize.height / 2;
+    const bottomOffset = windowSize.width < 1024 ? BOTTOM_NAV_H : 0;
     controls.start({
       x: isLeft ? PADDING : windowSize.width - BUBBLE_SIZE - PADDING,
-      y: isTop ? PADDING : windowSize.height - BUBBLE_SIZE - PADDING,
+      y: isTop ? PADDING : windowSize.height - BUBBLE_SIZE - PADDING - bottomOffset,
       transition: { type: "spring", stiffness: 300, damping: 25 },
     });
   };
 
   if (!isMounted) return null;
 
+  const isMobile = windowSize.width > 0 && windowSize.width < 640;
   const panelW = isExpanded ? 440 : 360;
   const panelH = isExpanded ? 560 : 420;
+  const bottomOffset = windowSize.width < 1024 ? BOTTOM_NAV_H : 0;
 
   return (
     <>
@@ -71,15 +78,21 @@ export function FloatingIcon() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 16 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            style={{
+            style={isMobile ? {
+              // Full-screen on phones
               position: "fixed",
-              bottom: BUBBLE_SIZE + PADDING + 12,
+              inset: 0,
+              bottom: bottomOffset,
+              zIndex: 9998,
+            } : {
+              position: "fixed",
+              bottom: BUBBLE_SIZE + PADDING + 12 + bottomOffset,
               right: PADDING,
               width: panelW,
               height: panelH,
               zIndex: 9998,
             }}
-            className="flex flex-col rounded-2xl border border-white/10 bg-zinc-950/95 backdrop-blur-xl shadow-2xl shadow-black/60 overflow-hidden"
+            className="flex flex-col rounded-none sm:rounded-2xl border-0 sm:border border-white/10 bg-zinc-950/95 backdrop-blur-xl shadow-2xl shadow-black/60 overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600/30 to-purple-600/20 border-b border-white/10 shrink-0">

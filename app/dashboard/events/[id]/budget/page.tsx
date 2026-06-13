@@ -16,7 +16,7 @@ export default function EventBudgetPage({ params }: { params: Promise<{ id: stri
     <div className="max-w-6xl mx-auto pb-20">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2">
               <DollarSign className="w-6 h-6 text-emerald-400" />
@@ -26,7 +26,7 @@ export default function EventBudgetPage({ params }: { params: Promise<{ id: stri
               Collaborative budget — both coordinator and client can edit. Changes sync in real time.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className={`text-[10px] font-black uppercase px-2 py-1 rounded border ${
               budgetRole === 'coordinator'
                 ? 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20'

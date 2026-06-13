@@ -197,7 +197,7 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
     <div className="max-w-5xl mx-auto space-y-6 pb-24">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
           <Link href={`/dashboard/events/${eventId}`}
             className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-zinc-400">
@@ -215,7 +215,7 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="px-4 py-2 bg-black/40 border border-white/10 rounded-xl flex items-center gap-2">
             <Clock className="w-4 h-4 text-indigo-400" />
             <span className="text-lg font-black text-white tabular-nums">{nowDisplay}</span>

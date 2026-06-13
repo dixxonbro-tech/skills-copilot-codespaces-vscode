@@ -2,13 +2,14 @@
 
 import Sidebar from '@/components/layout/Sidebar';
 import RoleViewSelector from '@/components/layout/RoleViewSelector';
+import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import { useAppStore } from '@/lib/store';
 import ToastContainer from '@/components/ui/ToastContainer';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft } from 'lucide-react';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
@@ -21,6 +22,7 @@ import { ZyntunErrorBoundary } from '@/components/ui/ErrorBoundary';
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   useServiceWorker();
@@ -74,37 +76,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
-      <Sidebar />
+      <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0 relative">
 
         {/* Top Header */}
-        <header className="h-16 border-b border-white/10 flex items-center px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50">
+        <header className="h-16 border-b border-white/10 flex items-center px-4 md:px-6 lg:px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50 gap-3">
+          {/* Hamburger — mobile only */}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="lg:hidden p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all shrink-0"
+            aria-label="Open navigation"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Logo wordmark — mobile only (sidebar hidden) */}
+          <span className="lg:hidden font-bold text-white text-base tracking-tight">Zyntune</span>
+
           <div className="flex-1" />
-          <div className="flex items-center gap-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-4">
+          <div className="hidden md:flex items-center gap-3">
             {/* Global Back Button */}
             <button
               onClick={() => router.back()}
               title="Go back"
-              className="hidden md:flex p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all"
+              className="p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
 
             {/* Global Search */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-text">
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-text">
               <Search className="w-4 h-4 text-zinc-400" />
-              <input 
-                type="text" 
-                placeholder="Search..." 
-                className="bg-transparent border-none focus:outline-none text-sm text-white placeholder:text-zinc-500 w-48"
+              <input
+                type="text"
+                placeholder="Search..."
+                className="bg-transparent border-none focus:outline-none text-sm text-white placeholder:text-zinc-500 w-40"
               />
             </div>
           </div>
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-2">
-              <button 
+            <div className="flex items-center gap-1.5 md:gap-2">
+              <button
                 onClick={() => openTaskModal()}
                 className="p-2 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
                 title="Create New Task"
@@ -112,21 +126,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Plus className="w-5 h-5" />
               </button>
 
-              {/* Zynn Automations — Mastermind only */}
+              {/* Zynn Automations — Mastermind only, hidden on mobile */}
               {role === 'Mastermind' && (
                 <button
                   onClick={() => setAutomationPanelOpen(true)}
                   title="Zynn Automation Settings"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-colors text-xs font-bold"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-colors text-xs font-bold"
                 >
                   <Zap className="w-3.5 h-3.5" />
-                  Automations
+                  <span className="hidden md:inline">Automations</span>
                 </button>
               )}
               
               {/* Notification Bell */}
               <div className="relative" ref={notifRef}>
-                <button 
+                <button
                   onClick={() => setShowNotifications(!showNotifications)}
                   className={`relative p-2 rounded-full transition-colors ${showNotifications ? 'bg-white/10 text-white' : 'hover:bg-white/10 text-zinc-400 hover:text-white'}`}
                 >
@@ -134,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#0a0a0a]" />
                 </button>
 
-                {/* Notification Popout */}
+                {/* Notification Popover */}
                 <AnimatePresence>
                   {showNotifications && (
                     <motion.div
@@ -142,7 +156,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.95 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 mt-3 w-80 bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50"
+                      className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-sm bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50"
                     >
                       <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
                         <h3 className="text-sm font-bold text-white">Notifications</h3>
@@ -186,8 +200,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
 
-            {/* Sync dot */}
-            <div className="flex items-center gap-4 px-4 py-2 bg-white/5 border border-white/10 rounded-full">
+            {/* Sync dot — hidden on mobile to save space */}
+            <div className="hidden md:flex items-center gap-4 px-4 py-2 bg-white/5 border border-white/10 rounded-full">
               <div className="flex items-center gap-2">
                 <div className={`w-2 h-2 rounded-full transition-colors ${
                   isOnline
@@ -205,15 +219,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
 
-            {/* Role View Selector (dev preview) */}
-            <RoleViewSelector />
+            {/* Role View Selector — hidden on mobile */}
+            <div className="hidden lg:block">
+              <RoleViewSelector />
+            </div>
           </div>
         </header>
 
         {/* Offline banner — slides in below header when disconnected */}
         <OfflineBanner />
 
-        <main className="flex-1 p-8 overflow-y-auto">
+        {/* Main content — extra bottom padding on mobile for bottom nav */}
+        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-24 lg:pb-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={usePathname()}
@@ -240,6 +257,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
       <ToastContainer />
       <PWAInstallBanner />
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 }

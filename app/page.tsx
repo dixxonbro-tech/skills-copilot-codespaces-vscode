@@ -1,16 +1,19 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
-import LogoCloud from '@/components/landing/LogoCloud';
-import FeaturesGrid from '@/components/landing/FeaturesGrid';
-import HowItWorks from '@/components/landing/HowItWorks';
-import StatsSection from '@/components/landing/StatsSection';
-import Testimonials from '@/components/landing/Testimonials';
 import PricingSection from '@/components/landing/PricingSection';
-import FAQSection from '@/components/landing/FAQSection';
-import CTASection from '@/components/landing/CTASection';
-import Footer from '@/components/landing/Footer';
+
+// Below-fold sections — dynamically imported to split the JS bundle and improve LCP
+const LogoCloud    = dynamic(() => import('@/components/landing/LogoCloud'),    { ssr: true });
+const FeaturesGrid = dynamic(() => import('@/components/landing/FeaturesGrid'), { ssr: true });
+const HowItWorks   = dynamic(() => import('@/components/landing/HowItWorks'),   { ssr: true });
+const StatsSection = dynamic(() => import('@/components/landing/StatsSection'), { ssr: true });
+const Testimonials = dynamic(() => import('@/components/landing/Testimonials'), { ssr: true });
+const FAQSection   = dynamic(() => import('@/components/landing/FAQSection'),   { ssr: true });
+const CTASection   = dynamic(() => import('@/components/landing/CTASection'),   { ssr: true });
+const Footer       = dynamic(() => import('@/components/landing/Footer'),       { ssr: true });
 
 export default function Home() {
   return (
