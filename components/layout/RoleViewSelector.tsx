@@ -76,14 +76,16 @@ const ROLES: {
   },
 ];
 
+const IS_DEV = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+
 export default function RoleViewSelector() {
   const { role, setRole } = useAppStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const current = ROLES.find((r) => r.role === role) ?? ROLES[0];
-
+  // All hooks must be called before any conditional returns (Rules of Hooks)
   useEffect(() => {
+    if (!IS_DEV) return;
     function handleOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
@@ -92,6 +94,11 @@ export default function RoleViewSelector() {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  // In production (DEV_BYPASS off) this component is not rendered
+  if (!IS_DEV) return null;
+
+  const current = ROLES.find((r) => r.role === role) ?? ROLES[0];
 
   function select(r: UserRole) {
     setRole(r);
@@ -209,13 +216,6 @@ export default function RoleViewSelector() {
                     </motion.button>
                   );
                 })}
-              </div>
-
-              {/* Footer note */}
-              <div className="px-4 py-3 border-t border-white/[0.06] bg-amber-500/[0.03]">
-                <p className="text-[10px] text-amber-400/60 leading-relaxed">
-                  ⚡ Dev mode only — remove <code className="text-amber-400/80">NEXT_PUBLIC_DEV_BYPASS</code> before production push.
-                </p>
               </div>
             </div>
           </motion.div>

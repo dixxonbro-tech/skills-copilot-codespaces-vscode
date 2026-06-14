@@ -6,16 +6,8 @@ import { NextResponse, type NextRequest } from 'next/server';
  * - Unauthenticated users hitting /dashboard/* → redirected to /login
  * - Authenticated users hitting /login → redirected to their home
  * - Public routes (landing, /login, /api/*) pass through
- *
- * DEV NOTE: Set NEXT_PUBLIC_DEV_BYPASS=true in .env.local to skip auth
- * entirely during pre-production development. Remove before final build.
  */
 export async function proxy(request: NextRequest) {
-  // ── Dev bypass — skip all auth checks ──────────────────────────────
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
-    return NextResponse.next({ request: { headers: request.headers } });
-  }
-
   const { pathname } = request.nextUrl;
 
   // Guard: if Supabase isn't configured yet, pass everything through
@@ -81,8 +73,8 @@ export const config = {
      *  - _next/image (image optimization)
      *  - favicon.ico, public assets
      *  - /api/* (webhook handlers, Stripe, etc.)
-     *  - /dev-login and /auth/callback (dev shortcuts, no auth loop)
+     *  - /auth/callback (auth loop handler)
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/|dev-login|auth/callback).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/|auth/callback).*)',
   ],
 };
