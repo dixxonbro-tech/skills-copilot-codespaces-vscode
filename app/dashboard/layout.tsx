@@ -9,8 +9,10 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu } from 'lucide-react';
+import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu, DollarSign, Users, ClipboardList, Package, Settings } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+import { useActivityFeed } from '@/hooks/useActivityFeed';
+import type { ActivityItem } from '@/hooks/useActivityFeed';
 
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
 import TaskModal from '@/components/tasks/TaskModal';
@@ -23,8 +25,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const notifRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // Live notifications from activity_log
+  const { items: notifications } = useActivityFeed(8);
+  const unreadCount = notifications.filter(n => !readIds.has(n.id)).length;
+
+  function markAllRead() {
+    setReadIds(new Set(notifications.map(n => n.id)));
+  }
+
+  function markRead(id: string) {
+    setReadIds(prev => new Set([...prev, id]));
+  }
   useServiceWorker();
 
   // Hydrate tasks from Supabase on mount
@@ -145,7 +160,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   className={`relative p-2 rounded-full transition-colors ${showNotifications ? 'bg-white/10 text-white' : 'hover:bg-white/10 text-zinc-400 hover:text-white'}`}
                 >
                   <Bell className="w-5 h-5" />
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#0a0a0a]" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-rose-500 border-2 border-[#0a0a0a] flex items-center justify-center text-[9px] font-black text-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
                 </button>
 
                 {/* Notification Popover */}
@@ -159,40 +178,75 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-sm bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50"
                     >
                       <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
-                        <h3 className="text-sm font-bold text-white">Notifications</h3>
-                        <button className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 uppercase tracking-widest">Mark all read</button>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white">Notifications</h3>
+                          {unreadCount > 0 && (
+                            <span className="text-[10px] font-black text-rose-400 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.5 rounded-full">
+                              {unreadCount} new
+                            </span>
+                          )}
+                        </div>
+                        {unreadCount > 0 && (
+                          <button
+                            onClick={markAllRead}
+                            className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 uppercase tracking-widest transition-colors"
+                          >
+                            Mark all read
+                          </button>
+                        )}
                       </div>
                       <div className="max-h-80 overflow-y-auto">
-                        <div className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
-                          <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        {notifications.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-10 text-center">
+                            <Bell className="w-8 h-8 text-zinc-700 mb-3" />
+                            <p className="text-sm font-semibold text-zinc-500">All caught up</p>
+                            <p className="text-xs text-zinc-600 mt-1">No new notifications</p>
                           </div>
-                          <div>
-                            <p className="text-sm text-zinc-200"><span className="font-bold text-white">Invoice #1024</span> was paid by TechCorp.</p>
-                            <p className="text-xs text-zinc-500 mt-1">10 minutes ago</p>
-                          </div>
-                        </div>
-                        <div className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
-                          <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <MessageSquare className="w-4 h-4 text-purple-400" />
-                          </div>
-                          <div>
-                            <p className="text-sm text-zinc-200"><span className="font-bold text-white">Sarah Smith</span> left a comment on the mood board.</p>
-                            <p className="text-xs text-zinc-500 mt-1">2 hours ago</p>
-                          </div>
-                        </div>
-                        <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
-                          <div className="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <Calendar className="w-4 h-4 text-indigo-400" />
-                          </div>
-                          <div>
-                            <p className="text-sm text-zinc-200">New inquiry for <span className="font-bold text-white">Robinson-Jones Wedding</span>.</p>
-                            <p className="text-xs text-zinc-500 mt-1">5 hours ago</p>
-                          </div>
-                        </div>
+                        ) : (
+                          notifications.map((n: ActivityItem, i: number) => {
+                            const isUnread = !readIds.has(n.id);
+                            const isLast = i === notifications.length - 1;
+                            // Map type → icon + colors
+                            const iconMap: Record<string, { icon: React.ReactNode; bg: string }> = {
+                              payment: { icon: <DollarSign className="w-4 h-4 text-emerald-400" />,  bg: 'bg-emerald-500/10' },
+                              event:   { icon: <Calendar className="w-4 h-4 text-indigo-400" />,      bg: 'bg-indigo-500/10'  },
+                              task:    { icon: <ClipboardList className="w-4 h-4 text-blue-400" />,   bg: 'bg-blue-500/10'    },
+                              vendor:  { icon: <Package className="w-4 h-4 text-amber-400" />,        bg: 'bg-amber-500/10'   },
+                              staff:   { icon: <Users className="w-4 h-4 text-purple-400" />,         bg: 'bg-purple-500/10'  },
+                              client:  { icon: <MessageSquare className="w-4 h-4 text-rose-400" />,   bg: 'bg-rose-500/10'    },
+                              system:  { icon: <Settings className="w-4 h-4 text-zinc-400" />,        bg: 'bg-white/5'        },
+                            };
+                            const { icon, bg } = iconMap[n.type] ?? iconMap.system;
+                            return (
+                              <div
+                                key={n.id}
+                                onClick={() => markRead(n.id)}
+                                className={`p-4 ${!isLast ? 'border-b border-white/5' : ''} hover:bg-white/5 transition-colors cursor-pointer flex gap-3 relative`}
+                              >
+                                {isUnread && (
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                                )}
+                                <div className={`w-8 h-8 rounded-full ${bg} flex items-center justify-center shrink-0 mt-0.5`}>
+                                  {icon}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className={`text-sm leading-snug ${isUnread ? 'text-white font-medium' : 'text-zinc-300'}`}>
+                                    {n.description}
+                                  </p>
+                                  <p className="text-xs text-zinc-600 mt-1">{n.time_ago}</p>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
                       </div>
                       <div className="p-3 border-t border-white/10 text-center bg-black/20">
-                        <button className="text-xs font-bold text-zinc-400 hover:text-white transition-colors">View all notifications</button>
+                        <button
+                          onClick={() => { setShowNotifications(false); router.push('/dashboard/analytics'); }}
+                          className="text-xs font-bold text-zinc-400 hover:text-white transition-colors"
+                        >
+                          View activity log
+                        </button>
                       </div>
                     </motion.div>
                   )}
