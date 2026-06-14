@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { sendEmail } from '@/lib/email';
+import { logger } from '@/lib/logger';
 
 /**
  * GET /api/cron/day-of-brief
@@ -163,7 +164,7 @@ export async function GET(req: Request) {
   }
 
   if (!events || events.length === 0) {
-    console.log('[cron/day-of-brief] No events in next 24h — nothing to send.');
+    logger.info('[cron/day-of-brief]', 'No events in next 24h — nothing to send.');
     return NextResponse.json({ sent: 0, message: 'No upcoming events' });
   }
 
@@ -221,6 +222,6 @@ export async function GET(req: Request) {
   }
 
   const sent = results.filter(r => r.status === 'sent').length;
-  console.log(`[cron/day-of-brief] Sent ${sent}/${events.length} briefings.`);
+  logger.info('[cron/day-of-brief]', `Sent ${sent}/${events.length} briefings.`);
   return NextResponse.json({ sent, total: events.length, results });
 }

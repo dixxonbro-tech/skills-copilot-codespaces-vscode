@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logger } from '@/lib/logger';
 
 export async function POST(request: Request) {
   try {
@@ -6,7 +7,7 @@ export async function POST(request: Request) {
     const { templateId, businessName, primaryColor, specificClauses } = data;
 
     // Here we would integrate with Resend or SendGrid to email: prem.doc.create@zyntune.site
-    console.log('[Zynn Premium Template Request API] Processing request:', {
+    logger.info('[templates/premium]', 'Processing request:', {
       templateId,
       businessName,
       primaryColor,

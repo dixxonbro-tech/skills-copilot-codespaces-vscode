@@ -3,6 +3,7 @@ import { getStripeServer } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendEmail, paymentReceivedTemplate, paymentFailedTemplate } from "@/lib/email";
 import Stripe from "stripe";
+import { logger } from "@/lib/logger";
 
 /**
  * Stripe Webhook Handler
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  console.log(`[Stripe Webhook] Received: ${event.type}`);
+  logger.info('[Stripe Webhook]', `Received: ${event.type}`);
 
   const db = getSupabaseAdmin();
 
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
           if (eventError) {
             console.error("[Stripe Webhook] Failed to promote event to engaged:", eventError.message);
           } else {
-            console.log(`[Stripe Webhook] ✅ Event ${eventId} promoted to ENGAGED — deposit confirmed (PI: ${paymentIntentId})`);
+            logger.info('[Stripe Webhook]', `✅ Event ${eventId} promoted to ENGAGED — deposit confirmed (PI: ${paymentIntentId})`);
 
             // Create the event portal record
             await db.from("event_portals").upsert({
@@ -113,7 +114,7 @@ export async function POST(req: Request) {
               status: "active",
             });
 
-            console.log(`[Stripe Webhook] 🌐 Event portal created for ${eventId}`);
+            logger.info('[Stripe Webhook]', `🌐 Event portal created for ${eventId}`);
           }
           break;
         }
@@ -150,7 +151,7 @@ export async function POST(req: Request) {
           if (error) {
             console.error("[Stripe Webhook] Failed to provision subscription:", error.message);
           } else {
-            console.log(`[Stripe Webhook] Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for customer ${stripeCustomerId}`);
+            logger.info('[Stripe Webhook]', `Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for customer ${stripeCustomerId}`);
           }
         }
         break;
@@ -178,7 +179,7 @@ export async function POST(req: Request) {
         if (error) {
           console.error("[Stripe Webhook] Failed to sync subscription:", error.message);
         } else {
-          console.log(`[Stripe Webhook] Synced subscription ${sub.id} — status: ${sub.status}, tier: ${tier}`);
+          logger.info('[Stripe Webhook]', `Synced subscription ${sub.id} — status: ${sub.status}, tier: ${tier}`);
         }
         break;
       }
@@ -200,7 +201,7 @@ export async function POST(req: Request) {
         if (error) {
           console.error("[Stripe Webhook] Failed to cancel subscription:", error.message);
         } else {
-          console.log(`[Stripe Webhook] Subscription canceled for customer ${sub.customer}`);
+          logger.info('[Stripe Webhook]', `Subscription canceled for customer ${sub.customer}`);
         }
         break;
       }
@@ -299,7 +300,7 @@ export async function POST(req: Request) {
       }
 
       default:
-        console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
+        logger.info('[Stripe Webhook]', `Unhandled event type: ${event.type}`);
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Handler error";
