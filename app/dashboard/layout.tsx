@@ -15,6 +15,7 @@ import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 
 import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
+import GlobalSearch from '@/components/search/GlobalSearch';
 import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
 import { useTaskHydration } from '@/hooks/useTaskHydration';
@@ -120,15 +121,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            {/* Global Search */}
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-text">
-              <Search className="w-4 h-4 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="bg-transparent border-none focus:outline-none text-sm text-white placeholder:text-zinc-500 w-40"
-              />
-            </div>
+            {/* Global Search — command palette */}
+            <GlobalSearch />
           </div>
 
             {/* Quick Actions */}
