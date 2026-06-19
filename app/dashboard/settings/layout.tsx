@@ -89,7 +89,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     <div className="flex gap-0 -mx-8 -my-8 min-h-screen">
 
       {/* ── Settings sidebar ──────────────────────────────────────────── */}
-      <aside className="w-64 shrink-0 border-r border-white/10 bg-[#09090c] flex flex-col sticky top-0 h-screen overflow-y-auto">
+      <aside className="w-64 shrink-0 border-r border-white/10 bg-[#09090c] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto">
         {/* Event context banner — shown when navigated from an event workspace */}
         {activeEvent && (
           <div className="mx-3 mt-4 p-3 rounded-xl border border-indigo-500/25 bg-indigo-500/8 space-y-2">
@@ -160,7 +160,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       </aside>
 
       {/* ── Content area ─────────────────────────────────────────────── */}
-      <main className="flex-1 px-10 py-8 min-w-0">
+      <main className="flex-1 px-4 lg:px-10 py-6 lg:py-8 min-w-0">
         {children}
       </main>
     </div>

@@ -10,7 +10,7 @@ import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu, DollarSign, Users, ClipboardList, Package, Settings } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 
@@ -28,19 +28,59 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const notifRef = useRef<HTMLDivElement>(null);
+  const sidebarDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
+  const LS_NOTIF_KEY = 'zyntune_notif_read_ids';
 
   // Live notifications from activity_log
   const { items: notifications } = useActivityFeed(8);
   const unreadCount = notifications.filter(n => !readIds.has(n.id)).length;
 
+  // Load persisted read IDs from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LS_NOTIF_KEY);
+      if (raw) {
+        const ids: string[] = JSON.parse(raw);
+        setReadIds(new Set(ids));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   function markAllRead() {
-    setReadIds(new Set(notifications.map(n => n.id)));
+    const newIds = new Set(notifications.map(n => n.id));
+    setReadIds(prev => {
+      const merged = new Set([...prev, ...newIds]);
+      try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify([...merged])); } catch {}
+      return merged;
+    });
   }
 
   function markRead(id: string) {
-    setReadIds(prev => new Set([...prev, id]));
+    setReadIds(prev => {
+      const next = new Set([...prev, id]);
+      try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify([...next])); } catch {}
+      return next;
+    });
   }
+
+  /** Called when a nav item is clicked in the mobile drawer — auto-dismisses after 3s */
+  const handleSidebarNavClick = useCallback(() => {
+    // Clear any existing dismiss timer
+    if (sidebarDismissTimer.current) clearTimeout(sidebarDismissTimer.current);
+    sidebarDismissTimer.current = setTimeout(() => {
+      setSidebarOpen(false);
+    }, 3000);
+  }, []);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (sidebarDismissTimer.current) clearTimeout(sidebarDismissTimer.current);
+    };
+  }, []);
   useServiceWorker();
 
   // Hydrate tasks from Supabase on mount
@@ -92,7 +132,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
-      <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
+      <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} onNavClick={handleSidebarNavClick} />
       <div className="flex-1 flex flex-col min-w-0 relative">
 
         {/* Top Header */}
@@ -236,10 +276,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       </div>
                       <div className="p-3 border-t border-white/10 text-center bg-black/20">
                         <button
-                          onClick={() => { setShowNotifications(false); router.push('/dashboard/analytics'); }}
+                          onClick={() => { setShowNotifications(false); router.push('/dashboard/notifications'); }}
                           className="text-xs font-bold text-zinc-400 hover:text-white transition-colors"
                         >
-                          View activity log
+                          View all notifications
                         </button>
                       </div>
                     </motion.div>

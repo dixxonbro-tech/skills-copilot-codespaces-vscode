@@ -28,16 +28,28 @@ type Channel = 'email' | 'sms' | 'inApp';
 
 export default function NotificationsPage() {
   const { addToast } = useAppStore();
-  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const [prefs, setPrefs] = useState<NotifPref[]>(() => {
+    if (typeof window === 'undefined') return DEFAULT_PREFS;
+    try {
+      const stored = localStorage.getItem('zyntune_notif_prefs');
+      if (stored) return JSON.parse(stored) as NotifPref[];
+    } catch {}
+    return DEFAULT_PREFS;
+  });
   const [saved, setSaved] = useState(false);
 
   const toggle = (id: string, ch: Channel) => {
-    setPrefs(prev => prev.map(p =>
-      p.id === id ? { ...p, channels: { ...p.channels, [ch]: !p.channels[ch] } } : p
-    ));
+    setPrefs(prev => {
+      const next = prev.map(p =>
+        p.id === id ? { ...p, channels: { ...p.channels, [ch]: !p.channels[ch] } } : p
+      );
+      try { localStorage.setItem('zyntune_notif_prefs', JSON.stringify(next)); } catch {}
+      return next;
+    });
   };
 
   const handleSave = () => {
+    try { localStorage.setItem('zyntune_notif_prefs', JSON.stringify(prefs)); } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
     addToast('✅ Notification preferences saved.', 'success');
@@ -73,7 +85,7 @@ export default function NotificationsPage() {
           const Icon = pref.icon;
           return (
             <motion.div key={pref.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-              className="flex items-center justify-between px-5 py-4 hover:bg-white/3 transition-colors">
+              className="flex flex-col sm:flex-row items-start sm:items-center gap-3 px-4 sm:px-5 py-4 hover:bg-white/3 transition-colors">
               <div className="flex items-start gap-3 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
                   <Icon className="w-4 h-4 text-zinc-400" />
@@ -83,7 +95,7 @@ export default function NotificationsPage() {
                   <p className="text-xs text-zinc-500 mt-0.5">{pref.description}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4 ml-6 shrink-0">
+              <div className="flex items-center gap-4 ml-0 sm:ml-6 shrink-0 self-end sm:self-auto">
                 {CHANNELS.map(({ key, label }) => (
                   <div key={key} className="flex flex-col items-center gap-1">
                     <span className="text-[9px] text-zinc-600 uppercase tracking-widest font-bold">{label}</span>

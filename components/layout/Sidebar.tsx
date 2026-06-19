@@ -58,9 +58,11 @@ interface SidebarProps {
   mobileOpen?: boolean;
   /** Called when user closes the mobile drawer */
   onMobileClose?: () => void;
+  /** Called when any nav link is clicked (used for auto-dismiss timer on mobile) */
+  onNavClick?: () => void;
 }
 
-export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
+export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { role, pendingChangesCount, isOnline, addToast } = useAppStore();
@@ -92,6 +94,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   const handleNavClick = () => {
     // Close drawer on mobile after navigation
     onMobileClose?.();
+    // Trigger auto-dismiss timer in parent (mobile only)
+    onNavClick?.();
   };
 
   const sidebarContent = (
@@ -247,7 +251,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="lg:hidden fixed left-0 top-0 bottom-0 z-50 w-72 bg-[#0a0a0a] border-r border-white/10 flex flex-col overflow-hidden"
+              className="lg:hidden fixed left-0 top-0 bottom-0 z-50 w-72 bg-[#0a0a0a]/90 backdrop-blur-xl border-r border-white/10 flex flex-col overflow-hidden"
               style={{ paddingTop: 'env(safe-area-inset-top)' }}
             >
               {sidebarContent}

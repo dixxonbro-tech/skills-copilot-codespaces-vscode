@@ -73,9 +73,17 @@ export default function ProfileSettingsPage() {
   const [emailDigest, setEmailDigest]     = useState(true);
   const [smsAlerts, setSmsAlerts]         = useState(false);
   const [legalName, setLegalName]         = useState('Alexander Rodriguez');
+  const [timezone, setTimezone]           = useState('America/New_York');
+  const [loading, setLoading]             = useState(true);
+  const [userEmail, setUserEmail]         = useState('');
 
   // Save state
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+
+  // Refs to hold latest values for use inside debounced callback (avoids stale closure)
+  const nicknameRef = useRef(nickname);
+  const phoneRef    = useRef(phone);
+  const timezoneRef = useRef(timezone);
 
   // Password state
   const [showPwPanel, setShowPwPanel] = useState(false);
@@ -91,9 +99,17 @@ export default function ProfileSettingsPage() {
     setSaveState('saving');
     saveTimer.current = setTimeout(async () => {
       try {
-        // Supabase write goes here:
-        // await getSupabase().from('profiles').update({ nickname, phone, ... }).eq('id', userId)
-        await new Promise(r => setTimeout(r, 400)); // simulate
+        const sb = getSupabase();
+        const { data: { user } } = await sb.auth.getUser();
+        if (user) {
+          await sb.from('profiles').upsert({
+            id: user.id,
+            display_name: nicknameRef.current,
+            phone: phoneRef.current,
+            timezone: timezoneRef.current,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'id' });
+        }
         setSaveState('saved');
         setTimeout(() => setSaveState('idle'), 2000);
       } catch {
@@ -104,11 +120,39 @@ export default function ProfileSettingsPage() {
 
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
 
+  // ── Load profile from Supabase on mount ───────────────────────────────────
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const sb = getSupabase();
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) return;
+        setUserEmail(user.email ?? '');
+        const { data } = await sb
+          .from('profiles')
+          .select('display_name,timezone,phone')
+          .eq('id', user.id)
+          .single();
+        if (data) {
+          if (data.display_name) { setNickname(data.display_name); nicknameRef.current = data.display_name; }
+          if (data.timezone)     { setTimezone(data.timezone);     timezoneRef.current = data.timezone; }
+          if (data.phone)        { setPhone(data.phone);           phoneRef.current    = data.phone; }
+        }
+      } catch {
+        // silently fail — user sees defaults
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProfile();
+  }, []);
+
   // ── Field change helpers ───────────────────────────────────────────────────
-  const handleNickname = (v: string) => { setNickname(v); triggerAutoSave(); };
-  const handlePhone    = (v: string) => { setPhone(v);    triggerAutoSave(); };
+  const handleNickname  = (v: string) => { setNickname(v);  nicknameRef.current  = v; triggerAutoSave(); };
+  const handlePhone     = (v: string) => { setPhone(v);     phoneRef.current     = v; triggerAutoSave(); };
+  const handleTimezone  = (v: string) => { setTimezone(v);  timezoneRef.current  = v; triggerAutoSave(); };
   const handleLegalName = (v: string) => { setLegalName(v); triggerAutoSave(); };
-  const handleToggle   = (setter: (v: boolean) => void, v: boolean) => { setter(v); triggerAutoSave(); };
+  const handleToggle    = (setter: (v: boolean) => void, v: boolean) => { setter(v); triggerAutoSave(); };
 
   const handleAvatarPick = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -249,8 +293,24 @@ export default function ProfileSettingsPage() {
               placeholder="(555) 000-0000"
               className="w-full bg-black/40 border border-white/10 focus:border-indigo-500/50 rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none transition-colors" />
           </FieldRow>
+          <FieldRow label="Timezone" desc="Used for event scheduling and alerts">
+            <select
+              value={timezone}
+              onChange={e => handleTimezone(e.target.value)}
+              className="w-full bg-black/40 border border-white/10 focus:border-indigo-500/50 rounded-xl px-4 py-2.5 text-sm text-zinc-200 focus:outline-none transition-colors"
+            >
+              <option value="America/New_York">Eastern Time (ET)</option>
+              <option value="America/Chicago">Central Time (CT)</option>
+              <option value="America/Denver">Mountain Time (MT)</option>
+              <option value="America/Los_Angeles">Pacific Time (PT)</option>
+              <option value="America/Anchorage">Alaska Time (AKT)</option>
+              <option value="Pacific/Honolulu">Hawaii Time (HT)</option>
+              <option value="America/Phoenix">Arizona (no DST)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </FieldRow>
           <FieldRow label="Email" desc="Your login email" locked lockedReason="Change via Security settings">
-            <LockedField value="dixxonbro@gmail.com" />
+            <LockedField value={userEmail || 'Loading...'} />
           </FieldRow>
         </div>
       </motion.section>

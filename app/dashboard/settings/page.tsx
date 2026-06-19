@@ -2,7 +2,7 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
-import { Settings, UserCircle, Building, Shield, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap, ArrowUpRight, X, Calendar, MapPin } from 'lucide-react';
+import { Settings, UserCircle, Building, Shield, Plus, CalendarDays, Link as LinkIcon, Lock, Mail, Cloud, Bot, Users, CreditCard as CreditCardIcon, Music, Volume2, Radio, Zap, ArrowUpRight, X, Calendar, MapPin, Bell, Palette, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
@@ -18,7 +18,7 @@ const tabs = ['Owner Profile', 'Company Settings', 'Staff & HR', 'Extended Setti
 
 export default function SystemSettingsPage() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
-  const { isOnline, setIsOnline, lastSyncedAt, pendingChangesCount, activeEventId, setActiveEventId } = useAppStore();
+  const { isOnline, setIsOnline, lastSyncedAt, pendingChangesCount, activeEventId, setActiveEventId, role } = useAppStore();
   const activeEvent = activeEventId ? MOCK_EVENTS_SETTINGS[activeEventId] : null;
 
   useEffect(() => {
@@ -82,6 +82,66 @@ export default function SystemSettingsPage() {
         </motion.div>
       )}
 
+      {/* ── Mobile tile grid (hidden on lg+) ─────────────────────────── */}
+      <div className="lg:hidden space-y-6">
+        {/* Personal section */}
+        <div>
+          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3">Personal</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { icon: UserCircle, label: 'Profile',        desc: 'Avatar, name & contact',    href: '/dashboard/settings/profile' },
+              { icon: Bell,       label: 'Notifications',  desc: 'Email, SMS & push',          href: '/dashboard/settings/notifications' },
+              { icon: Shield,     label: 'Security',       desc: 'Password & sessions',        href: '/dashboard/settings/security' },
+              { icon: CreditCardIcon, label: 'Billing',   desc: 'Plan & invoices',            href: '/dashboard/settings/billing' },
+              { icon: Users,      label: 'Staff & HR',     desc: 'Team management',            href: '/dashboard/settings/staff-management' },
+              { icon: Zap,        label: 'AI & Sync',      desc: 'Automation & resilience',    href: '/dashboard/settings/sync' },
+            ].map(({ icon: Icon, label, desc, href }) => (
+              <Link key={href} href={href}
+                className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 active:scale-95 transition-all text-center">
+                <Icon className="w-8 h-8 text-indigo-400" />
+                <p className="text-sm font-bold text-white">{label}</p>
+                <p className="text-xs text-zinc-500 leading-tight">{desc}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Mastermind-only Company Settings */}
+        {role === 'Mastermind' && (
+          <div>
+            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-3">Company Settings</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/dashboard/settings/branding"
+                className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 active:scale-95 transition-all text-center">
+                <Palette className="w-8 h-8 text-indigo-400" />
+                <p className="text-sm font-bold text-white">Branding</p>
+                <p className="text-xs text-zinc-500 leading-tight">Logo & colors</p>
+              </Link>
+              <Link href="/dashboard/settings/business"
+                className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 active:scale-95 transition-all text-center">
+                <Building className="w-8 h-8 text-indigo-400" />
+                <p className="text-sm font-bold text-white">Business Info</p>
+                <p className="text-xs text-zinc-500 leading-tight">Company details</p>
+              </Link>
+              <Link href="/dashboard/settings/permissions"
+                className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 active:scale-95 transition-all text-center">
+                <Shield className="w-8 h-8 text-red-400" />
+                <p className="text-sm font-bold text-white">Permissions</p>
+                <p className="text-xs text-zinc-500 leading-tight">Role access control</p>
+              </Link>
+              <Link href="/dashboard/settings/danger"
+                className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 active:scale-95 transition-all text-center">
+                <AlertTriangle className="w-8 h-8 text-red-400" />
+                <p className="text-sm font-bold text-white">Danger Zone</p>
+                <p className="text-xs text-zinc-500 leading-tight">Irreversible actions</p>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Desktop tabs (hidden on mobile) ───────────────────────────── */}
+      <div className="hidden lg:block">
       <div className="flex border-b border-white/10">
         {tabs.map(tab => (
           <button
@@ -668,6 +728,7 @@ export default function SystemSettingsPage() {
           </motion.div>
         )}
       </div>
+      </div>{/* end hidden lg:block */}
     </div>
   );
 }

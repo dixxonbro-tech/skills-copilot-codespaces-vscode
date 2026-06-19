@@ -2,10 +2,9 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, FileText, Send, Brush, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, ChevronDown, Mail, Clock, Users, Bell, ToggleLeft, ToggleRight, X } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import { FileText, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, Send, Mail, Clock, Users, Bell, X, Sparkles, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
 import { useAppStore } from '@/lib/store';
-import { useZynnChat } from '@/hooks/useZynnChat';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -134,13 +133,6 @@ export default function ZynnAIPage() {
   const { addToast, openTaskModal } = useAppStore();
   const [rules, setRules]       = useState<CommRule[]>(INITIAL_RULES);
   const [showForm, setShowForm] = useState(false);
-  const { messages: chatHistory, input: chatMsg, setInput: setChatMsg, send: sendChat, loading: chatLoading } = useZynnChat();
-  const chatEndRef = useRef<HTMLDivElement>(null);
-
-  // Auto-scroll chat to bottom on new messages
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatHistory]);
 
   const toggleRule = (id: string) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, active: !r.active } : r));
@@ -268,99 +260,81 @@ export default function ZynnAIPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Generative Drafting */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-purple-500/20 transition-colors" />
-          <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-4">
-            <FileText className="w-5 h-5 text-purple-400" /> Generative Drafting
-          </h2>
-          <p className="text-zinc-400 text-sm mb-5">Auto-creates contracts, itemized invoices, and event briefs from client parameters.</p>
-          <div className="space-y-3">
-            {[
-              { label: 'Draft New Contract',  sub: 'From client parameters',   color: 'purple', prompt: 'Draft a professional wedding coordination contract template with payment schedule, cancellation policy, and liability clauses.' },
-              { label: 'Generate Invoice',    sub: 'Itemized breakdown',        color: 'indigo', prompt: 'Create an itemized event invoice template with line items for coordination, venue, catering, AV, and florals.' },
-              { label: 'Create Event Brief',  sub: 'Vendor-ready PDF',          color: 'blue',   prompt: 'Write a comprehensive event brief template for vendors covering timeline, contact info, load-in instructions, and emergency protocols.' },
-              { label: 'Create Task',         sub: 'Internal coordination',    color: 'emerald', isTask: true },
-            ].map(btn => (
-              <button key={btn.label}
-                onClick={() => {
-                  if (btn.isTask) {
-                    openTaskModal();
-                  } else if (btn.prompt) {
-                    sendChat(btn.prompt);
-                    // Scroll to Q&A panel
-                    document.getElementById('zynn-qa-panel')?.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
-                className={`w-full flex items-center justify-between p-4 bg-${btn.color}-500/10 hover:bg-${btn.color}-500/20 rounded-xl border border-${btn.color}-500/20 transition-colors group/btn`}>
-                <div className="flex items-center gap-3">
-                  {btn.isTask ? <CheckCircle2 className={`w-4 h-4 text-${btn.color}-400`} /> : <FileText className={`w-4 h-4 text-${btn.color}-400`} />}
-                  <div className="text-left">
-                    <span className={`block text-sm font-semibold text-${btn.color}-100`}>{btn.label}</span>
-                    <span className={`text-xs text-${btn.color}-300/70`}>{btn.sub}</span>
-                  </div>
-                </div>
-                <Zap className={`w-4 h-4 text-${btn.color}-400 opacity-0 group-hover/btn:opacity-100 transition-opacity`} />
-              </button>
-            ))}
+      {/* Chat with Zynn AI — Banner */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+        className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent p-6"
+      >
+        {/* Decorative glow blobs */}
+        <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-indigo-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-10 -left-10 w-40 h-40 rounded-full bg-purple-500/10 blur-3xl" />
+
+        <div className="relative flex flex-col sm:flex-row items-center gap-6">
+          {/* Visual: floating button replica */}
+          <div className="shrink-0 relative">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-[0_0_32px_rgba(99,102,241,0.45)]">
+              <LogoIcon className="w-10 h-10 text-white" />
+            </div>
+            {/* Pulse ring */}
+            <span className="absolute inset-0 rounded-full animate-ping bg-indigo-500/20" />
           </div>
-        </motion.div>
 
-        {/* Active Event Q&A */}
-        <motion.div id="zynn-qa-panel" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm relative overflow-hidden group flex flex-col">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-amber-500/20 transition-colors" />
-          <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-2">
-            <MessageSquare className="w-5 h-5 text-amber-400" /> Ask Zynn
-          </h2>
-          <p className="text-zinc-400 text-sm mb-4">Ask anything about your events, vendors, finances, or get content drafted instantly.</p>
-
-          <div className="flex-1 bg-black/40 rounded-xl border border-white/5 p-4 flex flex-col" style={{ minHeight: '200px' }}>
-            <div className="flex-1 overflow-y-auto space-y-3 mb-3 max-h-72">
-              {chatHistory.map((msg) => (
-                <div key={msg.id} className={`flex gap-2 ${msg.from === 'user' ? 'justify-end' : ''}`}>
-                  {msg.from === 'zynn' && (
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg mt-0.5">
-                      <LogoIcon className="w-3 h-3 text-white" />
-                    </div>
-                  )}
-                  <div className={`rounded-xl p-2.5 text-xs max-w-[80%] leading-relaxed ${
-                    msg.from === 'user'
-                      ? 'bg-indigo-500/20 border border-indigo-500/30 text-indigo-200'
-                      : 'bg-white/5 border border-white/10 text-zinc-300'
-                  }`}>
-                    {msg.text}
-                    {msg.streaming && (
-                      <span className="inline-block w-1.5 h-3 bg-indigo-400 ml-0.5 animate-pulse rounded-sm" />
-                    )}
-                  </div>
-                </div>
+          <div className="flex-1 text-center sm:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 mb-3">
+              <Sparkles className="w-3 h-3 text-indigo-400" />
+              <span className="text-[10px] font-bold text-indigo-300 uppercase tracking-widest">AI Assistant</span>
+            </div>
+            <h2 className="text-2xl font-bold text-white">Chat with Zynn AI</h2>
+            <p className="mt-2 text-zinc-400 text-sm leading-relaxed max-w-lg">
+              Use the <span className="font-semibold text-indigo-300">Zynn AI button</span> in the{' '}
+              <span className="font-semibold text-white">bottom-right corner</span> of any dashboard page to start a conversation —
+              draft contracts, answer event questions, analyze finances, and more.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
+              {['Draft contracts', 'Analyze budgets', 'Write emails', 'Answer event Q&A'].map(tag => (
+                <span key={tag} className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-zinc-400 font-medium">{tag}</span>
               ))}
-              <div ref={chatEndRef} />
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={chatMsg}
-                onChange={e => setChatMsg(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendChat()}
-                placeholder="Ask Zynn about an event, vendor, or ask for a draft…"
-                disabled={chatLoading}
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50 disabled:opacity-50"
-              />
-              <button
-                onClick={() => sendChat()}
-                disabled={chatLoading || !chatMsg.trim()}
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 rounded-lg transition-colors"
-              >
-                <Send className="w-4 h-4 text-white" />
-              </button>
             </div>
           </div>
-        </motion.div>
-      </div>
+
+          {/* Arrow hint */}
+          <div className="hidden xl:flex flex-col items-center gap-1 text-zinc-600 shrink-0 pr-2">
+            <MessageSquare className="w-5 h-5 text-indigo-500/50" />
+            <span className="text-[10px] text-zinc-600 uppercase tracking-widest font-bold">Bottom right</span>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Generative Drafting */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+        className="p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-purple-500/20 transition-colors" />
+        <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-4">
+          <FileText className="w-5 h-5 text-purple-400" /> Generative Drafting
+        </h2>
+        <p className="text-zinc-400 text-sm mb-5">Auto-creates contracts, itemized invoices, and event briefs from client parameters. Open Zynn AI (bottom right) and send one of these prompts instantly.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[
+            { label: 'Draft New Contract',  sub: 'From client parameters', color: 'purple' },
+            { label: 'Generate Invoice',    sub: 'Itemized breakdown',      color: 'indigo' },
+            { label: 'Create Event Brief',  sub: 'Vendor-ready PDF',        color: 'blue'   },
+            { label: 'Create Task',         sub: 'Internal coordination',   color: 'emerald', isTask: true },
+          ].map(btn => (
+            <button key={btn.label}
+              onClick={() => btn.isTask ? openTaskModal() : addToast('Open the Zynn AI chat (bottom right) to generate this draft.', 'info')}
+              className={`flex items-center justify-between p-4 bg-${btn.color}-500/10 hover:bg-${btn.color}-500/20 rounded-xl border border-${btn.color}-500/20 transition-colors group/btn`}>
+              <div className="flex items-center gap-3">
+                {btn.isTask ? <CheckCircle2 className={`w-4 h-4 text-${btn.color}-400`} /> : <FileText className={`w-4 h-4 text-${btn.color}-400`} />}
+                <div className="text-left">
+                  <span className={`block text-sm font-semibold text-${btn.color}-100`}>{btn.label}</span>
+                  <span className={`text-xs text-${btn.color}-300/70`}>{btn.sub}</span>
+                </div>
+              </div>
+              <Zap className={`w-4 h-4 text-${btn.color}-400 opacity-0 group-hover/btn:opacity-100 transition-opacity`} />
+            </button>
+          ))}
+        </div>
+      </motion.div>
 
       {/* Knowledge Base */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
