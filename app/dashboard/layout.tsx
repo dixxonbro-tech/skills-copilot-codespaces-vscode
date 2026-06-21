@@ -21,9 +21,11 @@ import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPa
 import { useTaskHydration } from '@/hooks/useTaskHydration';
 import { supabase } from '@/lib/supabase';
 import { ZyntunErrorBoundary } from '@/components/ui/ErrorBoundary';
+import GuidedTour, { useGuidedTour } from '@/components/onboarding/GuidedTour';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
+  const { startTour } = useGuidedTour();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -162,7 +164,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </button>
 
             {/* Global Search — command palette */}
-            <GlobalSearch />
+            <div data-tour="global-search">
+              <GlobalSearch />
+            </div>
           </div>
 
             {/* Quick Actions */}
@@ -188,7 +192,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               )}
               
               {/* Notification Bell */}
-              <div className="relative" ref={notifRef}>
+              <div className="relative" ref={notifRef} data-tour="notification-bell">
                 <button
                   onClick={() => setShowNotifications(!showNotifications)}
                   className={`relative p-2 rounded-full transition-colors ${showNotifications ? 'bg-white/10 text-white' : 'hover:bg-white/10 text-zinc-400 hover:text-white'}`}
@@ -311,6 +315,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="hidden lg:block">
               <RoleViewSelector />
             </div>
+
+            {/* Take a Tour button */}
+            <button
+              onClick={startTour}
+              title="Take a guided tour"
+              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-indigo-500/10 hover:border-indigo-500/30 text-zinc-500 hover:text-indigo-400 transition-all text-xs font-bold"
+            >
+              <span>?</span>
+              <span className="hidden lg:inline">Tour</span>
+            </button>
           </div>
         </header>
 
@@ -335,7 +349,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </main>
         
         {/* Floating AI Chat */}
-        <ZynnAIChat />
+        <div data-tour="zynn-ai-button">
+          <ZynnAIChat />
+        </div>
+
+        {/* Guided Tour */}
+        <GuidedTour />
 
         {/* Global Task Modal */}
         <TaskModal />

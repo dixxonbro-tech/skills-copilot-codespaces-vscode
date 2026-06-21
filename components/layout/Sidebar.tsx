@@ -152,7 +152,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick 
       )}
 
       {/* Nav */}
-      <nav className="flex-1 px-4 py-4 space-y-0.5 overflow-y-auto">
+      <nav data-tour="sidebar" className="flex-1 px-4 py-4 space-y-0.5 overflow-y-auto">
         {visibleItems.map((item) => {
           const active = isActive(item);
           return (
@@ -160,6 +160,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick 
               key={item.name}
               href={item.href}
               onClick={handleNavClick}
+              data-tour={
+                item.name === 'Events' ? 'nav-events' :
+                item.name === 'CRM'    ? 'nav-crm' :
+                undefined
+              }
               className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 active
                   ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
@@ -189,6 +194,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick 
           <Link
             href="/dashboard/settings"
             onClick={handleNavClick}
+            data-tour="nav-settings"
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all border border-transparent ${
               pathname.startsWith('/dashboard/settings')
                 ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
