@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/lib/store';
 import { LogoIcon } from '@/components/ui/LogoIcon';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 
 type OnboardingStep = 'profile' | 'pricing' | 'company' | 'importing';
 
@@ -58,13 +58,31 @@ export default function OnboardingPage() {
     }
   }, []);
 
-  // ── Step 2: Pricing → real Stripe checkout (handled inside PricingTiers) ─────
-  // PricingTiers redirects to Stripe by default. We only intercept here if we
-  // want to simulate (e.g. free tier), in which case PricingTiers calls onSelect.
-  const handlePricingSelect = useCallback((tier: string) => {
-    // Only the free tier reaches here (paid tiers go to Stripe Checkout)
+  // ── Step 2: Pricing → free tier advances locally; paid tiers hit Stripe ────────
+  const handlePricingSelect = useCallback(async (tier: string) => {
     if (tier === 'free') {
       setStep('company');
+      return;
+    }
+    // Paid tier — redirect to Stripe Checkout
+    setIsSaving(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/checkout_sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier }),
+      });
+      const data = await res.json();
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        setError('Could not create checkout session. Please try again.');
+        setIsSaving(false);
+      }
+    } catch {
+      setError('Something went wrong. Please check your connection and try again.');
+      setIsSaving(false);
     }
   }, []);
 
@@ -184,7 +202,15 @@ export default function OnboardingPage() {
                 <h2 className="text-3xl font-black text-white tracking-tight">Choose Your Plan</h2>
                 <p className="text-zinc-400 mt-2 max-w-md mx-auto">Unlock the full power of Zynn for your event company. Cancel anytime.</p>
               </div>
-              <PricingTiers onSelect={handlePricingSelect} />
+              <div style={{ position: 'relative' }}>
+                <PricingTiers onSelect={handlePricingSelect} />
+                {isSaving && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#0a0a0a]/80 backdrop-blur-sm">
+                    <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+                    <span className="text-sm font-semibold text-indigo-300">Redirecting to checkout…</span>
+                  </div>
+                )}
+              </div>
             </div>
           </motion.div>
         )}
