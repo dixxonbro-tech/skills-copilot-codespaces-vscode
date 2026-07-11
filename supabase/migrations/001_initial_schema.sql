@@ -28,13 +28,13 @@ CREATE TABLE IF NOT EXISTS profiles (
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can view own profile"
-  ON profiles FOR SELECT USING (auth.uid() = id);
+  ON profiles FOR SELECT USING ((select auth.uid()) = id);
 
 CREATE POLICY "Users can update own profile"
-  ON profiles FOR UPDATE USING (auth.uid() = id);
+  ON profiles FOR UPDATE USING ((select auth.uid()) = id);
 
 CREATE POLICY "Users can insert own profile"
-  ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+  ON profiles FOR INSERT WITH CHECK ((select auth.uid()) = id);
 
 -- =============================================================================
 -- 2. AGENCIES
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS agencies (
 ALTER TABLE agencies ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Agency owner full access"
-  ON agencies FOR ALL USING (auth.uid() = owner_id);
+  ON agencies FOR ALL USING ((select auth.uid()) = owner_id);
 
 -- Back-fill FK on profiles
 ALTER TABLE profiles
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS agency_settings (
 ALTER TABLE agency_settings ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Agency settings owner access"
-  ON agency_settings FOR ALL USING (auth.uid() = owner_id);
+  ON agency_settings FOR ALL USING ((select auth.uid()) = owner_id);
 
 -- =============================================================================
 -- 4. EVENTS
@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS events (
 ALTER TABLE events ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Event owner access"
-  ON events FOR ALL USING (auth.uid() = owner_id);
+  ON events FOR ALL USING ((select auth.uid()) = owner_id);
 
 -- Index for pipeline board queries
 CREATE INDEX IF NOT EXISTS idx_events_pipeline_stage ON events(pipeline_stage);
@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS event_tasks (
 ALTER TABLE event_tasks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Task owner access"
-  ON event_tasks FOR ALL USING (auth.uid() = user_id);
+  ON event_tasks FOR ALL USING ((select auth.uid()) = user_id);
 
 CREATE INDEX IF NOT EXISTS idx_event_tasks_user ON event_tasks(user_id);
 CREATE INDEX IF NOT EXISTS idx_event_tasks_event ON event_tasks(event_id);
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS vendors (
 ALTER TABLE vendors ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Vendor owner access"
-  ON vendors FOR ALL USING (auth.uid() = owner_id);
+  ON vendors FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_vendors_status ON vendors(owner_id, status);
 
@@ -221,10 +221,10 @@ CREATE TABLE IF NOT EXISTS activity_log (
 ALTER TABLE activity_log ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Activity log owner access"
-  ON activity_log FOR SELECT USING (auth.uid() = owner_id);
+  ON activity_log FOR SELECT USING ((select auth.uid()) = owner_id);
 
 CREATE POLICY "Activity log insert"
-  ON activity_log FOR INSERT WITH CHECK (TRUE); -- service role inserts from API
+  ON activity_log FOR INSERT WITH CHECK ((select auth.uid()) = owner_id); -- restricted to owner (service role bypasses this)
 
 CREATE INDEX IF NOT EXISTS idx_activity_log_owner ON activity_log(owner_id, created_at DESC);
 
@@ -240,12 +240,15 @@ ALTER PUBLICATION supabase_realtime ADD TABLE event_tasks;
 -- 9. TRIGGERS — Auto-update updated_at timestamps
 -- =============================================================================
 CREATE OR REPLACE FUNCTION update_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE TRIGGER set_updated_at_profiles
   BEFORE UPDATE ON profiles
@@ -272,7 +275,11 @@ CREATE TRIGGER set_updated_at_vendors
 --     Trigger on auth.users insert to create a matching profiles row
 -- =============================================================================
 CREATE OR REPLACE FUNCTION handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name, avatar_url, role)
   VALUES (
@@ -285,7 +292,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- Secure the trigger function against direct execution from API
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM anon, authenticated;
 
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users

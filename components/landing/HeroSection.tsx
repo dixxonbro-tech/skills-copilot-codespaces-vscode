@@ -47,10 +47,12 @@ export default function HeroSection() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-[32px] leading-[1.12] sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight max-w-5xl"
           >
-            <span className="text-white">The production engine for</span>
+            <span className="text-white">Plan, Manage, Connect,{' '}</span>
+            <br className="hidden sm:block" />
+            <span className="text-white">Coordinate, Follow-Up,</span>
             <br className="hidden sm:block" />
             <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              {' '}world-class events.
+              {' '}all on Zyntune.
             </span>
           </motion.h1>
 
@@ -62,7 +64,8 @@ export default function HeroSection() {
             className="mt-5 sm:mt-6 text-[15px] sm:text-lg md:text-xl text-white/50 max-w-2xl leading-relaxed px-2"
           >
             Zyntune unifies planning, coordination, financials, and vendor management
-            into one intelligent workspace. Built for agencies that refuse to settle.
+            into one intelligent workspace. Built for every planner who refuses to settle.
+
           </motion.p>
 
           {/* CTA Row */}

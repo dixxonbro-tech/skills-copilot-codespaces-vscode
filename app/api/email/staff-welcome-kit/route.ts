@@ -1,6 +1,33 @@
 import { NextResponse } from 'next/server';
 import { sendEmail } from '@/lib/email';
 import type { StaffPermission, WelcomeKitTemplate } from '@/lib/eventPipeline';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+function getToken(req: Request) {
+  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+}
+
+async function getUser(req: Request) {
+  const admin = getSupabaseAdmin();
+  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
+  if (error || !user) return null;
+  return user;
+}
+
+const staffWelcomeSchema = z.object({
+  staffName: z.string().optional(),
+  staffEmail: z.string().email("Invalid staff email"),
+  staffRole: z.string().optional(),
+  permission: z.enum(['event_editor', 'assistant', 'view_only']).optional(),
+  kitTemplate: z.enum(['basic', 'editable', 'premium']).optional(),
+  eventName: z.string().min(1, "Event name is required"),
+  eventDate: z.string().optional(),
+  eventLocation: z.string().optional(),
+  coordinatorName: z.string().optional(),
+  coordinatorEmail: z.string().email().optional(),
+  dashboardUrl: z.string().url().optional()
+});
 
 /**
  * POST /api/email/staff-welcome-kit
@@ -143,18 +170,28 @@ function buildWelcomeKitEmail(params: {
 }
 
 export async function POST(req: Request) {
+  const user = await getUser(req);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
   try {
-    const body = await req.json();
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    }
+
+    const parsed = staffWelcomeSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+    }
+
     const {
       staffName, staffEmail, staffRole, permission, kitTemplate,
       eventName, eventDate, eventLocation,
       coordinatorName, coordinatorEmail,
       dashboardUrl,
-    } = body;
-
-    if (!staffEmail || !eventName) {
-      return NextResponse.json({ error: 'staffEmail and eventName are required' }, { status: 400 });
-    }
+    } = parsed.data;
 
     const html = buildWelcomeKitEmail({
       staffName: staffName ?? 'Team Member',

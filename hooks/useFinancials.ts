@@ -45,14 +45,7 @@ function toUI(l: DBLedgerItem): UILedgerItem {
 
 // ── Mock fallback ─────────────────────────────────────────────────────────────
 
-const MOCK_ITEMS: UILedgerItem[] = [
-  { id: 'l1', type: 'income', category: 'coordination_fee', description: 'Smith-Johnson Wedding — Coordination Fee', amount: 5500, date: '2026-09-01', status: 'paid', paymentMethod: 'Stripe', vendorId: null, notes: '', isRecurring: false, eventId: '1' },
-  { id: 'l2', type: 'expense', category: 'venue', description: 'Grand Estate Venue Deposit', amount: 8000, date: '2026-08-15', status: 'paid', paymentMethod: 'Wire Transfer', vendorId: null, notes: 'Non-refundable deposit', isRecurring: false, eventId: '1' },
-  { id: 'l3', type: 'expense', category: 'catering', description: 'Saveur Catering — Final Payment', amount: 12500, date: '2026-09-20', status: 'pending', paymentMethod: '', vendorId: 'v3', notes: '120 guests × $95/head + service', isRecurring: false, eventId: '1' },
-  { id: 'l4', type: 'expense', category: 'entertainment', description: 'DJ Rhythm — Performance Fee', amount: 2200, date: '2026-09-10', status: 'paid', paymentMethod: 'Stripe', vendorId: 'v2', notes: '6-hour set + lighting package', isRecurring: false, eventId: '1' },
-  { id: 'l5', type: 'expense', category: 'decor', description: 'Bloom & Petal — Floral Arrangements', amount: 3800, date: '2026-09-25', status: 'overdue', paymentMethod: '', vendorId: 'v1', notes: '15 centerpieces + ceremony arch', isRecurring: false, eventId: '1' },
-  { id: 'l6', type: 'income', category: 'client_deposit', description: 'TechCorp Summit — Initial Deposit', amount: 25000, date: '2026-08-01', status: 'paid', paymentMethod: 'Stripe', vendorId: null, notes: '33% upfront', isRecurring: false, eventId: '2' },
-];
+// Mock data removed
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
@@ -67,14 +60,12 @@ interface UseFinancialsReturn {
   totalIncome: number;
   totalExpenses: number;
   balance: number;
-  usingMockData: boolean;
 }
 
 export function useFinancials(eventId?: string): UseFinancialsReturn {
   const [items, setItems] = useState<UILedgerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,8 +75,7 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
-        setItems(eventId ? MOCK_ITEMS.filter(i => i.eventId === eventId) : MOCK_ITEMS);
-        setUsingMockData(true);
+        setItems([]);
         return;
       }
 
@@ -99,17 +89,14 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
       const dbItems: DBLedgerItem[] = json.items ?? [];
 
       if (dbItems.length === 0) {
-        setItems(eventId ? MOCK_ITEMS.filter(i => i.eventId === eventId) : MOCK_ITEMS);
-        setUsingMockData(true);
+        setItems([]);
       } else {
         setItems(dbItems.map(toUI));
-        setUsingMockData(false);
       }
     } catch (err) {
       console.error('[useFinancials]', err);
       setError('Failed to load financials. Showing demo data.');
-      setItems(MOCK_ITEMS);
-      setUsingMockData(true);
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -135,7 +122,6 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
       const { item } = await res.json();
       const ui = toUI(item as DBLedgerItem);
       setItems(prev => [ui, ...prev]);
-      setUsingMockData(false);
       return ui;
     } catch (err) {
       console.error('[useFinancials.addItem]', err);
@@ -176,5 +162,5 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
     }
   }, [load]);
 
-  return { items, loading, error, refresh: load, addItem, updateItem, removeItem, totalIncome, totalExpenses, balance, usingMockData };
+  return { items, loading, error, refresh: load, addItem, updateItem, removeItem, totalIncome, totalExpenses, balance };
 }

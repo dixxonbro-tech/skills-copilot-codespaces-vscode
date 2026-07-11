@@ -11,13 +11,16 @@ import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import NewEventModal from '@/components/events/NewEventModal';
-import ClientDashboard from '@/components/dashboard/ClientDashboard';
-import VendorDashboard from '@/components/dashboard/VendorDashboard';
-import DJDashboard from '@/components/dashboard/DJDashboard';
-import CoordinatorDashboard from '@/components/dashboard/CoordinatorDashboard';
-import PlannerWidget from '@/components/dashboard/PlannerWidget';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
+import dynamic from 'next/dynamic';
+
+const NewEventModal = dynamic(() => import('@/components/events/NewEventModal'));
+const ClientDashboard = dynamic(() => import('@/components/dashboard/ClientDashboard'));
+const VendorDashboard = dynamic(() => import('@/components/dashboard/VendorDashboard'));
+const DJDashboard = dynamic(() => import('@/components/dashboard/DJDashboard'));
+const CoordinatorDashboard = dynamic(() => import('@/components/dashboard/CoordinatorDashboard'));
+const PlannerWidget = dynamic(() => import('@/components/dashboard/PlannerWidget'), { ssr: false });
+const SoloPlannerQuickStart = dynamic(() => import('@/components/dashboard/SoloPlannerQuickStart'), { ssr: false });
 
 /* ── Animated counter ─────────────────────────────────────────────── */
 function AnimatedNumber({ target, prefix = '', suffix = '', duration = 1.8 }: {
@@ -549,7 +552,11 @@ function MastermindDashboard() {
 
 // ── Root export — renders per-role ────────────────────────────────────────────
 export default function DashboardOverview() {
-  const { role } = useAppStore();
+  const { role, liteMode } = useAppStore();
+
+  // Solo planners get a focused quick-start experience instead of the full
+  // agency dashboard. They can exit via the 'Switch to Full Mode' button.
+  if (liteMode) return <SoloPlannerQuickStart />;
 
   if (role === 'Client')      return <ClientDashboard />;
   if (role === 'Vendor')      return <VendorDashboard />;

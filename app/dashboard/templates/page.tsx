@@ -27,19 +27,7 @@ interface Template {
   description?: string;
 }
 
-// ── Mock Data ────────────────────────────────────────────────────────────────
-
-const RICH_TEMPLATES: Template[] = [
-  { id: '1', name: 'Standard Wedding Contract', category: 'Contracts', source: 'Doc Drafter', preview: 'A comprehensive standard contract with {{Client_Name}} and {{Event_Date}} placeholders.' },
-  { id: '2', name: 'Corporate Event Invoice', category: 'Invoices', source: 'Doc Drafter', preview: 'Clean invoice layout auto-filled from budget module.' },
-  { id: '3', name: 'Client Onboarding Email', category: 'Email Drafts', source: 'Google Docs', preview: 'Welcome email imported directly from Google Drive.' },
-  { id: '4', name: 'Staff Performance Review', category: 'HR & Staff', source: 'Doc Drafter', preview: 'Quarterly review sheet for event staff and coordinators.' },
-  
-  // Premium Templates
-  { id: 'p1', name: 'Elite Mastermind Service Agreement', category: 'Contracts', source: 'Premium', price: 99.00, description: 'Iron-clad legal agreement drafted by industry professionals. Includes custom clauses and full liability coverage tailored to your agency.' },
-  { id: 'p2', name: 'High-Ticket Corporate Proposal', category: 'Contracts', source: 'Premium', price: 149.00, description: 'Beautifully designed proposal document meant to close $10k+ corporate events. Fully customized with your branding.' },
-  { id: 'p3', name: 'VIP Welcome Guide & Policies', category: 'HR & Staff', source: 'Premium', price: 79.00, description: 'An immersive brand guide for your clients outlining communication policies and expectations.' },
-];
+// Mock data removed
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -59,16 +47,13 @@ export default function TemplatesGalleryPage() {
   const {
     templates: hookTemplates,
     loading,
-    usingMockData,
     addTemplate,
     updateTemplate,
     removeTemplate,
     refresh,
   } = useTemplates();
 
-  // Derive local Template[] from hook data, falling back to rich mock data
   const templates = useMemo<Template[]>(() => {
-    if (usingMockData) return RICH_TEMPLATES;
     return hookTemplates.map((t): Template => ({
       id: t.id,
       name: t.name,
@@ -78,7 +63,7 @@ export default function TemplatesGalleryPage() {
       price: t.isPremium ? undefined : undefined,
       description: t.description,
     }));
-  }, [hookTemplates, usingMockData]);
+  }, [hookTemplates]);
 
   const filteredTemplates = templates.filter(t => {
     const matchesSearch = t.name.toLowerCase().includes(search.toLowerCase());

@@ -34,20 +34,7 @@ const COLOR_MAP: Record<EventColor, { bg: string; border: string; text: string; 
   sky:     { bg: 'bg-sky-500/15',     border: 'border-sky-500/30',     text: 'text-sky-300',     dot: 'bg-sky-500' },
 };
 
-// ── Rich Mock Fallback ────────────────────────────────────────────────────────────
-
-const MOCK_EVENTS: CalendarEvent[] = [
-  { id: 'e1',  title: 'Smith-Johnson Wedding',         date: '2026-10-15', time: '4:00 PM',  endTime: '10:30 PM', location: 'The Grand Estate, NY',   color: 'indigo',  category: 'event',    synced: true },
-  { id: 'e2',  title: 'TechCorp Annual Summit',        date: '2026-11-08', time: '9:00 AM',  endTime: '6:00 PM',  location: 'Convention Center, NYC', color: 'rose',    category: 'event',    synced: true },
-  { id: 'e3',  title: 'Davis Anniversary Gala',        date: '2026-09-20', time: '7:00 PM',  endTime: '11:00 PM', location: 'The Roosevelt Hotel',    color: 'emerald', category: 'event',    synced: true },
-  { id: 'e4',  title: 'Vendor Meet: Bloom Florals',    date: '2026-10-02', time: '10:00 AM', endTime: '11:00 AM', location: 'Zoom',                   color: 'amber',   category: 'meeting',  synced: false },
-  { id: 'e5',  title: 'Floral Deposit Due',            date: '2026-10-05', time: '5:00 PM',  endTime: '5:00 PM',  location: '',                       color: 'rose',    category: 'deadline', synced: false },
-  { id: 'e6',  title: 'Venue Walk-Through',            date: '2026-10-08', time: '2:00 PM',  endTime: '4:00 PM',  location: 'The Grand Estate, NY',   color: 'indigo',  category: 'meeting',  synced: true },
-  { id: 'e7',  title: 'Cake Tasting w/ Client',        date: '2026-10-10', time: '11:00 AM', endTime: '12:30 PM', location: 'Sweet Surrender Bakery', color: 'purple',  category: 'meeting',  synced: false },
-  { id: 'e8',  title: 'Final Payment — Smith Wedding',  date: '2026-10-08', time: '12:00 PM', endTime: '12:00 PM', location: '',                       color: 'amber',   category: 'deadline', synced: false },
-  { id: 'e9',  title: 'Winter Gala Consultation',      date: '2026-10-22', time: '3:00 PM',  endTime: '4:30 PM',  location: 'Office',                 color: 'sky',     category: 'meeting',  synced: true },
-  { id: 'e10', title: 'Summer Vibes Festival',         date: '2026-12-05', time: '12:00 PM', endTime: '10:00 PM', location: 'Central Park Pavilion',  color: 'purple',  category: 'event',    synced: true },
-];
+// Mock data removed
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -125,19 +112,18 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(9); // October = 9 (0-indexed)
   const [currentYear, setCurrentYear]   = useState(2026);
   const [selectedDate, setSelectedDate] = useState<string | null>('2026-10-15');
-  const { events: hookEvents, usingMockData } = useEvents();
+  const { events: hookEvents } = useEvents();
   const [catFilter, setCatFilter]       = useState<CalendarEvent['category'] | 'all'>('all');
   const [view, setView]                 = useState<'month' | 'list'>('month');
 
   const EVENTS = useMemo(() => {
-    if (usingMockData) return MOCK_EVENTS;
     const COLORS: EventColor[] = ['indigo', 'rose', 'emerald', 'amber', 'purple', 'sky'];
     return hookEvents.map((e, i) => ({
       id: e.id, title: e.name, date: e.date, time: e.time || '12:00 PM', endTime: '',
       location: e.location || '', color: COLORS[i % COLORS.length],
       category: 'event' as const, synced: true,
     }));
-  }, [hookEvents, usingMockData]);
+  }, [hookEvents]);
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth);
   const firstDay    = getFirstDayOfMonth(currentYear, currentMonth);

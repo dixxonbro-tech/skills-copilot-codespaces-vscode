@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS ledger_items (
 ALTER TABLE ledger_items ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Ledger owner access"
-  ON ledger_items FOR ALL USING (auth.uid() = owner_id);
+  ON ledger_items FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_ledger_owner_date ON ledger_items(owner_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_ledger_event ON ledger_items(event_id);
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS documents (
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Document owner access"
-  ON documents FOR ALL USING (auth.uid() = owner_id);
+  ON documents FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_documents_owner_type ON documents(owner_id, type);
 CREATE INDEX IF NOT EXISTS idx_documents_event ON documents(event_id);
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS inventory_items (
 ALTER TABLE inventory_items ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Inventory owner access"
-  ON inventory_items FOR ALL USING (auth.uid() = owner_id);
+  ON inventory_items FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_inventory_owner_category ON inventory_items(owner_id, category);
 
@@ -148,7 +148,7 @@ CREATE TABLE IF NOT EXISTS decor_kits (
 ALTER TABLE decor_kits ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Decor kit owner access"
-  ON decor_kits FOR ALL USING (auth.uid() = owner_id);
+  ON decor_kits FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE TRIGGER set_updated_at_decor_kits
   BEFORE UPDATE ON decor_kits
@@ -186,7 +186,7 @@ CREATE TABLE IF NOT EXISTS contracts (
 ALTER TABLE contracts ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Contract owner access"
-  ON contracts FOR ALL USING (auth.uid() = owner_id);
+  ON contracts FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_contracts_owner_status ON contracts(owner_id, status);
 CREATE INDEX IF NOT EXISTS idx_contracts_event ON contracts(event_id);
@@ -228,7 +228,7 @@ CREATE TABLE IF NOT EXISTS crm_contacts (
 ALTER TABLE crm_contacts ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "CRM contact owner access"
-  ON crm_contacts FOR ALL USING (auth.uid() = owner_id);
+  ON crm_contacts FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_crm_owner_stage ON crm_contacts(owner_id, stage);
 CREATE INDEX IF NOT EXISTS idx_crm_owner_type ON crm_contacts(owner_id, type);
@@ -268,11 +268,11 @@ CREATE TABLE IF NOT EXISTS booking_leads (
 ALTER TABLE booking_leads ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Booking lead owner access"
-  ON booking_leads FOR ALL USING (auth.uid() = owner_id);
+  ON booking_leads FOR ALL TO authenticated USING ((select auth.uid()) = owner_id);
 
 -- Also allow inserts from anonymous (widget is public)
 CREATE POLICY "Public booking lead insert"
-  ON booking_leads FOR INSERT WITH CHECK (TRUE);
+  ON booking_leads FOR INSERT TO anon WITH CHECK (owner_id IS NOT NULL);
 
 CREATE INDEX IF NOT EXISTS idx_booking_leads_status ON booking_leads(owner_id, status);
 
@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 ALTER TABLE support_tickets ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Support ticket owner access"
-  ON support_tickets FOR ALL USING (auth.uid() = owner_id);
+  ON support_tickets FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE TRIGGER set_updated_at_support_tickets
   BEFORE UPDATE ON support_tickets
@@ -336,12 +336,18 @@ CREATE POLICY "Support message access"
     EXISTS (
       SELECT 1 FROM support_tickets
       WHERE support_tickets.id = support_messages.ticket_id
-        AND support_tickets.owner_id = auth.uid()
+        AND support_tickets.owner_id = (select auth.uid())
     )
   );
 
 CREATE POLICY "Support message insert"
-  ON support_messages FOR INSERT WITH CHECK (TRUE);
+  ON support_messages FOR INSERT WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM support_tickets
+      WHERE support_tickets.id = ticket_id
+        AND support_tickets.owner_id = (select auth.uid())
+    )
+  );
 
 CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_messages(ticket_id, created_at);
 
@@ -375,7 +381,7 @@ CREATE TABLE IF NOT EXISTS staff (
 ALTER TABLE staff ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Staff owner access"
-  ON staff FOR ALL USING (auth.uid() = owner_id);
+  ON staff FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_staff_owner_status ON staff(owner_id, status);
 
@@ -404,7 +410,7 @@ CREATE TABLE IF NOT EXISTS event_staff_assignments (
 ALTER TABLE event_staff_assignments ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Staff assignment owner access"
-  ON event_staff_assignments FOR ALL USING (auth.uid() = owner_id);
+  ON event_staff_assignments FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_staff_assignments_event ON event_staff_assignments(event_id);
 
@@ -433,7 +439,7 @@ CREATE TABLE IF NOT EXISTS event_vendors (
 ALTER TABLE event_vendors ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Event vendor owner access"
-  ON event_vendors FOR ALL USING (auth.uid() = owner_id);
+  ON event_vendors FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_event_vendors_event ON event_vendors(event_id);
 
@@ -472,7 +478,7 @@ CREATE TABLE IF NOT EXISTS event_timeline (
 ALTER TABLE event_timeline ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Timeline owner access"
-  ON event_timeline FOR ALL USING (auth.uid() = owner_id);
+  ON event_timeline FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_timeline_event_order ON event_timeline(event_id, sort_order);
 
@@ -501,7 +507,7 @@ CREATE TABLE IF NOT EXISTS dj_setlists (
 ALTER TABLE dj_setlists ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Setlist owner access"
-  ON dj_setlists FOR ALL USING (auth.uid() = owner_id);
+  ON dj_setlists FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE TRIGGER set_updated_at_dj_setlists
   BEFORE UPDATE ON dj_setlists
@@ -532,7 +538,7 @@ CREATE TABLE IF NOT EXISTS dj_tracks (
 ALTER TABLE dj_tracks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Track owner access"
-  ON dj_tracks FOR ALL USING (auth.uid() = owner_id);
+  ON dj_tracks FOR ALL USING ((select auth.uid()) = owner_id);
 
 CREATE INDEX IF NOT EXISTS idx_dj_tracks_setlist ON dj_tracks(setlist_id, sort_order);
 
@@ -565,9 +571,8 @@ CREATE TABLE IF NOT EXISTS templates (
 ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Template owner access"
-  ON templates FOR ALL USING (auth.uid() = owner_id);
+  ON templates FOR ALL USING ((select auth.uid()) = owner_id);
 
--- Public templates can be read by anyone
 CREATE POLICY "Public template read"
   ON templates FOR SELECT USING (is_public = TRUE);
 

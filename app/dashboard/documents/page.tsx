@@ -25,19 +25,7 @@ interface Document {
   starred: boolean;
 }
 
-// ── Rich Mock Fallback ────────────────────────────────────────────────────────────
-
-const RICH_DOCUMENTS: Document[] = [
-  { id: '1', name: 'Miller_Wedding_Contract_V4.pdf', type: 'Contract', status: 'Signed', event: 'Smith-Johnson Wedding', size: '2.4 MB', modifiedAt: 'Oct 02, 2026', starred: true },
-  { id: '2', name: 'TechCorp_Invoice_332.pdf', type: 'Invoice', status: 'Sent', event: 'TechCorp Annual Summit', size: '1.1 MB', modifiedAt: 'Oct 04, 2026', starred: false },
-  { id: '3', name: 'Summer_Vibes_Brief.docx', type: 'Proposal', status: 'Draft', event: 'Summer Vibes Festival', size: '3.2 MB', modifiedAt: 'Oct 05, 2026', starred: false },
-  { id: '4', name: 'Venue_Floor_Plan_V2.pdf', type: 'Report', status: 'Signed', event: 'Smith-Johnson Wedding', size: '4.8 MB', modifiedAt: 'Sep 28, 2026', starred: true },
-  { id: '5', name: 'Davis_Anniversary_Quote.pdf', type: 'Proposal', status: 'Sent', event: 'Davis Anniversary Gala', size: '890 KB', modifiedAt: 'Oct 01, 2026', starred: false },
-  { id: '6', name: 'Catering_Contract_Elite.pdf', type: 'Contract', status: 'Signed', event: 'Smith-Johnson Wedding', size: '1.8 MB', modifiedAt: 'Sep 15, 2026', starred: false },
-  { id: '7', name: 'Q3_Revenue_Report.xlsx', type: 'Report', status: 'Archived', event: 'All Events', size: '5.2 MB', modifiedAt: 'Oct 06, 2026', starred: true },
-  { id: '8', name: 'Photography_Contract_Aria.pdf', type: 'Contract', status: 'Draft', event: 'Smith-Johnson Wedding', size: '1.5 MB', modifiedAt: 'Oct 07, 2026', starred: false },
-  { id: '9', name: 'Festival_Rider_DJMarcus.pdf', type: 'Other', status: 'Signed', event: 'Summer Vibes Festival', size: '620 KB', modifiedAt: 'Sep 20, 2026', starred: false },
-];
+// Mock data removed
 
 function uiDocToDocument(d: UIDocument): Document {
   const typeMap: Record<string, DocType> = {
@@ -55,12 +43,12 @@ function uiDocToDocument(d: UIDocument): Document {
   };
 }
 
-const FOLDERS: { name: FolderName; count: number; icon: React.ElementType; color: string }[] = [
-  { name: 'All', count: RICH_DOCUMENTS.length, icon: FileText, color: 'text-zinc-400' },
-  { name: 'Contracts', count: RICH_DOCUMENTS.filter(d => d.type === 'Contract').length, icon: Shield, color: 'text-emerald-400' },
-  { name: 'Invoices', count: RICH_DOCUMENTS.filter(d => d.type === 'Invoice').length, icon: DollarSign, color: 'text-indigo-400' },
-  { name: 'Event Briefs', count: RICH_DOCUMENTS.filter(d => d.type === 'Proposal').length, icon: FileText, color: 'text-purple-400' },
-  { name: 'Media', count: RICH_DOCUMENTS.filter(d => d.type === 'Image').length, icon: ImageIcon, color: 'text-pink-400' },
+const FOLDER_DEFS: { name: FolderName; icon: React.ElementType; color: string }[] = [
+  { name: 'All', icon: FileText, color: 'text-zinc-400' },
+  { name: 'Contracts', icon: Shield, color: 'text-emerald-400' },
+  { name: 'Invoices', icon: DollarSign, color: 'text-indigo-400' },
+  { name: 'Event Briefs', icon: FileText, color: 'text-purple-400' },
+  { name: 'Media', icon: ImageIcon, color: 'text-pink-400' },
 ];
 
 function getTypeIcon(type: DocType) {
@@ -78,16 +66,27 @@ function getTypeIcon(type: DocType) {
 
 export default function DocumentsPage() {
   const { addToast, role } = useAppStore();
-  const { documents: hookDocs, loading, usingMockData, toggleStar: hookToggleStar, removeDocument } = useDocuments();
+  const { documents: hookDocs, loading, toggleStar: hookToggleStar, removeDocument } = useDocuments();
   const [search, setSearch] = useState('');
   const [activeFolder, setActiveFolder] = useState<FolderName>('All');
   const [statusFilter, setStatusFilter] = useState<DocStatus | 'all'>('all');
   const [showUpload, setShowUpload] = useState(false);
 
   const docs = useMemo(() => {
-    if (usingMockData) return RICH_DOCUMENTS;
     return hookDocs.map(uiDocToDocument);
-  }, [hookDocs, usingMockData]);
+  }, [hookDocs]);
+
+  const foldersWithCount = useMemo(() => {
+    return FOLDER_DEFS.map(f => {
+      let count = 0;
+      if (f.name === 'All') count = docs.length;
+      else if (f.name === 'Contracts') count = docs.filter(d => d.type === 'Contract').length;
+      else if (f.name === 'Invoices') count = docs.filter(d => d.type === 'Invoice').length;
+      else if (f.name === 'Event Briefs') count = docs.filter(d => d.type === 'Proposal').length;
+      else if (f.name === 'Media') count = docs.filter(d => d.type === 'Image').length;
+      return { ...f, count };
+    });
+  }, [docs]);
 
   const filteredDocs = docs.filter(doc => {
     const matchesSearch = doc.name.toLowerCase().includes(search.toLowerCase()) || doc.event.toLowerCase().includes(search.toLowerCase());
@@ -103,12 +102,12 @@ export default function DocumentsPage() {
   });
 
   const toggleStar = (id: string) => {
-    if (!usingMockData) hookToggleStar(id);
+    hookToggleStar(id);
   };
 
   const handleDelete = (id: string) => {
     const name = docs.find(d => d.id === id)?.name;
-    if (!usingMockData) removeDocument(id);
+    removeDocument(id);
     addToast(`"${name}" moved to trash.`, 'info');
   };
 
@@ -117,12 +116,6 @@ export default function DocumentsPage() {
   };
 
   const handleRequestSignature = (doc: Document) => {
-    if (!usingMockData) {
-      const hookDoc = hookDocs.find(d => d.id === doc.id);
-      if (hookDoc) {
-        // Update via hook
-      }
-    }
     addToast(`📝 Signature request sent for "${doc.name}".`, 'success');
   };
 
@@ -186,7 +179,7 @@ export default function DocumentsPage() {
 
       {/* Folder Tabs */}
       <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
-        {FOLDERS.map((folder) => (
+        {foldersWithCount.map((folder) => (
           <button
             key={folder.name}
             onClick={() => setActiveFolder(folder.name)}

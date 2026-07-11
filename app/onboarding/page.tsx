@@ -11,10 +11,13 @@ import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/lib/store';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { Check, Loader2 } from 'lucide-react';
+import { completeOnboarding, WorkspaceType } from '@/app/actions/onboarding';
+import WorkspaceSelection from '@/components/onboarding/WorkspaceSelection';
 
-type OnboardingStep = 'profile' | 'pricing' | 'company' | 'importing';
+type OnboardingStep = 'workspace' | 'profile' | 'pricing' | 'company' | 'importing';
 
 const STEPS: { id: OnboardingStep; label: string }[] = [
+  { id: 'workspace', label: 'Role' },
   { id: 'profile', label: 'Profile' },
   { id: 'pricing', label: 'Plan' },
   { id: 'company', label: 'Agency' },
@@ -23,13 +26,47 @@ const STEPS: { id: OnboardingStep; label: string }[] = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { setRole, setAgencyName } = useAppStore();
-  const [step, setStep] = useState<OnboardingStep>('profile');
+  const { setRole, setAgencyName, setLiteMode, setDashboardPreferences } = useAppStore();
+  const [step, setStep] = useState<OnboardingStep>('workspace');
   const [ownerData, setOwnerData] = useState<Record<string, string> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
+
+  // ── Step 0: Workspace Selection ───────────────────────────────────────────────
+  const handleWorkspaceSelect = useCallback(async (type: WorkspaceType) => {
+    setIsSaving(true);
+    setError(null);
+    try {
+      const result = await completeOnboarding(type);
+      if (result?.success) {
+        if (result.workspaceType === 'solo_planner') {
+          setLiteMode(true);
+          // Server action handles the redirect via Next.js redirect().
+          // This client-side push is a safety net in case the server redirect
+          // is intercepted (e.g., by a catch block or middleware edge case).
+          router.push('/dashboard');
+        } else {
+          setLiteMode(false);
+          setStep('profile');
+        }
+      } else if (result?.message) {
+        setError(result.message);
+      }
+    } catch {
+      // If the server action throws a NEXT_REDIRECT, it gets re-thrown here.
+      // We treat any error after a solo selection as a successful redirect attempt.
+      if (type === 'solo_planner') {
+        setLiteMode(true);
+        router.push('/dashboard');
+        return;
+      }
+      setError('An error occurred during onboarding. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [setLiteMode, router]);
 
   // ── Step 1: Profile → write profile row to Supabase ──────────────────────────
   const handleProfileComplete = useCallback(async (data: Record<string, string>) => {
@@ -169,6 +206,20 @@ export default function OnboardingPage() {
       )}
 
       <AnimatePresence mode="wait">
+        {/* ── Step 0: Workspace ─────────────────────────────────────────────── */}
+        {step === 'workspace' && (
+          <motion.div
+            key="workspace"
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.35 }}
+            className="w-full"
+          >
+            <WorkspaceSelection onSelect={handleWorkspaceSelect} />
+          </motion.div>
+        )}
+
         {/* ── Step 1: Profile ─────────────────────────────────────────────── */}
         {step === 'profile' && (
           <motion.div

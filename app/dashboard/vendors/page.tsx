@@ -39,67 +39,7 @@ interface Vendor {
   vendorSplit?: string;
 }
 
-// ── Rich Mock Fallback (used when hook has no real data) ─────────────────────
-
-const RICH_VENDORS: Vendor[] = [
-  {
-    id: 'v1', name: 'Elite Catering NY', role: 'Catering', tier: 'Preferred', color: 'bg-emerald-500',
-    email: 'contact@elitecatering.com', phone: '555-0201', location: 'New York, NY',
-    eventsCompleted: 14, avgRating: 4.8, vendorSplit: '$3,500',
-    reviews: [
-      { eventName: 'Smith-Johnson Wedding', date: 'Oct 2026', rating: 5, comment: 'Exceptional service. Handled the last-minute dietary changes flawlessly.' },
-      { eventName: 'Davis Anniversary', date: 'Sep 2026', rating: 4.5, comment: 'Great food, slightly late on dessert setup.' },
-    ],
-    contractStatus: 'signed', lastEvent: 'Smith-Johnson Wedding', nextEvent: 'Davis Gala',
-  },
-  {
-    id: 'v2', name: 'Grand Estate Venue', role: 'Venue', tier: 'Verified', color: 'bg-blue-500',
-    email: 'events@grandestate.com', phone: '555-0202', location: 'Harrison, NY',
-    eventsCompleted: 8, avgRating: 4.6,
-    reviews: [
-      { eventName: 'TechCorp Summit', date: 'Nov 2026', rating: 4.5, comment: 'Beautiful space. AV equipment needed upgrading.' },
-    ],
-    contractStatus: 'signed', lastEvent: 'TechCorp Summit',
-  },
-  {
-    id: 'v3', name: 'DJ Marcus', role: 'Lead DJ', tier: 'Staff', color: 'bg-indigo-500',
-    email: 'marcus@zyntune.com', phone: '555-0203',
-    eventsCompleted: 22, avgRating: 4.9,
-    reviews: [
-      { eventName: 'Smith-Johnson Wedding', date: 'Oct 2026', rating: 5, comment: 'Perfect transitions. Read the room beautifully.' },
-      { eventName: 'Summer Vibes Festival', date: 'Jul 2026', rating: 5, comment: 'High energy, crowd loved it.' },
-      { eventName: 'Davis Anniversary', date: 'Sep 2026', rating: 4.8, comment: 'Nailed the vintage playlist.' },
-    ],
-    contractStatus: 'none', lastEvent: 'Davis Anniversary', nextEvent: 'Smith-Johnson Wedding',
-  },
-  {
-    id: 'v4', name: 'Bloom Florals', role: 'Floral Design', tier: 'Pending', color: 'bg-rose-500',
-    email: 'orders@bloomflorals.com', location: 'Brooklyn, NY',
-    eventsCompleted: 3, avgRating: 4.2,
-    reviews: [
-      { eventName: 'Smith-Johnson Wedding', date: 'Oct 2026', rating: 4, comment: 'Beautiful arrangements but installation ran 20 min late.' },
-    ],
-    contractStatus: 'sent', nextEvent: 'Smith-Johnson Wedding',
-  },
-  {
-    id: 'v5', name: 'Lumina Pro Audio', role: 'AV & Lighting', tier: 'Verified', color: 'bg-purple-500',
-    email: 'info@luminapro.com', phone: '555-0205', location: 'Manhattan, NY',
-    eventsCompleted: 6, avgRating: 4.7,
-    reviews: [
-      { eventName: 'TechCorp Summit', date: 'Nov 2026', rating: 4.8, comment: 'Flawless AV setup. Stage lighting was spectacular.' },
-    ],
-    contractStatus: 'viewed', nextEvent: 'Summer Vibes Festival',
-  },
-  {
-    id: 'v6', name: 'Sweet Surrender Bakery', role: 'Desserts & Cake', tier: 'Preferred', color: 'bg-pink-500',
-    email: 'hello@sweetsurrender.com', phone: '555-0206',
-    eventsCompleted: 9, avgRating: 4.9,
-    reviews: [
-      { eventName: 'Davis Anniversary', date: 'Sep 2026', rating: 5, comment: 'Cake was a masterpiece. Guests were in awe.' },
-    ],
-    contractStatus: 'signed', lastEvent: 'Davis Anniversary',
-  },
-];
+// ── Rich Mock Fallback Removed ─────────────────────
 
 const VENDOR_COLORS = ['bg-emerald-500', 'bg-blue-500', 'bg-indigo-500', 'bg-rose-500', 'bg-purple-500', 'bg-pink-500', 'bg-amber-500', 'bg-sky-500'];
 
@@ -149,7 +89,7 @@ function StarRating({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg
 
 export default function VendorsPage() {
   const { addToast } = useAppStore();
-  const { vendors: hookVendors, loading, usingMockData, addVendor, updateVendor, removeVendor } = useVendors();
+  const { vendors: hookVendors, loading, addVendor, updateVendor, removeVendor } = useVendors();
   const [search, setSearch]         = useState('');
   const [tierFilter, setTierFilter]  = useState<VendorTier | 'All'>('All');
   const [expanded, setExpanded]      = useState<string | null>(null);
@@ -158,11 +98,10 @@ export default function VendorsPage() {
   const [unassignId, setUnassignId]  = useState<string | null>(null);
   const [unassignNote, setUnassignNote] = useState('');
 
-  // Map hook data → rich Vendor type; use rich mock when usingMockData
+  // Map hook data → rich Vendor type
   const vendors = useMemo(() => {
-    if (usingMockData) return RICH_VENDORS;
     return hookVendors.map((v, i) => uiVendorToVendor(v, i));
-  }, [hookVendors, usingMockData]);
+  }, [hookVendors]);
 
   const handleVendorSaved = (updated: Pick<Vendor, 'id' | 'name' | 'role' | 'email' | 'phone' | 'location' | 'vendorSplit'>) => {
     updateVendor(updated.id, { name: updated.name, category: updated.role, email: updated.email, phone: updated.phone ?? '' });

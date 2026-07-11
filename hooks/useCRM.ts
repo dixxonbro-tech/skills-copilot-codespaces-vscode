@@ -35,13 +35,7 @@ function toUI(c: DBCRMContact): UICRMContact {
   };
 }
 
-const MOCK_CONTACTS: UICRMContact[] = [
-  { id: 'crm1', name: 'Emily Chen', email: 'emily.chen@gmail.com', phone: '(555) 111-2222', company: '', type: 'lead', source: 'booking_widget', score: 72, stage: 'new', eventTypeInterest: 'Wedding', estimatedBudget: 35000, notes: 'Submitted via booking widget', lastContactedAt: null, tags: ['wedding', 'spring-2027'] },
-  { id: 'crm2', name: 'Marcus Thompson', email: 'marcus@acmeventures.com', phone: '(555) 222-3333', company: 'Acme Ventures', type: 'prospect', source: 'referral', score: 85, stage: 'qualified', eventTypeInterest: 'Corporate', estimatedBudget: 60000, notes: 'Referred by TechCorp, annual retreat', lastContactedAt: '2026-05-20T00:00:00Z', tags: ['corporate', 'high-value'] },
-  { id: 'crm3', name: 'Sarah Johnson', email: 'sarah@example.com', phone: '(555) 333-4444', company: '', type: 'client', source: 'website', score: 95, stage: 'won', eventTypeInterest: 'Wedding', estimatedBudget: 28000, notes: 'Active client — Smith-Johnson Wedding', lastContactedAt: '2026-05-25T00:00:00Z', tags: ['wedding', 'active'] },
-  { id: 'crm4', name: 'David Park', email: 'david.park@outlook.com', phone: '(555) 444-5555', company: 'Park & Co.', type: 'lead', source: 'social', score: 45, stage: 'contacted', eventTypeInterest: 'Birthday', estimatedBudget: 15000, notes: 'Reached out via Instagram DM', lastContactedAt: '2026-05-18T00:00:00Z', tags: ['birthday', 'social-lead'] },
-  { id: 'crm5', name: 'Rachel Green', email: 'rachel@greenfamily.com', phone: '(555) 555-6666', company: '', type: 'past_client', source: 'manual', score: 88, stage: 'won', eventTypeInterest: 'Anniversary', estimatedBudget: 22000, notes: 'Great experience, likely referral source', lastContactedAt: '2025-12-10T00:00:00Z', tags: ['past-client', 'referral-potential'] },
-];
+// Mock data removed
 
 interface UseCRMReturn {
   contacts: UICRMContact[];
@@ -52,28 +46,25 @@ interface UseCRMReturn {
   updateContact: (id: string, payload: Partial<DBCRMContact>) => Promise<void>;
   removeContact: (id: string) => Promise<void>;
   updateStage: (id: string, stage: CRMStage) => Promise<void>;
-  usingMockData: boolean;
 }
 
 export function useCRM(): UseCRMReturn {
   const [contacts, setContacts] = useState<UICRMContact[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) { setContacts(MOCK_CONTACTS); setUsingMockData(true); return; }
+      if (!session) { setContacts([]); return; }
       const res = await fetch('/api/crm', { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const db: DBCRMContact[] = json.contacts ?? [];
-      if (db.length === 0) { setContacts(MOCK_CONTACTS); setUsingMockData(true); }
-      else { setContacts(db.map(toUI)); setUsingMockData(false); }
-    } catch (err) { console.error('[useCRM]', err); setError('Failed to load CRM data.'); setContacts(MOCK_CONTACTS); setUsingMockData(true); }
+      setContacts(db.map(toUI));
+    } catch (err) { console.error('[useCRM]', err); setError('Failed to load CRM data.'); setContacts([]); }
     finally { setLoading(false); }
   }, []);
 
@@ -88,7 +79,7 @@ export function useCRM(): UseCRMReturn {
       if (!res.ok) return null;
       const { contact } = await res.json();
       const ui = toUI(contact as DBCRMContact);
-      setContacts(prev => [ui, ...prev]); setUsingMockData(false);
+      setContacts(prev => [ui, ...prev]);
       return ui;
     } catch (err) { console.error('[useCRM.addContact]', err); return null; }
   }, []);
@@ -117,5 +108,5 @@ export function useCRM(): UseCRMReturn {
     await updateContact(id, { stage } as Partial<DBCRMContact>);
   }, [updateContact]);
 
-  return { contacts, loading, error, refresh: load, addContact, updateContact, removeContact, updateStage, usingMockData };
+  return { contacts, loading, error, refresh: load, addContact, updateContact, removeContact, updateStage };
 }

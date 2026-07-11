@@ -146,6 +146,21 @@ interface SyncState {
   setPendingChangesCount: (count: number) => void;
 }
 
+export interface DashboardPreferences {
+  lite_mode: boolean;
+  show_financials: boolean;
+  show_ticketing: boolean;
+  multi_tenant_access: boolean;
+  advanced_vendor_routing: boolean;
+}
+
+interface PreferencesState {
+  liteMode: boolean;
+  setLiteMode: (liteMode: boolean) => void;
+  dashboardPreferences: DashboardPreferences | null;
+  setDashboardPreferences: (prefs: DashboardPreferences | null) => void;
+}
+
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
 export interface Toast {
@@ -162,7 +177,7 @@ interface AutomationState {
   setAutomationPanelOpen: (open: boolean) => void;
 }
 
-interface AppState extends UserState, AgencyState, SyncState, AutomationState {
+interface AppState extends UserState, AgencyState, SyncState, AutomationState, PreferencesState {
   activeEventId: string | null;
   setActiveEventId: (id: string | null) => void;
   toasts: Toast[];
@@ -239,6 +254,12 @@ export const useAppStore = create<AppState>()(
       // App context
       activeEventId: null,
       setActiveEventId: (activeEventId) => set({ activeEventId }),
+
+      // Dashboard Preferences
+      liteMode: false,
+      setLiteMode: (liteMode) => set({ liteMode }),
+      dashboardPreferences: null,
+      setDashboardPreferences: (dashboardPreferences) => set({ dashboardPreferences }),
 
       // Zynn Automation Settings
       zynnAutomations: DEFAULT_AUTOMATIONS,

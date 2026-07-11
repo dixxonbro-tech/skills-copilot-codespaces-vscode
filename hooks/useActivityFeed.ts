@@ -30,20 +30,15 @@ function timeAgo(dateStr: string): string {
   return `${days} day${days > 1 ? 's' : ''} ago`;
 }
 
-const MOCK_ACTIVITY: ActivityItem[] = [
-  { id: '1', description: 'Invoice #1024 Paid by TechCorp',    time_ago: '10 mins ago', color: 'bg-emerald-500', type: 'payment' },
-  { id: '2', description: 'New Vendor Proposal received',       time_ago: '2 hours ago', color: 'bg-amber-500',   type: 'vendor' },
-  { id: '3', description: 'Client portal accessed — J. Smith', time_ago: '5 hours ago', color: 'bg-rose-500',    type: 'client' },
-];
+// Mock data removed
 
 /**
  * Fetches the most recent activity from the `activity_log` Supabase table.
  * Falls back to mock data if the table doesn't exist.
  */
 export function useActivityFeed(limit = 10) {
-  const [items, setItems]           = useState<ActivityItem[]>(MOCK_ACTIVITY);
-  const [loading, setLoading]       = useState(true);
-  const [usingMock, setUsingMock]   = useState(false);
+  const [items, setItems]     = useState<ActivityItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const fetchActivity = useCallback(async () => {
     try {
@@ -54,7 +49,7 @@ export function useActivityFeed(limit = 10) {
         .limit(limit);
 
       if (error || !data) {
-        setUsingMock(true);
+        setItems([]);
         return;
       }
 
@@ -67,9 +62,8 @@ export function useActivityFeed(limit = 10) {
           type: row.type,
         }))
       );
-      setUsingMock(false);
     } catch {
-      setUsingMock(true);
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -104,5 +98,5 @@ export function useActivityFeed(limit = 10) {
     return () => { supabase.removeChannel(channel); };
   }, [limit]);
 
-  return { items, loading, usingMock, refresh: fetchActivity };
+  return { items, loading, refresh: fetchActivity };
 }

@@ -9,6 +9,12 @@
 import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const billingSchema = z.object({
+  action: z.enum(['portal', 'checkout', 'cancel', 'resume']),
+  planKey: z.enum(['starter', 'professional', 'enterprise']).optional(),
+}).strict();
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site';
 
@@ -126,8 +132,19 @@ export async function POST(req: Request) {
     .eq('owner_id', user.id)
     .single();
 
-  const body = await req.json();
-  const { action, planKey } = body as { action: 'portal' | 'checkout' | 'cancel' | 'resume'; planKey?: PlanKey };
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = billingSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
+  const { action, planKey } = parsed.data as { action: 'portal' | 'checkout' | 'cancel' | 'resume'; planKey?: PlanKey };
   const stripe = getStripeServer();
 
   try {

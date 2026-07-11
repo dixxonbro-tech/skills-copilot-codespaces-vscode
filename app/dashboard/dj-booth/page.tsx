@@ -48,12 +48,7 @@ interface SongRequest {
 }
 
 // --- Mock Data ---
-const MOCK_QUEUE: Song[] = [
-  { title: "Levels", artist: "Avicii", bpm: 126, timeRemaining: "02:45", type: 'current' },
-  { title: "One More Time", artist: "Daft Punk", bpm: 123, type: 'next' },
-  { title: "Titanium", artist: "David Guetta", bpm: 126, type: 'next' },
-  { title: "Don't You Worry Child", artist: "Swedish House Mafia", bpm: 129, type: 'next' },
-];
+const MOCK_QUEUE: Song[] = [];
 
 const QUICK_REPLIES = ["Roger that", "Music started", "Mic hot", "Crowd is ready", "Wait 5 mins"];
 
@@ -175,24 +170,33 @@ export default function DJBoothPage() {
             </div>
 
             <div className="relative z-10 space-y-8">
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                  <Activity className="w-3 h-3" /> Now Playing
-                </span>
-                <h2 className="text-6xl font-black text-white tracking-tighter">{MOCK_QUEUE[0].title}</h2>
-                <p className="text-2xl text-zinc-400 font-medium">{MOCK_QUEUE[0].artist}</p>
-              </div>
+              {MOCK_QUEUE.length > 0 ? (
+                <>
+                  <div className="space-y-1">
+                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                      <Activity className="w-3 h-3" /> Now Playing
+                    </span>
+                    <h2 className="text-6xl font-black text-white tracking-tighter">{MOCK_QUEUE[0].title}</h2>
+                    <p className="text-2xl text-zinc-400 font-medium">{MOCK_QUEUE[0].artist}</p>
+                  </div>
 
-              <div className="flex items-center gap-12">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">BPM</span>
-                  <span className="text-3xl font-bold text-white">{MOCK_QUEUE[0].bpm}</span>
+                  <div className="flex items-center gap-12">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">BPM</span>
+                      <span className="text-3xl font-bold text-white">{MOCK_QUEUE[0].bpm}</span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Time Remaining</span>
+                      <span className="text-3xl font-bold text-indigo-400 tabular-nums">{MOCK_QUEUE[0].timeRemaining}</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center space-y-4 py-8">
+                  <Music className="w-16 h-16 text-zinc-700" />
+                  <h2 className="text-2xl font-bold text-zinc-500">Queue is empty</h2>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Time Remaining</span>
-                  <span className="text-3xl font-bold text-indigo-400 tabular-nums">{MOCK_QUEUE[0].timeRemaining}</span>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -200,7 +204,7 @@ export default function DJBoothPage() {
           <div className="p-4 bg-zinc-900/30 border border-white/5 rounded-2xl">
             <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mb-4 block">Coming Up Next</span>
             <div className="flex gap-4">
-              {MOCK_QUEUE.slice(1).map((song, i) => (
+              {MOCK_QUEUE.length > 1 ? MOCK_QUEUE.slice(1).map((song, i) => (
                 <div key={i} className="flex-1 p-3 bg-white/5 border border-white/10 rounded-xl flex flex-col gap-1">
                    <span className="text-xs font-bold text-white truncate">{song.title}</span>
                    <span className="text-[10px] text-zinc-500 truncate">{song.artist}</span>
@@ -209,7 +213,11 @@ export default function DJBoothPage() {
                      <span>T+{ (i+1) * 3 } MIN</span>
                    </div>
                 </div>
-              ))}
+              )) : (
+                <div className="flex-1 p-4 bg-white/5 border border-white/10 border-dashed rounded-xl flex items-center justify-center">
+                  <p className="text-[10px] text-zinc-500 font-bold">No upcoming tracks</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -268,11 +276,7 @@ export default function DJBoothPage() {
 
             {isRequestsExpanded ? (
               <div className="flex-1 space-y-3 overflow-y-auto pr-2">
-                {[
-                  { song: "Don't Stop Believin'", artist: "Journey", guest: "Table 4" },
-                  { song: "Despacito", artist: "Luis Fonsi", guest: "Jessie" },
-                  { song: "Dancing Queen", artist: "ABBA", guest: "Sarah" }
-                ].map((req, i) => (
+                {([] as any[]).map((req, i) => (
                   <div key={i} className="p-3 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between group">
                     <div className="flex flex-col min-w-0">
                       <span className="text-xs font-bold text-white truncate">{req.song}</span>
@@ -283,10 +287,13 @@ export default function DJBoothPage() {
                     </button>
                   </div>
                 ))}
+                <div className="p-4 text-center">
+                  <p className="text-[10px] text-zinc-500 font-bold">No requests currently</p>
+                </div>
               </div>
             ) : (
               <div className="flex-1 flex items-center justify-center border-2 border-dashed border-white/5 rounded-xl">
-                 <p className="text-[10px] text-zinc-600 font-bold">3 Pending Requests</p>
+                 <p className="text-[10px] text-zinc-600 font-bold">0 Pending Requests</p>
               </div>
             )}
           </div>

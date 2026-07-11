@@ -25,11 +25,7 @@ function toUI(t: DBSupportTicket): UISupportTicket {
   };
 }
 
-const MOCK_TICKETS: UISupportTicket[] = [
-  { id: 'st1', subject: 'Cannot connect Google Calendar', category: 'technical', priority: 'high', status: 'open', description: 'OAuth flow fails after Google consent screen', createdAt: '2026-05-25T10:00:00Z' },
-  { id: 'st2', subject: 'Invoice PDF formatting issue', category: 'bug', priority: 'medium', status: 'in_progress', description: 'Line items overlap on page 2 when more than 15 items', createdAt: '2026-05-22T14:30:00Z' },
-  { id: 'st3', subject: 'Request: Bulk vendor import', category: 'feature_request', priority: 'low', status: 'waiting', description: 'Would love CSV import for vendor directory', createdAt: '2026-05-20T09:00:00Z' },
-];
+// Mock data removed
 
 interface UseSupportReturn {
   tickets: UISupportTicket[];
@@ -39,28 +35,26 @@ interface UseSupportReturn {
   createTicket: (payload: Partial<DBSupportTicket>) => Promise<UISupportTicket | null>;
   updateTicket: (id: string, payload: Partial<DBSupportTicket>) => Promise<void>;
   closeTicket: (id: string) => Promise<void>;
-  usingMockData: boolean;
 }
 
 export function useSupport(): UseSupportReturn {
   const [tickets, setTickets] = useState<UISupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) { setTickets(MOCK_TICKETS); setUsingMockData(true); return; }
+      if (!session) { setTickets([]); return; }
       const res = await fetch('/api/support', { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const db: DBSupportTicket[] = json.tickets ?? [];
-      if (db.length === 0) { setTickets(MOCK_TICKETS); setUsingMockData(true); }
-      else { setTickets(db.map(toUI)); setUsingMockData(false); }
-    } catch (err) { console.error('[useSupport]', err); setError('Failed to load tickets.'); setTickets(MOCK_TICKETS); setUsingMockData(true); }
+      if (db.length === 0) { setTickets([]); }
+      else { setTickets(db.map(toUI)); }
+    } catch (err) { console.error('[useSupport]', err); setError('Failed to load tickets.'); setTickets([]); }
     finally { setLoading(false); }
   }, []);
 
@@ -75,7 +69,7 @@ export function useSupport(): UseSupportReturn {
       if (!res.ok) return null;
       const { ticket } = await res.json();
       const ui = toUI(ticket as DBSupportTicket);
-      setTickets(prev => [ui, ...prev]); setUsingMockData(false);
+      setTickets(prev => [ui, ...prev]);
       return ui;
     } catch (err) { console.error('[useSupport.createTicket]', err); return null; }
   }, []);
@@ -94,5 +88,5 @@ export function useSupport(): UseSupportReturn {
     await updateTicket(id, { status: 'closed' } as Partial<DBSupportTicket>);
   }, [updateTicket]);
 
-  return { tickets, loading, error, refresh: load, createTicket, updateTicket, closeTicket, usingMockData };
+  return { tickets, loading, error, refresh: load, createTicket, updateTicket, closeTicket };
 }

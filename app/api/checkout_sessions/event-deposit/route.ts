@@ -1,5 +1,26 @@
 import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+function getToken(req: Request) {
+  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+}
+
+async function getUser(req: Request) {
+  const admin = getSupabaseAdmin();
+  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
+  if (error || !user) return null;
+  return user;
+}
+
+const depositSchema = z.object({
+  eventId: z.string().uuid("Invalid event ID"),
+  eventName: z.string().optional(),
+  clientEmail: z.string().email("Invalid client email").optional().nullable().or(z.literal('')),
+  depositAmount: z.number().int().min(100, "Minimum deposit is $1.00").max(10000000, "Maximum deposit exceeded"),
+  returnUrl: z.string().url().optional()
+});
 
 /**
  * Event Deposit Checkout Session
@@ -13,16 +34,23 @@ import { getStripeServer } from '@/lib/stripe';
  */
 
 export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const { eventId, eventName, clientEmail, depositAmount, returnUrl } = body;
+  const user = await getUser(req);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!eventId || !depositAmount) {
-      return NextResponse.json(
-        { error: 'Missing required fields: eventId, depositAmount' },
-        { status: 400 }
-      );
+  try {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
     }
+
+    const parsed = depositSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+    }
+
+    const { eventId, eventName, clientEmail, depositAmount, returnUrl } = parsed.data;
 
     const stripe = getStripeServer();
 

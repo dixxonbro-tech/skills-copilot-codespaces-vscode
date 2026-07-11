@@ -22,16 +22,7 @@ interface LedgerItem {
   marginImpact?: number;
 }
 
-const MOCK_LEDGER_ITEMS: LedgerItem[] = [
-  { id: 'li1', vendor: 'TechCorp Inc.', description: 'Annual Summit — Full Package', amount: 48000, type: 'income', status: 'paid', event: 'TechCorp Annual Summit', date: 'Nov 02', marginImpact: 0 },
-  { id: 'li2', vendor: 'Sarah Smith', description: 'Smith-Johnson Wedding — 50% Deposit', amount: 22500, type: 'income', status: 'paid', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: 0 },
-  { id: 'li3', vendor: 'LiveMusic Productions', description: 'Summer Vibes — Stage Fee', amount: 95000, type: 'income', status: 'pending', event: 'Summer Vibes Festival', date: 'Jul 20', marginImpact: 0 },
-  { id: 'li4', vendor: 'Elite Catering NY', description: 'Smith-Johnson — Catering Services', amount: -18200, type: 'expense', status: 'paid', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: -0.4 },
-  { id: 'li5', vendor: 'Grand Estate Venue', description: 'Venue Rental — Full Day', amount: -12500, type: 'expense', status: 'pending', event: 'TechCorp Annual Summit', date: 'Nov 02', marginImpact: 0 },
-  { id: 'li6', vendor: 'Elite Catering NY', description: 'Catering Surcharge — Last-minute +12 guests', amount: -1200, type: 'expense', status: 'overdue', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: -2.7 },
-  { id: 'li7', vendor: 'Lumina Pro Audio', description: 'AV Package & Setup', amount: -6800, type: 'expense', status: 'paid', event: 'TechCorp Annual Summit', date: 'Nov 02', marginImpact: 0 },
-  { id: 'li8', vendor: 'Bloom Florals', description: 'Floral Design & Install', amount: -4200, type: 'expense', status: 'disputed', event: 'Smith-Johnson Wedding', date: 'Oct 15', marginImpact: -0.9 },
-];
+// Mock data removed
 
 function uiToLedgerItem(item: UILedgerItem): LedgerItem {
   return {
@@ -68,7 +59,7 @@ function marginStatusColor(status: 'warning' | 'good' | 'great') {
 
 export default function FinancialsPage() {
   const { addToast } = useAppStore();
-  const { items: hookItems, loading, usingMockData, totalIncome: hookIncome, totalExpenses: hookExpenses } = useFinancials();
+  const { items: hookItems, loading, totalIncome: hookIncome, totalExpenses: hookExpenses } = useFinancials();
   const [filter, setFilter] = useState<'all' | LedgerItemType>('all');
   const [uploadLoading, setUploadLoading] = useState(false);
   const [liveMargin, setLiveMargin] = useState(31.2);
@@ -84,13 +75,12 @@ export default function FinancialsPage() {
   }, []);
 
   const ledgerItems = useMemo(() => {
-    if (usingMockData) return MOCK_LEDGER_ITEMS;
     return hookItems.map(uiToLedgerItem);
-  }, [hookItems, usingMockData]);
+  }, [hookItems]);
 
   const filtered = ledgerItems.filter(i => filter === 'all' || i.type === filter);
-  const totalRevenue = usingMockData ? ledgerItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0) : hookIncome;
-  const totalExpenses = usingMockData ? Math.abs(ledgerItems.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0)) : hookExpenses;
+  const totalRevenue = hookIncome;
+  const totalExpenses = hookExpenses;
   const netProfit = totalRevenue - totalExpenses;
   const margin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : '0.0';
 

@@ -1,5 +1,27 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const ticketSchema = z.object({
+  subject: z.string().min(1).max(255),
+  category: z.enum(['general', 'billing', 'technical', 'feature_request', 'bug']).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  description: z.string().optional().nullable(),
+}).strict();
+
+const ticketUpdateSchema = z.object({
+  id: z.string().uuid(),
+  subject: z.string().min(1).max(255).optional(),
+  category: z.enum(['general', 'billing', 'technical', 'feature_request', 'bug']).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  status: z.enum(['open', 'in_progress', 'waiting', 'resolved', 'closed']).optional(),
+  description: z.string().optional().nullable(),
+}).strict();
+
+const messageSchema = z.object({
+  ticket_id: z.string().uuid(),
+  content: z.string().min(1),
+}).strict();
 
 function getToken(req: Request) {
   return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
@@ -63,14 +85,32 @@ export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  let parsed;
+  if (body.ticket_id) {
+    parsed = messageSchema.safeParse(body);
+  } else {
+    parsed = ticketSchema.safeParse(body);
+  }
+
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
   const admin = getSupabaseAdmin();
 
   // If body has ticket_id, add a message to that ticket
   if (body.ticket_id) {
+    const msgData = parsed.data as z.infer<typeof messageSchema>;
     const { data, error } = await admin
       .from('support_messages')
-      .insert({ ticket_id: body.ticket_id, sender_id: user.id, content: body.content, is_agent: false })
+      .insert({ ticket_id: msgData.ticket_id, sender_id: user.id, content: msgData.content, is_agent: false })
       .select()
       .single();
 
@@ -79,9 +119,10 @@ export async function POST(req: Request) {
   }
 
   // Otherwise, create a new ticket
+  const ticketData = parsed.data as z.infer<typeof ticketSchema>;
   const { data, error } = await admin
     .from('support_tickets')
-    .insert({ ...body, owner_id: user.id })
+    .insert({ ...ticketData, owner_id: user.id })
     .select()
     .single();
 
@@ -94,9 +135,19 @@ export async function PATCH(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
-  const { id, ...updates } = body;
-  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = ticketUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
+  const { id, ...updates } = parsed.data;
 
   const admin = getSupabaseAdmin();
   const { data, error } = await admin

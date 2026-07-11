@@ -32,12 +32,7 @@ function toUI(t: DBTemplate): UITemplate {
   };
 }
 
-const MOCK_TEMPLATES: UITemplate[] = [
-  { id: 't1', name: 'Elegant Garden Wedding', description: 'A timeless outdoor ceremony with garden-style florals, string lights, and a seated dinner reception.', eventType: 'wedding', category: 'wedding', isPremium: false, isPublic: true, thumbnailUrl: '', config: { phases: 5, taskCount: 24, vendorRoles: 8 }, usageCount: 142, source: 'zyntune', createdAt: '2025-01-01T00:00:00Z' },
-  { id: 't2', name: 'Corporate Summit', description: 'Multi-day corporate event with keynotes, breakout sessions, networking reception, and awards dinner.', eventType: 'corporate', category: 'corporate', isPremium: false, isPublic: true, thumbnailUrl: '', config: { phases: 4, taskCount: 32, vendorRoles: 6 }, usageCount: 89, source: 'zyntune', createdAt: '2025-01-01T00:00:00Z' },
-  { id: 't3', name: 'Birthday Celebration', description: 'Intimate birthday party with themed décor, live entertainment, and seated dinner.', eventType: 'birthday', category: 'social', isPremium: false, isPublic: true, thumbnailUrl: '', config: { phases: 3, taskCount: 16, vendorRoles: 4 }, usageCount: 67, source: 'zyntune', createdAt: '2025-01-01T00:00:00Z' },
-  { id: 't4', name: 'Music Festival Production', description: 'Large-scale outdoor festival with multiple stages, VIP areas, food vendors, and day/night programming.', eventType: 'concert', category: 'concert', isPremium: true, isPublic: true, thumbnailUrl: '', config: { phases: 6, taskCount: 48, vendorRoles: 15 }, usageCount: 34, source: 'zyntune', createdAt: '2025-01-01T00:00:00Z' },
-];
+// Mock data removed
 
 interface UseTemplatesReturn {
   templates: UITemplate[];
@@ -47,28 +42,26 @@ interface UseTemplatesReturn {
   addTemplate: (payload: Partial<DBTemplate>) => Promise<UITemplate | null>;
   updateTemplate: (id: string, payload: Partial<DBTemplate>) => Promise<void>;
   removeTemplate: (id: string) => Promise<void>;
-  usingMockData: boolean;
 }
 
 export function useTemplates(): UseTemplatesReturn {
   const [templates, setTemplates] = useState<UITemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) { setTemplates(MOCK_TEMPLATES); setUsingMockData(true); return; }
+      if (!session) { setTemplates([]); return; }
       const res = await fetch('/api/templates', { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const db: DBTemplate[] = json.templates ?? [];
-      if (db.length === 0) { setTemplates(MOCK_TEMPLATES); setUsingMockData(true); }
-      else { setTemplates(db.map(toUI)); setUsingMockData(false); }
-    } catch (err) { console.error('[useTemplates]', err); setError('Failed to load templates.'); setTemplates(MOCK_TEMPLATES); setUsingMockData(true); }
+      if (db.length === 0) { setTemplates([]); }
+      else { setTemplates(db.map(toUI)); }
+    } catch (err) { console.error('[useTemplates]', err); setError('Failed to load templates.'); setTemplates([]); }
     finally { setLoading(false); }
   }, []);
 
@@ -83,7 +76,7 @@ export function useTemplates(): UseTemplatesReturn {
       if (!res.ok) return null;
       const { template } = await res.json();
       const ui = toUI(template as DBTemplate);
-      setTemplates(prev => [ui, ...prev]); setUsingMockData(false);
+      setTemplates(prev => [ui, ...prev]);
       return ui;
     } catch (err) { console.error('[useTemplates.addTemplate]', err); return null; }
   }, []);
@@ -108,5 +101,5 @@ export function useTemplates(): UseTemplatesReturn {
     } catch (err) { console.error('[useTemplates.removeTemplate]', err); load(); }
   }, [load]);
 
-  return { templates, loading, error, refresh: load, addTemplate, updateTemplate, removeTemplate, usingMockData };
+  return { templates, loading, error, refresh: load, addTemplate, updateTemplate, removeTemplate };
 }

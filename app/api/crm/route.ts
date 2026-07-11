@@ -1,5 +1,25 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const crmSchema = z.object({
+  name: z.string().min(1, "Name is required").max(255),
+  email: z.string().email().optional().nullable().or(z.literal('')),
+  phone: z.string().optional().nullable(),
+  company: z.string().optional().nullable(),
+  type: z.enum(['lead', 'prospect', 'client', 'past_client', 'referral']),
+  source: z.enum(['manual', 'website', 'referral', 'social', 'booking_widget', 'import']),
+  score: z.number().min(0).max(100).optional(),
+  stage: z.enum(['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
+  event_type_interest: z.string().optional().nullable(),
+  estimated_budget: z.number().min(0).optional().nullable(),
+  notes: z.string().optional().nullable(),
+  tags: z.array(z.string()).optional(),
+}).strict();
+
+const crmUpdateSchema = crmSchema.partial().extend({
+  id: z.string().uuid(),
+});
 
 function getToken(req: Request) {
   return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
@@ -41,12 +61,23 @@ export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = crmSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
   const admin = getSupabaseAdmin();
 
   const { data, error } = await admin
     .from('crm_contacts')
-    .insert({ ...body, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: user.id })
     .select()
     .single();
 
@@ -59,9 +90,19 @@ export async function PATCH(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
-  const { id, ...updates } = body;
-  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = crmUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
+  const { id, ...updates } = parsed.data;
 
   const admin = getSupabaseAdmin();
   const { data, error } = await admin

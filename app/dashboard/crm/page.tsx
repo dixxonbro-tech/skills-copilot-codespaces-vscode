@@ -48,15 +48,7 @@ const PRIORITY_DOT: Record<string, string> = {
   low: 'bg-zinc-600',
 };
 
-// ── Mock Data ─────────────────────────────────────────────────────────────────
-
-const RICH_LEADS: Lead[] = [
-  { id: '1', clientName: 'Jennifer & Mark Torres', email: 'jtorres@email.com', phone: '(555) 201-4422', company: '', eventType: 'Wedding', eventDate: 'Mar 14, 2027', budget: 55000, status: 'quoted', priority: 'high', lastContact: '2 hours ago', notes: 'Interested in full-service package. Needs venue recommendation.', source: 'booking_widget', stage: 'quoted', score: 85 },
-  { id: '2', clientName: 'Apex Technologies', email: 'events@apextech.io', phone: '(555) 800-1199', company: 'Apex Technologies', eventType: 'Corporate', eventDate: 'Feb 05, 2027', budget: 85000, status: 'contacted', priority: 'high', lastContact: 'Yesterday', notes: 'Annual company retreat. 200+ attendees. AV heavy.', source: 'calendar', stage: 'contacted', score: 90 },
-  { id: '3', clientName: 'Rachel Nguyen', email: 'rachel.n@gmail.com', phone: '(555) 303-7784', company: '', eventType: 'Birthday', eventDate: 'Jan 25, 2027', budget: 8000, status: 'new', priority: 'medium', lastContact: '3 days ago', notes: 'Sweet 16. Wants DJ and photo booth.', source: 'booking_widget', stage: 'new', score: 55 },
-  { id: '4', clientName: 'Downtown Art Gallery', email: 'director@downtownart.com', phone: '(555) 445-2200', company: 'Downtown Art Gallery', eventType: 'Private Party', eventDate: 'Dec 20, 2026', budget: 12000, status: 'booked', priority: 'low', lastContact: '1 week ago', notes: 'Holiday gala. Contract signed.', source: 'referral', stage: 'booked', score: 40 },
-  { id: '5', clientName: 'David & Claire Walsh', email: 'david.walsh@email.com', phone: '(555) 677-9933', company: '', eventType: 'Wedding', eventDate: 'Jun 06, 2027', budget: 72000, status: 'new', priority: 'high', lastContact: '1 day ago', notes: 'Inquiry via availability calendar. Hot lead.', source: 'calendar', stage: 'new', score: 88 },
-];
+// Mock data removed
 
 function crmToLead(c: UICRMContact): Lead {
   const stageToStatus: Record<string, LeadStatus> = {
@@ -594,7 +586,7 @@ function exportCSV(leads: Lead[]) {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function CRMPage() {
-  const { contacts: hookContacts, loading, usingMockData, addContact, updateContact } = useCRM();
+  const { contacts: hookContacts, loading, addContact, updateContact } = useCRM();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<LeadStatus | 'all'>('all');
   const [selected, setSelected] = useState<Lead | null>(null);
@@ -605,9 +597,8 @@ export default function CRMPage() {
   const [showBookDialog, setShowBookDialog] = useState(false);
 
   const leads = useMemo(() => {
-    if (usingMockData) return RICH_LEADS;
     return hookContacts.map(crmToLead);
-  }, [hookContacts, usingMockData]);
+  }, [hookContacts]);
 
   const filtered = leads.filter(l => {
     const q = search.toLowerCase();

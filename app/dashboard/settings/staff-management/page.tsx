@@ -27,16 +27,11 @@ const PERM_CONFIG: Record<Permission, { label: string; desc: string; color: stri
   view_only:    { label: 'View Only',     desc: 'Read-only access to assigned events',                   color: 'text-violet-400 bg-violet-500/10 border-violet-500/20',  icon: Eye },
 };
 
-const MOCK_STAFF: StaffMember[] = [
-  { id: 's1', name: 'Marcus Johnson', email: 'marcus@zyntune.com',   role: 'DJ',          permission: 'event_editor', active: true,  eventsAssigned: 8,  initials: 'MJ', color: 'from-indigo-500 to-purple-600' },
-  { id: 's2', name: 'Aaliyah Rivera', email: 'a.rivera@agency.com',  role: 'Coordinator', permission: 'event_editor', active: true,  eventsAssigned: 12, initials: 'AR', color: 'from-rose-500 to-pink-600' },
-  { id: 's3', name: 'Derek Osei',     email: 'derek.o@agency.com',   role: 'Assistant',   permission: 'assistant',    active: true,  eventsAssigned: 5,  initials: 'DO', color: 'from-emerald-500 to-teal-600' },
-  { id: 's4', name: 'Camille Torres', email: 'c.torres@vendor.com',  role: 'Vendor',      permission: 'view_only',    active: false, eventsAssigned: 3,  initials: 'CT', color: 'from-amber-500 to-orange-600' },
-];
+// MOCK_STAFF removed
 
 export default function StaffManagementPage() {
   const { addToast } = useAppStore();
-  const [staff, setStaff] = useState<StaffMember[]>(MOCK_STAFF);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<StaffRole>('Coordinator');
   const [invitePerm, setInvitePerm] = useState<Permission>('assistant');
@@ -55,10 +50,10 @@ export default function StaffManagementPage() {
       if (data.staff) {
         setStaff(data.staff);
       } else {
-        setStaff(MOCK_STAFF);
+        setStaff([]);
       }
     } catch {
-      setStaff(MOCK_STAFF);
+      setStaff([]);
     } finally {
       setLoading(false);
     }

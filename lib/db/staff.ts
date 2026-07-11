@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/supabase';
 
 export type StaffRole = 'Coordinator' | 'DJ' | 'EventStaff' | 'Assistant' | 'Intern' | 'Freelancer';
 export type StaffStatus = 'active' | 'inactive' | 'on_leave';
+export type StaffPermission = 'event_editor' | 'assistant' | 'view_only';
 
 export interface DBStaff {
   id: string;
@@ -25,12 +26,16 @@ export interface DBStaff {
   avatar_url: string | null;
   notes: string | null;
   hire_date: string | null;
+  permission: StaffPermission;
+  active: boolean;
+  color: string | null;
+  initials: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export type NewStaff = Pick<DBStaff, 'name' | 'role'> &
-  Partial<Pick<DBStaff, 'email' | 'phone' | 'status' | 'hourly_rate' | 'specialty' | 'avatar_url' | 'notes' | 'hire_date'>>;
+  Partial<Pick<DBStaff, 'email' | 'phone' | 'status' | 'hourly_rate' | 'specialty' | 'avatar_url' | 'notes' | 'hire_date' | 'permission' | 'active' | 'color' | 'initials'>>;
 
 export interface DBStaffAssignment {
   id: string;

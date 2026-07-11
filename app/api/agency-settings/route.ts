@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const agencySettingsSchema = z.object({
+  automations: z.record(z.string(), z.any()).optional().nullable(),
+}).strict();
 
 /**
  * GET /api/agency-settings
@@ -43,13 +48,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = agencySettingsSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
 
   const { error } = await admin
     .from('agency_settings')
     .upsert({
       owner_id: user.id,
-      zynn_automations: body.automations,
+      zynn_automations: parsed.data.automations,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'owner_id' });
 

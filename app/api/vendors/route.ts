@@ -1,5 +1,26 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const vendorSchema = z.object({
+  name: z.string().min(1, "Name is required").max(255),
+  category: z.string().optional().nullable(),
+  email: z.string().email().optional().nullable().or(z.literal('')),
+  phone: z.string().optional().nullable(),
+  website: z.string().url().optional().nullable().or(z.literal('')),
+  status: z.enum(['active', 'inactive', 'pending']).optional(),
+  notes: z.string().optional().nullable(),
+  rating: z.number().min(0).max(5).optional().nullable(),
+  agency_id: z.string().uuid().optional().nullable(),
+  tier: z.enum(['Preferred', 'Verified', 'Staff', 'Pending', 'Archived']).optional(),
+  location: z.string().optional().nullable().or(z.literal('')),
+  vendor_split: z.string().optional().nullable().or(z.literal('')),
+  contract_status: z.enum(['signed', 'sent', 'viewed', 'expired', 'none']).optional(),
+}).strict();
+
+const vendorUpdateSchema = vendorSchema.partial().extend({
+  id: z.string().uuid(),
+});
 
 function getToken(req: Request) {
   return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
@@ -39,12 +60,23 @@ export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = vendorSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
   const admin = getSupabaseAdmin();
 
   const { data, error } = await admin
     .from('vendors')
-    .insert({ ...body, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: user.id })
     .select()
     .single();
 
@@ -57,9 +89,19 @@ export async function PATCH(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
-  const { id, ...updates } = body;
-  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = vendorUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
+  const { id, ...updates } = parsed.data;
 
   const admin = getSupabaseAdmin();
   const { data, error } = await admin

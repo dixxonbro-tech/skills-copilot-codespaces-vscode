@@ -7,27 +7,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import type { DBEvent, PipelineStage } from '@/lib/db/events';
 import { formatEventDate, formatEventType, STAGE_LABEL } from '@/lib/db/events';
+import type { PipelineEventData, EventPipelineStage } from '@/lib/eventPipeline';
 
-// ── UI-shaped event (matches what the pages currently expect) ─────────────────
+export type UIEvent = PipelineEventData;
 
-export interface UIEvent {
-  id: string;
-  name: string;
-  type: string;
-  date: string;
-  time: string;
-  location: string;
-  status: string;           // pipeline stage label
-  clientName: string;
-  clientEmail: string;
-  budget: number;
-  guestCount: number;
-  pipelineStage: PipelineStage;
-}
-
-function toUI(e: DBEvent): UIEvent {
+function toUI(e: any): UIEvent {
   return {
     id: e.id,
     name: e.name,
@@ -35,23 +20,28 @@ function toUI(e: DBEvent): UIEvent {
     date: formatEventDate(e.date),
     time: e.time ?? '',
     location: e.location ?? 'TBD',
-    status: STAGE_LABEL[e.pipeline_stage],
     clientName: e.client_name ?? '',
     clientEmail: e.client_email ?? '',
+    clientAvatar: e.client_avatar ?? e.client_name?.substring(0,2)?.toUpperCase() ?? 'NA',
     budget: e.budget,
     guestCount: e.guest_count,
-    pipelineStage: e.pipeline_stage,
+    stage: e.pipeline_stage as EventPipelineStage,
+    depositStatus: e.deposit_status ?? 'pending',
+    depositAmount: e.deposit_amount ?? 0,
+    stripePaymentIntentId: e.stripe_payment_intent,
+    stripeSessionId: e.stripe_session_id,
+    progress: e.progress ?? 0,
+    portalCreated: e.portal_created ?? false,
+    vendorsAssigned: e.vendors_assigned ?? false,
+    coordinatorId: e.coordinator_name ? 'coord' : undefined,
+    coordinatorName: e.coordinator_name ?? undefined,
+    staffAssignments: e.staff_assignments ?? [],
+    createdAt: e.created_at,
+    promotedAt: e.updated_at,
   };
 }
 
-// ── Mock fallback (used in dev bypass / unauthenticated state) ────────────────
-
-const MOCK_UI_EVENTS: UIEvent[] = [
-  { id: '1', name: 'Smith-Johnson Wedding',  type: 'Wedding',       date: 'Oct 15, 2026', time: '4:00 PM',  location: 'The Grand Estate, NY',   status: 'In Progress', clientName: 'Sarah Johnson',  clientEmail: 'sarah@example.com', budget: 28000, guestCount: 120, pipelineStage: 'active'    },
-  { id: '2', name: 'TechCorp Annual Summit',  type: 'Corporate',     date: 'Nov 02, 2026', time: '9:00 AM',  location: 'Moscone Center, SF',      status: 'Confirmed',   clientName: 'TechCorp Inc',   clientEmail: 'events@techcorp.com', budget: 75000, guestCount: 300, pipelineStage: 'engaged'   },
-  { id: '3', name: 'Summer Vibes Festival',   type: 'Concert',       date: 'Jul 20, 2026', time: '12:00 PM', location: 'Golden Gate Park',         status: 'In Progress', clientName: 'Live Nation',    clientEmail: 'booking@livenation.com', budget: 150000, guestCount: 2000, pipelineStage: 'active' },
-  { id: '4', name: 'Davis Anniversary Gala',  type: 'Private Party', date: 'Sep 05, 2026', time: '7:00 PM',  location: 'Ritz Carlton, Chicago',    status: 'Planning',    clientName: 'Robert Davis',   clientEmail: 'rdavis@email.com', budget: 18000, guestCount: 60,  pipelineStage: 'prospect'  },
-];
+// ── Mock fallback removed ────────────────────────────────────────────────────────
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
@@ -60,17 +50,15 @@ interface UseEventsReturn {
   loading: boolean;
   error: string | null;
   refresh: () => void;
-  updateStage: (id: string, stage: PipelineStage) => Promise<void>;
-  createEvent: (payload: Partial<DBEvent>) => Promise<UIEvent | null>;
+  updateStage: (id: string, stage: EventPipelineStage) => Promise<void>;
+  createEvent: (payload: Partial<any>) => Promise<UIEvent | null>;
   deleteEvent: (id: string) => Promise<void>;
-  usingMockData: boolean;
 }
 
 export function useEvents(): UseEventsReturn {
   const [events, setEvents] = useState<UIEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,9 +68,7 @@ export function useEvents(): UseEventsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
-        // Not authenticated — use mock data
-        setEvents(MOCK_UI_EVENTS);
-        setUsingMockData(true);
+        setEvents([]);
         return;
       }
 
@@ -93,20 +79,12 @@ export function useEvents(): UseEventsReturn {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
 
-      const dbEvents: DBEvent[] = json.events ?? [];
-      if (dbEvents.length === 0) {
-        // Authenticated but no events yet — still show mock so UI isn't empty
-        setEvents(MOCK_UI_EVENTS);
-        setUsingMockData(true);
-      } else {
-        setEvents(dbEvents.map(toUI));
-        setUsingMockData(false);
-      }
+      const dbEvents: any[] = json.events ?? [];
+      setEvents(dbEvents.map(toUI));
     } catch (err) {
       console.error('[useEvents]', err);
-      setError('Failed to load events. Showing demo data.');
-      setEvents(MOCK_UI_EVENTS);
-      setUsingMockData(true);
+      setError('Failed to load events.');
+      setEvents([]);
     } finally {
       setLoading(false);
     }
@@ -114,9 +92,9 @@ export function useEvents(): UseEventsReturn {
 
   useEffect(() => { load(); }, [load]);
 
-  const updateStage = useCallback(async (id: string, stage: PipelineStage) => {
+  const updateStage = useCallback(async (id: string, stage: EventPipelineStage) => {
     // Optimistic update
-    setEvents(prev => prev.map(e => e.id === id ? { ...e, status: STAGE_LABEL[stage], pipelineStage: stage } : e));
+    setEvents(prev => prev.map(e => e.id === id ? { ...e, stage } : e));
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
@@ -132,7 +110,7 @@ export function useEvents(): UseEventsReturn {
     }
   }, [load]);
 
-  const createEvent = useCallback(async (payload: Partial<DBEvent>): Promise<UIEvent | null> => {
+  const createEvent = useCallback(async (payload: Partial<any>): Promise<UIEvent | null> => {
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
@@ -144,9 +122,8 @@ export function useEvents(): UseEventsReturn {
       });
       if (!res.ok) return null;
       const { event } = await res.json();
-      const ui = toUI(event as DBEvent);
+      const ui = toUI(event as any);
       setEvents(prev => [ui, ...prev]);
-      setUsingMockData(false);
       return ui;
     } catch (err) {
       console.error('[useEvents.createEvent]', err);
@@ -170,5 +147,5 @@ export function useEvents(): UseEventsReturn {
     }
   }, [load]);
 
-  return { events, loading, error, refresh: load, updateStage, createEvent, deleteEvent, usingMockData };
+  return { events, loading, error, refresh: load, updateStage, createEvent, deleteEvent };
 }

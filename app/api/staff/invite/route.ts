@@ -1,10 +1,29 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const inviteSchema = z.object({
+  email: z.string().email('Email is required'),
+  role: z.enum(['Coordinator', 'DJ', 'EventStaff', 'Assistant', 'Intern', 'Freelancer']),
+  permission: z.enum(['event_editor', 'assistant', 'view_only']).optional(),
+  name: z.string().optional(),
+});
 
 export async function POST(req: Request) {
   try {
-    const { email, role, permission, name } = await req.json();
-    if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 });
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    }
+
+    const parsed = inviteSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+    }
+
+    const { email, role, permission, name } = parsed.data;
 
     const admin = getSupabaseAdmin();
 

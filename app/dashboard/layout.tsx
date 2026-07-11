@@ -23,8 +23,20 @@ import { supabase } from '@/lib/supabase';
 import { ZyntunErrorBoundary } from '@/components/ui/ErrorBoundary';
 import GuidedTour, { useGuidedTour } from '@/components/onboarding/GuidedTour';
 
+// Add debouncer for notifications syncing
+export function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
+  const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
   const { startTour } = useGuidedTour();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -51,13 +63,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, []);
 
+  const debouncedReadIds = useDebounce(readIds, 500);
+
+  // Sync back to local storage whenever it changes, debounced
+  useEffect(() => {
+    try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify([...debouncedReadIds])); } catch {}
+  }, [debouncedReadIds]);
+
   function markAllRead() {
     const newIds = new Set(notifications.map(n => n.id));
-    setReadIds(prev => {
-      const merged = new Set([...prev, ...newIds]);
-      try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify([...merged])); } catch {}
-      return merged;
-    });
+    setReadIds(prev => new Set([...prev, ...newIds]));
   }
 
   function markRead(id: string) {

@@ -1,5 +1,26 @@
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { NextRequest } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+function getToken(req: Request) {
+  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+}
+
+async function getUser(req: Request) {
+  const admin = getSupabaseAdmin();
+  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
+  if (error || !user) return null;
+  return user;
+}
+
+const chatSchema = z.object({
+  message: z.string().min(1, 'Message required').max(2000),
+  history: z.array(z.object({
+    from: z.enum(['user', 'zynn']),
+    text: z.string()
+  })).max(50).optional().default([]),
+});
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? '');
 
@@ -21,12 +42,25 @@ Your capabilities in Zyntune:
 Keep responses focused and actionable. If asked to draft something, produce the draft immediately. If asked a question, answer it directly. Never say you "cannot" do something unless it's truly outside your knowledge — always try to be helpful.`;
 
 export async function POST(req: NextRequest) {
-  try {
-    const { message, history = [] } = await req.json();
+  const user = await getUser(req);
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+  }
 
-    if (!message?.trim()) {
-      return new Response(JSON.stringify({ error: 'Message required' }), { status: 400 });
+  try {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400 });
     }
+
+    const parsed = chatSchema.safeParse(body);
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: 'Validation failed', details: parsed.error.format() }), { status: 400 });
+    }
+
+    const { message, history } = parsed.data;
 
     if (!process.env.GEMINI_API_KEY) {
       // Graceful fallback when no key configured — return a demo response

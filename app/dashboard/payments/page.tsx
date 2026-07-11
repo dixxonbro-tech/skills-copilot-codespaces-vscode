@@ -163,13 +163,13 @@ function NewScheduleForm({ onSave, onCancel }: { onSave: (s: PaymentSchedule) =>
 
 export default function PaymentSchedulesPage() {
   const { addToast } = useAppStore();
-  const { items: hookItems, loading, usingMockData } = useFinancials();
+  const { items: hookItems, loading } = useFinancials();
   const [localSchedules, setLocalSchedules] = useState<PaymentSchedule[]>(RICH_SCHEDULES);
   const [showForm, setShowForm]   = useState(false);
   const [expanded, setExpanded]   = useState<string | null>(RICH_SCHEDULES[0].id);
 
   const schedules = useMemo(() => {
-    if (usingMockData) return localSchedules;
+    if (hookItems.length === 0) return localSchedules;
     // Group ledger items by event as payment schedules
     const byEvent = new Map<string, PaymentSchedule>();
     for (const item of hookItems) {
@@ -196,7 +196,7 @@ export default function PaymentSchedulesPage() {
       sched.totalAmount += Math.abs(item.amount);
     }
     return Array.from(byEvent.values());
-  }, [hookItems, usingMockData, localSchedules]);
+  }, [hookItems, localSchedules]);
 
   const totalCollected = schedules.flatMap(s => s.milestones).filter(m => m.status === 'paid').reduce((s, m) => s + m.amount, 0);
   const totalOutstanding = schedules.flatMap(s => s.milestones).filter(m => m.status !== 'paid').reduce((s, m) => s + m.amount, 0);
@@ -239,24 +239,6 @@ export default function PaymentSchedulesPage() {
           <Plus className="w-4 h-4" /> New Schedule
         </button>
       </div>
-
-      {/* Overdue Alert */}
-      {overdueCount > 0 && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-          className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-4">
-          <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-red-200">Overdue Payments Detected</p>
-            <p className="text-xs text-red-400/80 mt-0.5">
-              <span className="font-bold text-red-300">{overdueCount} milestone{overdueCount > 1 ? 's' : ''}</span> past due. Zynn recommends sending chase reminders.
-            </p>
-          </div>
-          <button onClick={() => addToast('📧 Zynn is chasing all overdue payments…', 'info')}
-            className="flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-400 text-white rounded-xl text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
-            <Bell className="w-3.5 h-3.5" /> Chase All
-          </button>
-        </motion.div>
-      )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-4">

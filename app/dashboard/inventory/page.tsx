@@ -34,20 +34,7 @@ interface DecorKit {
   color: string;
 }
 
-// ── Mock data ─────────────────────────────────────────────────────────────────
-
-const RICH_INVENTORY: InventoryItem[] = [
-  { id: '1', sku: 'DCR-001', name: 'Acrylic Seating Chart Frame',   category: 'Signage',      qty: 8,   minQty: 2, reserved: 3, color: 'Clear',         status: 'In Stock',    eventAssigned: 'Smith-Johnson Wedding', kitGroup: 'Modern Elegance' },
-  { id: '2', sku: 'DCR-002', name: 'Gold Candelabra (3-arm)',        category: 'Decor',        qty: 12,  minQty: 4, reserved: 6, color: 'Gold',           status: 'In Stock',    eventAssigned: 'Smith-Johnson Wedding', kitGroup: 'Garden Romantic' },
-  { id: '3', sku: 'LIN-001', name: 'Ivory Satin Tablecloth (90")',   category: 'Linens',       qty: 3,   minQty: 5, reserved: 0, color: 'Ivory',          status: 'Low Stock'   },
-  { id: '4', sku: 'LIT-001', name: 'Edison String Light (50ft)',     category: 'Lighting',     qty: 20,  minQty: 5, reserved: 10, color: 'Warm White',    status: 'In Stock',    kitGroup: 'Rustic Outdoor'          },
-  { id: '5', sku: 'FRN-001', name: 'Chiavari Chair (Gold)',          category: 'Furniture',    qty: 150, minQty: 50, reserved: 100, color: 'Gold',         status: 'In Stock',   eventAssigned: 'Davis Anniversary'  },
-  { id: '6', sku: 'FRN-002', name: 'Farm Table (8ft)',               category: 'Furniture',    qty: 8,   minQty: 2, reserved: 5,  color: 'Natural Wood',  status: 'Low Stock',  kitGroup: 'Rustic Outdoor'          },
-  { id: '7', sku: 'TBL-001', name: 'Mercury Glass Votive (4")',      category: 'Tableware',    qty: 0,   minQty: 20, reserved: 0, color: 'Silver',         status: 'Out of Stock'                                       },
-  { id: '8', sku: 'FLR-001', name: 'Eucalyptus Garland (6ft)',       category: 'Floral Props', qty: 15,  minQty: 3, reserved: 8,  color: 'Sage Green',    status: 'In Stock',   kitGroup: 'Garden Romantic'         },
-  { id: '9', sku: 'SIG-001', name: 'Neon "Mr & Mrs" Sign',           category: 'Signage',      qty: 2,   minQty: 1, reserved: 1,  color: 'White',         status: 'In Stock'    },
-  { id:'10', sku: 'DCR-003', name: 'Pampas Grass Bundle (Large)',    category: 'Decor',        qty: 1,   minQty: 3, reserved: 1, color: 'Cream',           status: 'Low Stock',  kitGroup: 'Boho Luxe'               },
-];
+// Mock data removed
 
 /** Derive page-local InventoryItem status from quantity vs threshold */
 function deriveStatus(qty: number, minQty: number): ItemStatus {
@@ -193,13 +180,11 @@ function DecorKitCustomizer({
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function InventoryManagerPage() {
-  const { items: hookItems, loading, usingMockData, adjustQuantity } = useInventory();
+  const { items: hookItems, loading, adjustQuantity } = useInventory();
 
-  // Fall back to rich mock data for demo; map hook items when authenticated
   const items = useMemo<InventoryItem[]>(() => {
-    if (usingMockData) return RICH_INVENTORY;
     return hookItems.map(toLocalItem);
-  }, [hookItems, usingMockData]);
+  }, [hookItems]);
   const [category, setCategory] = useState<ItemCategory | 'All'>('All');
   const [search,   setSearch]   = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
@@ -377,14 +362,14 @@ export default function InventoryManagerPage() {
                         <div className="col-span-1 flex items-center justify-center">
                           <div className="flex items-center gap-1">
                             <button
-                              onClick={() => { if (!usingMockData) { adjustQuantity(item.id, -1); } }}
+                              onClick={() => { adjustQuantity(item.id, -1); }}
                               className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-400"
                             >
                               <ArrowDown className="w-2.5 h-2.5" />
                             </button>
                             <span className="text-sm font-black text-white tabular-nums w-8 text-center">{item.qty}</span>
                             <button
-                              onClick={() => { if (!usingMockData) { adjustQuantity(item.id, 1); } }}
+                              onClick={() => { adjustQuantity(item.id, 1); }}
                               className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-400"
                             >
                               <ArrowUp className="w-2.5 h-2.5" />

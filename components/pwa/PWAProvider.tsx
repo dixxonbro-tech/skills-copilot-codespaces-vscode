@@ -11,6 +11,7 @@ export function useServiceWorker() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
+    // Register the service worker
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
@@ -19,8 +20,56 @@ export function useServiceWorker() {
       .catch((err) => {
         console.warn('[Zyntune] Service worker registration failed:', err);
       });
+
+    // ── Background sync guard ────────────────────────────────────────────────
+    // When the device reconnects after being offline, tell the SW to sync on
+    // a background thread. Using a 2-second debounce prevents the main UI
+    // thread from freezing if the device rapidly toggles online/offline.
+    let wasOffline = !navigator.onLine;
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const triggerBackgroundSync = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(async () => {
+        try {
+          const sw = await navigator.serviceWorker.ready;
+          // Use Background Sync API if available, otherwise post a message
+          if ('sync' in sw) {
+            await (sw as ServiceWorkerRegistration & { sync: { register(tag: string): Promise<void> } })
+              .sync.register('zyntune-data-sync');
+          } else {
+            sw.active?.postMessage({ type: 'BACKGROUND_SYNC' });
+          }
+          console.log('[Zyntune] Background sync triggered after reconnect.');
+        } catch (err) {
+          console.warn('[Zyntune] Background sync failed:', err);
+        }
+      }, 2000); // 2-second debounce — wait for connection to stabilise
+    };
+
+    const handleOnline = () => {
+      if (wasOffline) {
+        triggerBackgroundSync();
+      }
+      wasOffline = false;
+    };
+
+    const handleOffline = () => {
+      wasOffline = true;
+      if (syncTimer) clearTimeout(syncTimer);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      if (syncTimer) clearTimeout(syncTimer);
+    };
   }, []);
 }
+
 
 // ── Push Notification Permission ─────────────────────────────────────────────
 

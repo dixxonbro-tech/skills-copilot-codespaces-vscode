@@ -7,6 +7,9 @@ import { getSupabase } from '@/lib/supabase';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+export type VendorTier = 'Preferred' | 'Verified' | 'Staff' | 'Pending' | 'Archived';
+export type ContractStatus = 'signed' | 'sent' | 'viewed' | 'expired' | 'none';
+
 export interface DBVendor {
   id: string;
   agency_id: string | null;
@@ -19,12 +22,16 @@ export interface DBVendor {
   status: 'active' | 'inactive' | 'pending';
   notes: string | null;
   rating: number | null;
+  tier: VendorTier;
+  location: string | null;
+  vendor_split: string | null;
+  contract_status: ContractStatus;
   created_at: string;
   updated_at: string;
 }
 
 export type NewVendor = Pick<DBVendor, 'name'> &
-  Partial<Pick<DBVendor, 'category' | 'email' | 'phone' | 'website' | 'status' | 'notes' | 'rating'>>;
+  Partial<Pick<DBVendor, 'category' | 'email' | 'phone' | 'website' | 'status' | 'notes' | 'rating' | 'tier' | 'location' | 'vendor_split' | 'contract_status'>>;
 
 // ── Queries ───────────────────────────────────────────────────────────────────
 

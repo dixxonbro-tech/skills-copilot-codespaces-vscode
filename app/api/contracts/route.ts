@@ -1,5 +1,24 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { z } from 'zod';
+
+const contractSchema = z.object({
+  title: z.string().min(1, "Title is required").max(255),
+  event_id: z.string().uuid().optional().nullable(),
+  document_id: z.string().uuid().optional().nullable(),
+  client_name: z.string().optional().nullable(),
+  client_email: z.string().email().optional().nullable().or(z.literal('')),
+  status: z.enum(['draft', 'sent', 'viewed', 'signed', 'expired', 'cancelled']).optional(),
+  total_value: z.number().min(0).optional(),
+  deposit_required: z.number().min(0).optional(),
+  terms: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
+  expires_at: z.string().optional().nullable(),
+}).strict();
+
+const contractUpdateSchema = contractSchema.partial().extend({
+  id: z.string().uuid(),
+});
 
 function getToken(req: Request) {
   return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
@@ -41,12 +60,23 @@ export async function POST(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = contractSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
   const admin = getSupabaseAdmin();
 
   const { data, error } = await admin
     .from('contracts')
-    .insert({ ...body, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: user.id })
     .select()
     .single();
 
@@ -59,9 +89,19 @@ export async function PATCH(req: Request) {
   const user = await getUser(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await req.json();
-  const { id, ...updates } = body;
-  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const parsed = contractUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+  }
+
+  const { id, ...updates } = parsed.data;
 
   const admin = getSupabaseAdmin();
   const { data, error } = await admin

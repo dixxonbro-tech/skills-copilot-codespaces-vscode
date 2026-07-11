@@ -149,7 +149,7 @@ function StandardEventsHub() {
   const [showImport, setShowImport] = useState(false);
 
   // Live Supabase data with mock fallback
-  const { events: liveEvents, loading, error, refresh, usingMockData } = useEvents();
+  const { events: liveEvents, loading, error, refresh } = useEvents();
 
   // Shape live events to EventData for EventCard
   const allEvents: EventData[] = liveEvents.map(e => ({
@@ -161,7 +161,7 @@ function StandardEventsHub() {
     location: e.location,
     clientName: e.clientName,
     guestCount: e.guestCount,
-    status: e.status as EventStatus,
+    status: (['active', 'day_of'].includes(e.stage) ? 'Confirmed' : e.stage === 'completed' ? 'Completed' : 'Planning') as EventStatus,
     budget: e.budget,
     progress: 50,  // computed from tasks in future
   }));
@@ -177,16 +177,6 @@ function StandardEventsHub() {
     <div className="max-w-[1800px] mx-auto space-y-6">
 
       {/* Live data status banner */}
-      {usingMockData && !loading && (
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold">
-          <Info className="w-4 h-4 shrink-0" />
-          <span>Showing demo data. <a href="/auth/login" className="underline hover:text-amber-300">Sign in</a> to load your real events.</span>
-          <button onClick={refresh} className="ml-auto flex items-center gap-1 hover:text-amber-300 transition-colors">
-            <RefreshCw className="w-3.5 h-3.5" /> Retry
-          </button>
-        </motion.div>
-      )}
       {error && (
         <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
           <Info className="w-4 h-4" /> {error}

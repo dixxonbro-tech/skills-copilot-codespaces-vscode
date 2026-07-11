@@ -25,19 +25,6 @@ interface Guest {
   lastContacted?: string;
 }
 
-const MOCK_GUESTS: Guest[] = [
-  { id: 'g1',  name: 'James & Rachel Morris',  email: 'james.morris@email.com', phone: '555-0101', status: 'confirmed',  plusOne: true,  plusOneName: 'Rachel Morris',    meal: 'standard',    table: 3,  group: 'Bride Side',   lastContacted: '2d ago' },
-  { id: 'g2',  name: 'Patricia Hammond',        email: 'p.hammond@email.com',   phone: '555-0102', status: 'confirmed',  plusOne: false,                                   meal: 'vegetarian',  table: 1,  group: 'Family',       lastContacted: '5d ago' },
-  { id: 'g3',  name: 'Darius & Tina Webb',      email: 'dwebb@email.com',                          status: 'pending',    plusOne: true,                                    meal: 'standard',             group: 'Groom Side',   lastContacted: '1d ago' },
-  { id: 'g4',  name: 'Sandra Collins',          email: 's.collins@email.com',   phone: '555-0104', status: 'pending',    plusOne: false,                                   meal: 'gluten-free',          group: 'Bride Side',   lastContacted: '3d ago' },
-  { id: 'g5',  name: 'Dr. Kevin Park',          email: 'kpark@email.com',       phone: '555-0105', status: 'confirmed',  plusOne: true,  plusOneName: 'Amy Park',          meal: 'standard',    table: 5,  group: 'Groom Side',   lastContacted: '1d ago' },
-  { id: 'g6',  name: 'Natalie Torres',          email: 'natalie.t@email.com',                      status: 'pending',    plusOne: false,                                   meal: 'vegan',                group: 'Friend Group', lastContacted: '6d ago' },
-  { id: 'g7',  name: 'Robert & Carol Hughes',   email: 'rhughes@email.com',     phone: '555-0107', status: 'confirmed',  plusOne: true,  plusOneName: 'Carol Hughes',      meal: 'standard',    table: 2,  group: 'Family',       lastContacted: '4d ago' },
-  { id: 'g8',  name: 'Zoe Andersen',            email: 'zoe.a@email.com',       phone: '555-0108', status: 'declined',   plusOne: false,                                   meal: 'standard',             group: 'Friend Group', lastContacted: '7d ago' },
-  { id: 'g9',  name: 'Marcus & Julia Reeves',   email: 'm.reeves@email.com',                       status: 'waitlist',   plusOne: true,                                    meal: 'standard',             group: 'Groom Side',                          },
-  { id: 'g10', name: 'Eleanor Watts',            email: 'eleanor@email.com',     phone: '555-0110', status: 'pending',    plusOne: false,                                   meal: 'kosher',               group: 'Family',       lastContacted: '2d ago' },
-];
-
 const STATUS_CONFIG: Record<RSVPStatus, { label: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
   confirmed: { label: 'Confirmed', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/25', icon: CheckCircle2 },
   pending:   { label: 'Pending',   color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/25',   icon: Clock        },
@@ -59,16 +46,6 @@ interface MusicRequest {
   hasVoted: boolean;
 }
 
-const MOCK_REQUESTS: MusicRequest[] = [
-  { id: 'r1', song: 'Can\'t Help Falling in Love', artist: 'Elvis Presley',    requestedBy: 'Sarah (Bride)',     votes: 12, category: 'Must Play',    hasVoted: false },
-  { id: 'r2', song: 'Thinking Out Loud',           artist: 'Ed Sheeran',       requestedBy: 'James Morris',      votes: 9,  category: 'Must Play',    hasVoted: true  },
-  { id: 'r3', song: 'Brown Eyed Girl',             artist: 'Van Morrison',      requestedBy: 'Patricia Hammond',  votes: 7,  category: 'If Possible',  hasVoted: false },
-  { id: 'r4', song: 'Uptown Funk',                 artist: 'Bruno Mars',        requestedBy: 'Dr. Kevin Park',    votes: 11, category: 'If Possible',  hasVoted: false },
-  { id: 'r5', song: 'Wonderwall',                  artist: 'Oasis',             requestedBy: 'Zoe Andersen',      votes: 2,  category: 'Do Not Play',  hasVoted: false },
-  { id: 'r6', song: 'September',                   artist: 'Earth Wind & Fire', requestedBy: 'Robert Hughes',     votes: 8,  category: 'If Possible',  hasVoted: false },
-  { id: 'r7', song: 'At Last',                     artist: 'Etta James',        requestedBy: 'Eleanor Watts',     votes: 5,  category: 'Must Play',    hasVoted: true  },
-];
-
 const REQ_CAT_CONFIG = {
   'Must Play':   { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
   'If Possible': { color: 'text-indigo-400',  bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20'  },
@@ -78,36 +55,65 @@ const REQ_CAT_CONFIG = {
 // ── Music Request List component ──────────────────────────────────────────────
 
 function MusicRequestList() {
-  const [requests, setRequests]   = useState<MusicRequest[]>(MOCK_REQUESTS);
+  const [requests, setRequests]   = useState<MusicRequest[]>([]);
   const [newSong, setNewSong]     = useState('');
   const [newArtist, setNewArtist] = useState('');
   const [newCat, setNewCat]       = useState<MusicRequest['category']>('If Possible');
   const [showAdd, setShowAdd]     = useState(false);
   const [filter, setFilter]       = useState<MusicRequest['category'] | 'All'>('All');
+  const { activeEventId } = useAppStore();
+
+  useEffect(() => {
+    if (activeEventId) {
+      fetch(`/api/music-requests?event_id=${activeEventId}`)
+        .then(res => res.json())
+        .then(data => setRequests(data.requests || []));
+    }
+  }, [activeEventId]);
 
   const filtered = filter === 'All' ? requests : requests.filter(r => r.category === filter);
   const sorted   = [...filtered].sort((a, b) => b.votes - a.votes);
 
-  const vote = (id: string) => {
-    setRequests(prev => prev.map(r =>
-      r.id === id
-        ? { ...r, votes: r.hasVoted ? r.votes - 1 : r.votes + 1, hasVoted: !r.hasVoted }
-        : r
-    ));
+  const vote = async (id: string) => {
+    const req = requests.find(r => r.id === id);
+    if (!req) return;
+    const newVotes = req.hasVoted ? req.votes - 1 : req.votes + 1;
+    
+    // Optimistic
+    setRequests(prev => prev.map(r => r.id === id ? { ...r, votes: newVotes, hasVoted: !r.hasVoted } : r));
+    
+    // Real update
+    await fetch(`/api/music-requests`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, votes: newVotes, has_voted: !req.hasVoted })
+    });
   };
 
-  const addRequest = () => {
-    if (!newSong.trim() || !newArtist.trim()) return;
-    const req: MusicRequest = {
-      id: Date.now().toString(),
+  const addRequest = async () => {
+    if (!newSong.trim() || !newArtist.trim() || !activeEventId) return;
+    
+    const reqData = {
+      event_id: activeEventId,
       song: newSong.trim(),
       artist: newArtist.trim(),
-      requestedBy: 'Coordinator',
-      votes: 0,
+      requested_by: 'Coordinator',
       category: newCat,
-      hasVoted: false,
+      votes: 0,
+      has_voted: false,
     };
-    setRequests(prev => [...prev, req]);
+
+    const res = await fetch('/api/music-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqData)
+    });
+    
+    if (res.ok) {
+      const { request } = await res.json();
+      setRequests(prev => [request, ...prev]);
+    }
+    
     setNewSong('');
     setNewArtist('');
     setShowAdd(false);
@@ -268,14 +274,38 @@ function MusicRequestList() {
 }
 
 export default function RSVPPage() {
-  const { addToast, role } = useAppStore();
+  const { addToast, role, activeEventId } = useAppStore();
   const router = useRouter();
   const [search, setSearch]       = useState('');
   const [filter, setFilter]       = useState<RSVPStatus | 'all'>('all');
-  const [guests, setGuests]       = useState<Guest[]>(MOCK_GUESTS);
+  const [guests, setGuests]       = useState<Guest[]>([]);
   const [chasing, setChasing]     = useState(false);
   const [addOpen, setAddOpen]     = useState(false);
   const csvImportRef              = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (activeEventId) {
+      fetch(`/api/guests?event_id=${activeEventId}`)
+        .then(res => res.json())
+        .then(data => {
+          // Map DB columns to our UI Guest format if needed
+          const mapped = (data.guests || []).map((g: any) => ({
+            id: g.id,
+            name: g.name,
+            email: g.email || '',
+            phone: g.phone || '',
+            status: g.status,
+            plusOne: g.plus_one,
+            plusOneName: g.plus_one_name || '',
+            meal: g.meal,
+            table: g.table_number,
+            group: g.group_name || '',
+            lastContacted: g.last_contacted || ''
+          }));
+          setGuests(mapped);
+        });
+    }
+  }, [activeEventId]);
 
   // Redirect Client role to their portal (defer to avoid blank flash)
   useEffect(() => {
@@ -313,8 +343,17 @@ export default function RSVPPage() {
     return acc;
   }, {} as Record<MealPref, number>);
 
-  const handleStatusChange = (id: string, status: RSVPStatus) => {
+  const handleStatusChange = async (id: string, status: RSVPStatus) => {
+    // Optimistic update
     setGuests(prev => prev.map(g => g.id === id ? { ...g, status } : g));
+    
+    // API request
+    await fetch('/api/guests', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status })
+    });
+    
     addToast(`Guest status updated to ${STATUS_CONFIG[status].label}.`, 'success');
   };
 
@@ -345,14 +384,45 @@ export default function RSVPPage() {
     e.target.value = '';
   };
 
-  const handleGuestAdded = (g: { id: string; name: string; email: string; phone: string; meal: string; plusOne: boolean; plusOneName: string; table: string; notes: string; status: string }) => {
-    setGuests(prev => [{
-      id: g.id, name: g.name, email: g.email, phone: g.phone || undefined,
-      status: 'pending' as RSVPStatus, plusOne: g.plusOne, plusOneName: g.plusOneName || undefined,
+  const handleGuestAdded = async (g: { id: string; name: string; email: string; phone: string; meal: string; plusOne: boolean; plusOneName: string; table: string; notes: string; status: string }) => {
+    if (!activeEventId) return;
+    
+    const dbPayload = {
+      event_id: activeEventId,
+      name: g.name,
+      email: g.email || '',
+      phone: g.phone || '',
+      status: 'pending',
+      plus_one: g.plusOne,
+      plus_one_name: g.plusOneName || '',
       meal: (g.meal.toLowerCase().replace(' ', '-') as MealPref) || 'standard',
-      table: g.table ? parseInt(g.table) || undefined : undefined,
-      group: 'New Guest', lastContacted: 'Just now',
-    }, ...prev]);
+      table_number: g.table ? parseInt(g.table) || undefined : undefined,
+      group_name: 'New Guest'
+    };
+
+    const res = await fetch('/api/guests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dbPayload)
+    });
+
+    if (res.ok) {
+      const { guest: newDbGuest } = await res.json();
+      const mapped = {
+        id: newDbGuest.id,
+        name: newDbGuest.name,
+        email: newDbGuest.email,
+        phone: newDbGuest.phone,
+        status: newDbGuest.status,
+        plusOne: newDbGuest.plus_one,
+        plusOneName: newDbGuest.plus_one_name,
+        meal: newDbGuest.meal,
+        table: newDbGuest.table_number,
+        group: newDbGuest.group_name,
+        lastContacted: 'Just now'
+      };
+      setGuests(prev => [mapped, ...prev]);
+    }
   };
 
   return (

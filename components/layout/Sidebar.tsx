@@ -60,9 +60,12 @@ interface SidebarProps {
   onMobileClose?: () => void;
   /** Called when any nav link is clicked (used for auto-dismiss timer on mobile) */
   onNavClick?: () => void;
+  /** Lite mode hides complex features for solo planners */
+  liteMode?: boolean;
+  className?: string;
 }
 
-export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick }: SidebarProps) {
+export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick, liteMode, className = '' }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { role, pendingChangesCount, isOnline, addToast } = useAppStore();
@@ -73,7 +76,13 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick 
   const activeEventId = eventMatch?.[1];
   const insideEvent = !!activeEventId;
 
-  const visibleItems = navItems.filter(item => item.roles.includes(role));
+  // Filter out complex items for liteMode (Solo Planners)
+  const liteModeHidden = ['Staff Management', 'Financials', 'Payments', 'Analytics', 'Reports', 'CRM', 'Zynn AI'];
+  const visibleItems = navItems.filter(item => {
+    if (!item.roles.includes(role)) return false;
+    if (liteMode && liteModeHidden.includes(item.name)) return false;
+    return true;
+  });
 
   const isActive = (item: NavItem) => {
     if (item.href === '/dashboard') return pathname === '/dashboard';

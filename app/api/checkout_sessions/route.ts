@@ -1,5 +1,17 @@
 import { NextResponse } from "next/server";
 import { getStripeServer } from "@/lib/stripe";
+import { getSupabaseAdmin } from '@/lib/supabase';
+
+function getToken(req: Request) {
+  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+}
+
+async function getUser(req: Request) {
+  const admin = getSupabaseAdmin();
+  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
+  if (error || !user) return null;
+  return user;
+}
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://zyntune.site";
 
@@ -14,6 +26,9 @@ const TIER_PRICE_MAP: Record<string, string | undefined> = {
 };
 
 export async function POST(req: Request) {
+  const user = await getUser(req);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
   try {
     const body = await req.json();
     const { tier } = body as { tier: string };

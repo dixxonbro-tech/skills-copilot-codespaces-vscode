@@ -45,13 +45,7 @@ function toUI(d: DBDocument): UIDocument {
 
 // ── Mock fallback ─────────────────────────────────────────────────────────────
 
-const MOCK_DOCS: UIDocument[] = [
-  { id: 'd1', name: 'Smith-Johnson Wedding Contract', type: 'contract', status: 'signed', fileUrl: '', description: 'Full-service coordination agreement', isStarred: true, signedAt: '2026-07-20T00:00:00Z', expiresAt: null, tags: ['wedding', 'active'], eventId: '1', createdAt: '2026-07-15T00:00:00Z' },
-  { id: 'd2', name: 'Saveur Catering Invoice #1042', type: 'invoice', status: 'sent', fileUrl: '', description: 'Catering deposit invoice — 120 guests', isStarred: false, signedAt: null, expiresAt: '2026-09-01T00:00:00Z', tags: ['catering'], eventId: '1', createdAt: '2026-08-10T00:00:00Z' },
-  { id: 'd3', name: 'TechCorp Summit Event Brief', type: 'event_brief', status: 'draft', fileUrl: '', description: 'Day-of briefing document for all staff', isStarred: false, signedAt: null, expiresAt: null, tags: ['corporate', 'brief'], eventId: '2', createdAt: '2026-09-01T00:00:00Z' },
-  { id: 'd4', name: 'Summer Festival Proposal', type: 'proposal', status: 'sent', fileUrl: '', description: 'Full production proposal with staging layout', isStarred: true, signedAt: null, expiresAt: '2026-06-15T00:00:00Z', tags: ['festival', 'proposal'], eventId: '3', createdAt: '2026-05-20T00:00:00Z' },
-  { id: 'd5', name: 'Venue Photography Gallery', type: 'media', status: 'archived', fileUrl: '', description: 'Site visit photos for Grand Estate', isStarred: false, signedAt: null, expiresAt: null, tags: ['photos', 'venue'], eventId: '1', createdAt: '2026-06-01T00:00:00Z' },
-];
+// Mock data removed
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
@@ -64,14 +58,12 @@ interface UseDocumentsReturn {
   updateDocument: (id: string, payload: Partial<DBDocument>) => Promise<void>;
   removeDocument: (id: string) => Promise<void>;
   toggleStar: (id: string) => Promise<void>;
-  usingMockData: boolean;
 }
 
 export function useDocuments(docType?: string): UseDocumentsReturn {
   const [documents, setDocuments] = useState<UIDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [usingMockData, setUsingMockData] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,8 +73,7 @@ export function useDocuments(docType?: string): UseDocumentsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
-        setDocuments(docType ? MOCK_DOCS.filter(d => d.type === docType) : MOCK_DOCS);
-        setUsingMockData(true);
+        setDocuments([]);
         return;
       }
 
@@ -96,17 +87,14 @@ export function useDocuments(docType?: string): UseDocumentsReturn {
       const dbDocs: DBDocument[] = json.documents ?? [];
 
       if (dbDocs.length === 0) {
-        setDocuments(docType ? MOCK_DOCS.filter(d => d.type === docType) : MOCK_DOCS);
-        setUsingMockData(true);
+        setDocuments([]);
       } else {
         setDocuments(dbDocs.map(toUI));
-        setUsingMockData(false);
       }
     } catch (err) {
       console.error('[useDocuments]', err);
       setError('Failed to load documents. Showing demo data.');
-      setDocuments(MOCK_DOCS);
-      setUsingMockData(true);
+      setDocuments([]);
     } finally {
       setLoading(false);
     }
@@ -128,7 +116,6 @@ export function useDocuments(docType?: string): UseDocumentsReturn {
       const { document } = await res.json();
       const ui = toUI(document as DBDocument);
       setDocuments(prev => [ui, ...prev]);
-      setUsingMockData(false);
       return ui;
     } catch (err) {
       console.error('[useDocuments.addDocument]', err);
@@ -189,5 +176,5 @@ export function useDocuments(docType?: string): UseDocumentsReturn {
     }
   }, [documents, load]);
 
-  return { documents, loading, error, refresh: load, addDocument, updateDocument, removeDocument, toggleStar, usingMockData };
+  return { documents, loading, error, refresh: load, addDocument, updateDocument, removeDocument, toggleStar };
 }
