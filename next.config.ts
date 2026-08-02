@@ -59,6 +59,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "upque.app",
       },
+      {
+        protocol: "https",
+        hostname: "vc.upque.app",
+      },
     ],
   },
 

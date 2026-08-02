@@ -9,7 +9,7 @@ import {
   LayoutDashboard, CalendarDays, DollarSign, Users, CreditCard,
   FileText, PieChart, FileBarChart, HelpCircle,
   Settings, ChevronRight, Clock, ShieldCheck, Calendar,
-  MessageSquare, Radio, UserCheck, X, FolderOpen,
+  MessageSquare, Radio, UserCheck, X, FolderOpen, Globe,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 import ProfileSheet from './ProfileSheet';
@@ -34,6 +34,7 @@ const navItems: NavItem[] = [
   { name: 'Tasks',            href: '/dashboard/tasks',                     icon: Clock,           roles: ['Mastermind', 'Coordinator', 'Vendor'] },
   { name: 'DJ Booth',         href: '/dashboard/dj-booth',                  icon: Radio,           roles: ['Mastermind', 'DJ'], badge: 'LIVE', badgeColor: 'rose' },
   { name: 'Vendors',          href: '/dashboard/vendors',                   icon: Users,           roles: ['Mastermind', 'Coordinator'] },
+  { name: 'VC Admin',         href: '/dashboard/vc-admin',                  icon: Globe,           roles: ['Mastermind'], badge: 'NEW', badgeColor: 'emerald' },
   { name: 'Staff Management', href: '/dashboard/settings/staff-management', icon: ShieldCheck,     roles: ['Mastermind'] },
   { name: 'Financials',       href: '/dashboard/financials',                icon: CreditCard,      roles: ['Mastermind'] },
   { name: 'Payments',         href: '/dashboard/payments',                  icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },

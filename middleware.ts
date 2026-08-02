@@ -44,6 +44,24 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // 4. vc.upque.app -> Vendor Community (public directory)
+  if (hostname.includes('vc.upque.app')) {
+    if (!url.pathname.startsWith('/api') && !url.pathname.startsWith('/auth')) {
+      // Rewrite root to /vc
+      if (url.pathname === '/') {
+        url.pathname = '/vc';
+        return NextResponse.rewrite(url);
+      }
+      // Already on /vc/* — pass through
+      if (url.pathname.startsWith('/vc')) {
+        return NextResponse.next();
+      }
+      // Any other path — prefix with /vc
+      url.pathname = `/vc${url.pathname}`;
+      return NextResponse.rewrite(url);
+    }
+  }
+
   return NextResponse.next();
 }
 

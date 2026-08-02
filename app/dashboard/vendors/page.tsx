@@ -2,7 +2,7 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink, Edit2, UserMinus, DollarSign, Link2 } from 'lucide-react';
+import { Users, UserPlus, Search, Bot, Star, Filter, FileText, CheckCircle2, Clock, AlertTriangle, Send, Mail, Phone, MapPin, Calendar, ChevronDown, X, Plus, ExternalLink, Edit2, UserMinus, DollarSign, Link2, Globe } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useVendors, type UIVendor } from '@/hooks/useVendors';
@@ -178,13 +178,24 @@ export default function VendorsPage() {
             <Users className="w-8 h-8 text-purple-400" />
             Vendors & Staff
           </h1>
-          <p className="text-zinc-400 mt-1">Manage your professional network and agency team.</p>
+        <p className="text-zinc-400 mt-1">Manage your professional network and agency team.</p>
         </div>
-        <button onClick={() => setAddOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
-          <UserPlus className="w-4 h-4" />
-          Add New
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="https://vc.upque.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-lg text-sm font-medium border border-white/10 transition-colors"
+          >
+            <Globe className="w-4 h-4 text-indigo-400" />
+            Discover on VC
+          </a>
+          <button onClick={() => setAddOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
+            <UserPlus className="w-4 h-4" />
+            Add New
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -202,6 +213,25 @@ export default function VendorsPage() {
           </motion.div>
         ))}
       </div>
+
+      {/* VC Community Banner */}
+      <a
+        href="https://vc.upque.app"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-between p-4 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center shrink-0">
+            <Globe className="w-4 h-4 text-indigo-400" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-white">upQue Vendor Community is live at vc.upque.app</p>
+            <p className="text-xs text-zinc-500 mt-0.5">Browse verified photographers, DJs, caterers, and more — then add them directly to your events.</p>
+          </div>
+        </div>
+        <ExternalLink className="w-4 h-4 text-indigo-400 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
+      </a>
 
       {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
