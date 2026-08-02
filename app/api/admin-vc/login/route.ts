@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate credentials against env vars — constant-time comparison
-    const valid = verifyAdminCredentials(username.trim(), password);
+    const valid = await verifyAdminCredentials(username.trim(), password);
 
     if (!valid) {
       // Uniform error — never reveal which field was wrong
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Issue signed session cookie
-    const token = createSessionToken(username.trim());
+    const token = await createSessionToken(username.trim());
     const cookieHeader = makeSessionCookieHeader(token);
 
     return NextResponse.json(

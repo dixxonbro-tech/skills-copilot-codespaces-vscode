@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/adminVCAuth';
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const hostname = request.headers.get('host') || '';
 
@@ -67,7 +67,7 @@ export function middleware(request: NextRequest) {
 
     // Check session cookie
     const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
-    const session = sessionToken ? verifySessionToken(sessionToken) : null;
+    const session = sessionToken ? await verifySessionToken(sessionToken) : null;
 
     if (!session && !isAuthPage) {
       // Not authenticated → redirect to login, preserving intended destination
