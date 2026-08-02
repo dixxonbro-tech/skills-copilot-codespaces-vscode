@@ -1,37 +1,93 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { verifySessionToken, SESSION_COOKIE } from '@/lib/adminVCAuth';
 
 /**
- * upQue Auth Proxy (Next.js 16 — renamed from "middleware")
- * - Unauthenticated users hitting /dashboard/* → redirected to /login
- * - Authenticated users hitting /login → redirected to their home
- * - Public routes (landing, /login, /api/*) pass through
+ * upQue Proxy (Next.js 16 — the single routing/auth file)
+ *
+ * Handles in order:
+ *  1. Subdomain routing (vc.upque.app, admin-dev.upque.app, plan.upque.app, user.upque.app)
+ *  2. VC Admin session guard (admin-dev.upque.app)
+ *  3. Supabase session refresh + dashboard auth guard (main app)
  */
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const url      = request.nextUrl.clone();
+  const hostname = request.headers.get('host') ?? '';
+  const { pathname } = url;
 
-  // Guard: if Supabase isn't configured yet, pass everything through
-  // rather than crashing the proxy with a URL validation error.
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // ── 1. vc.upque.app → Vendor Community public directory ──────────────────
+  if (hostname.includes('vc.upque.app')) {
+    if (pathname === '/') { url.pathname = '/vc'; return NextResponse.rewrite(url); }
+    if (!pathname.startsWith('/vc') && !pathname.startsWith('/api') && !pathname.startsWith('/auth')) {
+      url.pathname = `/vc${pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    return NextResponse.next();
+  }
+
+  // ── 2. admin-dev.upque.app → VC Admin portal (session-protected) ─────────
+  if (hostname.includes('admin-dev.upque.app')) {
+    // Let API routes through without rewrite
+    if (pathname.startsWith('/api/admin-vc')) return NextResponse.next();
+
+    const isAuthPage   = pathname.startsWith('/admin-vc/login');
+    const internalPath = pathname === '/'
+      ? '/admin-vc'
+      : pathname.startsWith('/admin-vc') ? pathname : `/admin-vc${pathname}`;
+
+    const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
+    const session      = sessionToken ? await verifySessionToken(sessionToken) : null;
+
+    if (!session && !isAuthPage) {
+      const loginUrl = new URL('/admin-vc/login', request.url);
+      if (pathname !== '/' && pathname !== '/admin-vc') {
+        loginUrl.searchParams.set('return', internalPath);
+      }
+      return NextResponse.redirect(loginUrl);
+    }
+
+    if (session && isAuthPage) {
+      return NextResponse.redirect(new URL('/admin-vc', request.url));
+    }
+
+    url.pathname = internalPath;
+    return NextResponse.rewrite(url);
+  }
+
+  // ── 3. plan.upque.app → /dashboard ───────────────────────────────────────
+  if (hostname.includes('plan.upque.app')) {
+    if (!pathname.startsWith('/api') && !pathname.startsWith('/auth') && !pathname.startsWith('/login')) {
+      if (!pathname.startsWith('/dashboard')) {
+        url.pathname = `/dashboard${pathname === '/' ? '' : pathname}`;
+      }
+      return NextResponse.rewrite(url);
+    }
+  }
+
+  // ── 4. user.upque.app → /dashboard/client-portal ─────────────────────────
+  if (hostname.includes('user.upque.app')) {
+    if (!pathname.startsWith('/api') && !pathname.startsWith('/auth') && !pathname.startsWith('/login')) {
+      if (!pathname.startsWith('/dashboard/client-portal')) {
+        url.pathname = `/dashboard/client-portal${pathname === '/' ? '' : pathname}`;
+      }
+      return NextResponse.rewrite(url);
+    }
+  }
+
+  // ── 5. Main app — Supabase session refresh + dashboard auth guard ─────────
+  const supabaseUrl     = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseAnonKey) {
     return NextResponse.next({ request: { headers: request.headers } });
   }
 
-  // Build a response we can mutate (cookie refresh)
-  let response = NextResponse.next({
-    request: { headers: request.headers },
-  });
+  let response = NextResponse.next({ request: { headers: request.headers } });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
+      getAll() { return request.cookies.getAll(); },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) =>
-          request.cookies.set(name, value)
-        );
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options)
@@ -41,21 +97,17 @@ export async function proxy(request: NextRequest) {
   });
 
   // Refresh session — IMPORTANT: do not remove
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
 
   const isProtected = pathname.startsWith('/dashboard');
   const isLoginPage = pathname === '/login';
 
-  // If not authenticated and trying to access a protected route → login
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     return NextResponse.redirect(loginUrl);
   }
 
-  // If already authenticated and hitting /login → send to dashboard
   if (isLoginPage && user) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = '/dashboard';
@@ -67,14 +119,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all paths EXCEPT:
-     *  - _next/static (static files)
-     *  - _next/image (image optimization)
-     *  - favicon.ico, public assets
-     *  - /api/* (webhook handlers, Stripe, etc.)
-     *  - /auth/callback (auth loop handler)
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$|api/|auth/callback).*)',
   ],
 };
