@@ -319,7 +319,7 @@ export default function TemplatesGalleryPage() {
                     <div className="space-y-5">
                       <div>
                         <label className="block text-sm font-medium text-zinc-300 mb-1.5">Business Name (As it appears on legal docs)</label>
-                        <input required type="text" placeholder="e.g. Zyntune Productions LLC" className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50" />
+                        <input required type="text" placeholder="e.g. upQue Productions LLC" className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50" />
                       </div>
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -348,7 +348,7 @@ export default function TemplatesGalleryPage() {
                     <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex gap-3 mt-6">
                       <Mail className="w-5 h-5 text-amber-400 shrink-0" />
                       <div className="text-sm text-amber-200/80">
-                        Upon submission, your responses will be securely emailed to <strong>prem.doc.create@zyntune.site</strong>. Your card will be charged <strong>${selectedPremium.price}</strong>.
+                        Upon submission, your responses will be securely emailed to <strong>prem.doc.create@upque.app</strong>. Your card will be charged <strong>${selectedPremium.price}</strong>.
                       </div>
                     </div>
 

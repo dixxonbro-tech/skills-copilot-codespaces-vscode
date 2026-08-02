@@ -31,7 +31,7 @@ export default function NotificationsPage() {
   const [prefs, setPrefs] = useState<NotifPref[]>(() => {
     if (typeof window === 'undefined') return DEFAULT_PREFS;
     try {
-      const stored = localStorage.getItem('zyntune_notif_prefs');
+      const stored = localStorage.getItem('upque_notif_prefs');
       if (stored) return JSON.parse(stored) as NotifPref[];
     } catch {}
     return DEFAULT_PREFS;
@@ -43,13 +43,13 @@ export default function NotificationsPage() {
       const next = prev.map(p =>
         p.id === id ? { ...p, channels: { ...p.channels, [ch]: !p.channels[ch] } } : p
       );
-      try { localStorage.setItem('zyntune_notif_prefs', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('upque_notif_prefs', JSON.stringify(next)); } catch {}
       return next;
     });
   };
 
   const handleSave = () => {
-    try { localStorage.setItem('zyntune_notif_prefs', JSON.stringify(prefs)); } catch {}
+    try { localStorage.setItem('upque_notif_prefs', JSON.stringify(prefs)); } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
     addToast('✅ Notification preferences saved.', 'success');

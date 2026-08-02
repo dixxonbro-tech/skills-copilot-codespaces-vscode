@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Zyntune Event Pipeline — CRM Lifecycle Engine
+// upQue Event Pipeline — CRM Lifecycle Engine
 // ─────────────────────────────────────────────────────────────────────────────
 // Events flow through a strict pipeline driven by Stripe deposit confirmations.
 //   Prospect  →  Engaged  →  Active Planning  →  Day-of  →  Completed

@@ -62,8 +62,8 @@ export default function DataPrivacyPage() {
       <div className="space-y-4">
         <h2 className="text-sm font-black text-zinc-400 uppercase tracking-widest">Privacy Preferences</h2>
         {[
-          { label: 'Analytics & Usage Data',     desc: 'Help us improve Zyntune by sharing anonymous usage statistics',     val: analyticsConsent, set: setAnalyticsConsent },
-          { label: 'Marketing Communications',   desc: 'Receive product updates, tips, and promotional emails from Zyntune', val: marketingConsent,  set: setMarketingConsent },
+          { label: 'Analytics & Usage Data',     desc: 'Help us improve upQue by sharing anonymous usage statistics',     val: analyticsConsent, set: setAnalyticsConsent },
+          { label: 'Marketing Communications',   desc: 'Receive product updates, tips, and promotional emails from upQue', val: marketingConsent,  set: setMarketingConsent },
         ].map(({ label, desc, val, set }) => (
           <div key={label} className="flex items-center justify-between p-5 rounded-xl border border-white/10 bg-white/3">
             <div>

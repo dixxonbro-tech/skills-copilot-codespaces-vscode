@@ -16,9 +16,9 @@ export default function BookingWidgetSettings() {
   const [showWeekends, setShowWeekends] = useState(true);
 
   const companyId = agencyId ?? 'your-agency-id';
-  const widgetSrc = `https://zyntune.site/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
-  const embedCode = `<!-- Zyntune Booking Widget -->\n<script src="${widgetSrc}"></script>\n<div id="zyntune-booking" data-agency="${companyId}" data-color="${brandColor}" data-lead-time="${leadTime}"></div>`;
-  const testUrl = `https://zyntune.site/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
+  const widgetSrc = `https://upque.app/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
+  const embedCode = `<!-- upQue Booking Widget -->\n<script src="${widgetSrc}"></script>\n<div id="upque-booking" data-agency="${companyId}" data-color="${brandColor}" data-lead-time="${leadTime}"></div>`;
+  const testUrl = `https://upque.app/api/widget?agency=${companyId}&color=${encodeURIComponent(brandColor)}&lead_time=${leadTime}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(embedCode);
@@ -267,7 +267,7 @@ export default function BookingWidgetSettings() {
             </button>
 
             <p className="text-center text-[10px] text-gray-400 mt-3">
-              Powered by <span className="font-bold">Zyntune</span>
+              Powered by <span className="font-bold">upQue</span>
             </p>
           </div>
         </motion.div>

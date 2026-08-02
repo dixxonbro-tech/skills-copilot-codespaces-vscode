@@ -341,11 +341,11 @@ export default function RunOfShowPage() {
         })}
       </div>
 
-      {/* Zynn AI note */}
+      {/* iQue note */}
       <div className="flex items-start gap-3 p-4 bg-black/20 border border-white/5 rounded-2xl">
         <LogoIcon className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
         <p className="text-[11px] text-zinc-500">
-          <span className="text-purple-400 font-bold">Zynn AI:</span>{' '}
+          <span className="text-purple-400 font-bold">iQue:</span>{' '}
           Run of Show syncs to all assigned staff dashboards in real-time. When you advance a cue,
           the DJ Booth, Vendor Portal, and Coordinator view update simultaneously. Audio and lighting
           cues are pushed to the DJ Booth for seamless transitions.

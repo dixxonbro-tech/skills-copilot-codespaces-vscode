@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Users, ArrowRight, Loader2 } from 'lucide-react';
+import { User, Users, ArrowRight, Loader2, Briefcase } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import type { WorkspaceType } from '@/app/actions/onboarding';
 
@@ -27,7 +27,7 @@ export default function WorkspaceSelection({ onSelect }: WorkspaceSelectionProps
       <div className="text-center mb-12">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-6">
           <LogoIcon className="w-4 h-4 text-indigo-400" />
-          <span className="text-xs font-bold text-indigo-300 uppercase tracking-widest">Welcome to Zyntune</span>
+          <span className="text-xs font-bold text-indigo-300 uppercase tracking-widest">Welcome to upQue</span>
         </div>
         <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-4">
           How do you run your events?
@@ -37,7 +37,7 @@ export default function WorkspaceSelection({ onSelect }: WorkspaceSelectionProps
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Solo Planner */}
         <motion.button
           whileHover={{ scale: 1.02 }}
@@ -85,6 +85,31 @@ export default function WorkspaceSelection({ onSelect }: WorkspaceSelectionProps
           </p>
           <div className="flex items-center text-purple-400 font-bold text-sm">
             Set up agency <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+          </div>
+        </motion.button>
+
+        {/* Join Team (Staff) */}
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => handleSelect('staff')}
+          disabled={loading !== null}
+          className="relative text-left group overflow-hidden rounded-3xl border border-white/10 bg-[#111] hover:bg-white/[0.03] p-8 transition-all"
+        >
+          {loading === 'staff' && (
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl">
+              <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
+            </div>
+          )}
+          <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500">
+            <Briefcase className="w-8 h-8 text-emerald-400" />
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-3">I am joining a Team</h2>
+          <p className="text-zinc-400 text-sm leading-relaxed mb-8">
+            I am a staff member (Coordinator, DJ, Vendor) joining an existing agency. I have an invite code from my Mastermind.
+          </p>
+          <div className="flex items-center text-emerald-400 font-bold text-sm">
+            Enter invite code <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
           </div>
         </motion.button>
       </div>

@@ -57,7 +57,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "zyntune.site",
+        hostname: "upque.app",
       },
     ],
   },
@@ -67,8 +67,8 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        has: [{ type: "host", value: "www.zyntune.site" }],
-        destination: "https://zyntune.site/:path*",
+        has: [{ type: "host", value: "www.upque.app" }],
+        destination: "https://upque.app/:path*",
         permanent: true,
       },
     ];

@@ -143,7 +143,7 @@ export default function EventTasksPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
 
-        {/* Zynn AI Task Template Banner */}
+        {/* iQue Task Template Banner */}
         <AnimatePresence>
           {showTemplates && (
             <motion.div
@@ -158,7 +158,7 @@ export default function EventTasksPage({ params }: { params: Promise<{ id: strin
                     <LogoIcon className="w-5 h-5 text-indigo-400" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-white">Zynn AI Task Templates</p>
+                    <p className="text-sm font-bold text-white">iQue Task Templates</p>
                     <p className="text-xs text-zinc-400 mt-0.5 mb-3">
                       Auto-populate this event with {EVENT_TASK_TEMPLATES.default.length} pre-built production tasks, organized by timeline milestone.
                     </p>
@@ -228,7 +228,7 @@ export default function EventTasksPage({ params }: { params: Promise<{ id: strin
             </div>
             <h3 className="text-base font-bold text-white mb-1">No tasks yet</h3>
             <p className="text-sm text-zinc-500 max-w-xs mb-6">
-              Add tasks manually or let Zynn AI generate a production checklist for this event.
+              Add tasks manually or let iQue generate a production checklist for this event.
             </p>
             {canEdit && (
               <div className="flex gap-3">
@@ -343,7 +343,7 @@ export default function EventTasksPage({ params }: { params: Promise<{ id: strin
                             <div className="flex items-center gap-1.5">
                               {task.isAiGenerated && (
                                 <span className="flex items-center gap-1 bg-indigo-500/10 text-indigo-400 text-[9px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded border border-indigo-500/20">
-                                  <LogoIcon className="w-2.5 h-2.5" /> Zynn
+                                  <LogoIcon className="w-2.5 h-2.5" /> iQue
                                 </span>
                               )}
                             </div>

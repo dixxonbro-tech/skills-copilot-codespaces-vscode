@@ -89,7 +89,7 @@ function ResetPasswordContent() {
         ) : (
           <>
             <h1 className="text-2xl font-bold text-white text-center mb-2">Reset your password</h1>
-            <p className="text-zinc-400 text-[14px] text-center mb-8">Enter a new password for your Zyntune account.</p>
+            <p className="text-zinc-400 text-[14px] text-center mb-8">Enter a new password for your upQue account.</p>
 
             <form onSubmit={handleReset} className="space-y-4">
               {/* New password */}

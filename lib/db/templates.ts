@@ -8,7 +8,7 @@ import { getSupabase } from '@/lib/supabase';
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type TemplateCategory = 'wedding' | 'corporate' | 'social' | 'concert' | 'custom';
-export type TemplateSource = 'custom' | 'zyntune' | 'community' | 'import';
+export type TemplateSource = 'custom' | 'upque' | 'community' | 'import';
 
 export interface DBTemplate {
   id: string;

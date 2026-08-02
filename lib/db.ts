@@ -53,21 +53,21 @@ export interface OfflineTask {
   description?: string;
   status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled';
   dueDate?: string;
-  isZynnGenerated: boolean;
+  isIQueGenerated: boolean;
   status_sync: 'synced' | 'pending' | 'conflict';
   lastModified: number;
 }
 
 // ── Dexie database ─────────────────────────────────────────────────────────────
 
-export class ZyntuneDB extends Dexie {
+export class UpQueDB extends Dexie {
   timeline!: Table<TimelineItem>;
   ledgerItems!: Table<OfflineLedgerItem>;
   inventoryItems!: Table<OfflineInventoryItem>;
   tasks!: Table<OfflineTask>;
 
   constructor() {
-    super('ZyntuneDB');
+    super('UpQueDB');
     this.version(2).stores({
       // Primary key and indexed fields only
       timeline:       '++id, remoteId, eventId, status, lastModified',
@@ -78,4 +78,4 @@ export class ZyntuneDB extends Dexie {
   }
 }
 
-export const db = new ZyntuneDB();
+export const db = new UpQueDB();

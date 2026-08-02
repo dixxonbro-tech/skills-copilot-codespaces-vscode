@@ -1,9 +1,9 @@
 /**
- * Resend email client for Zynn AI transactional emails.
+ * Resend email client for iQue transactional emails.
  * Docs: https://resend.com/docs/send-with-nextjs
  */
 
-export interface ZynnEmailPayload {
+export interface iQueEmailPayload {
   to: string | string[];
   subject: string;
   html: string;
@@ -14,14 +14,14 @@ export interface ZynnEmailPayload {
  * Send a transactional email via Resend.
  * Returns the message ID on success, throws on failure.
  */
-export async function sendEmail(payload: ZynnEmailPayload): Promise<string> {
+export async function sendEmail(payload: iQueEmailPayload): Promise<string> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     throw new Error("RESEND_API_KEY is not set");
   }
 
-  const from = `${process.env.RESEND_FROM_NAME ?? "Zynn from Zyntune"} <${
-    process.env.RESEND_FROM_EMAIL ?? "zynn@zyntune.site"
+  const from = `${process.env.RESEND_FROM_NAME ?? "iQue from upQue"} <${
+    process.env.RESEND_FROM_EMAIL ?? "iQue@upque.app"
   }>`;
 
   const res = await fetch("https://api.resend.com/emails", {
@@ -74,7 +74,7 @@ export function guestInviteTemplate(params: {
           <tr>
             <td style="background:linear-gradient(135deg,#6c3bff,#a855f7);padding:32px;text-align:center;">
               <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Powered by</p>
-              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">Zyntune</h1>
+              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">upQue</h1>
             </td>
           </tr>
           <!-- Body -->
@@ -113,7 +113,7 @@ export function guestInviteTemplate(params: {
           <tr>
             <td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
               <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">
-                This invitation was sent by Zynn, your AI event assistant at <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">zyntune.site</a>
+                This invitation was sent by iQue, your AI event assistant at <a href="https://upque.app" style="color:#6c3bff;text-decoration:none;">upque.app</a>
               </p>
             </td>
           </tr>
@@ -149,7 +149,7 @@ export function vendorConfirmationTemplate(params: {
           <tr>
             <td style="background:linear-gradient(135deg,#1a6c3b,#22c55e);padding:32px;text-align:center;">
               <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Vendor Confirmation</p>
-              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">Zyntune</h1>
+              <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">upQue</h1>
             </td>
           </tr>
           <tr>
@@ -181,7 +181,7 @@ export function vendorConfirmationTemplate(params: {
           <tr>
             <td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
               <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">
-                Automated by Zynn AI · <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">zyntune.site</a>
+                Automated by iQue · <a href="https://upque.app" style="color:#6c3bff;text-decoration:none;">upque.app</a>
               </p>
             </td>
           </tr>
@@ -211,7 +211,7 @@ export function paymentReceivedTemplate(params: {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #1e1e2e;border-radius:12px;overflow:hidden;">
         <tr><td style="background:linear-gradient(135deg,#064e3b,#10b981);padding:32px;text-align:center;">
           <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Payment Confirmed</p>
-          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">Zyntune</h1>
+          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">upQue</h1>
         </td></tr>
         <tr><td style="padding:40px 48px;">
           <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Thanks, ${params.clientName}!</h2>
@@ -230,10 +230,10 @@ export function paymentReceivedTemplate(params: {
               <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${params.date}</p>
             </td></tr>
           </table>
-          <p style="margin:0;color:#6b6b80;font-size:13px;">Questions? <a href="mailto:support@zyntune.site" style="color:#10b981;">support@zyntune.site</a></p>
+          <p style="margin:0;color:#6b6b80;font-size:13px;">Questions? <a href="mailto:support@upque.app" style="color:#10b981;">support@upque.app</a></p>
         </td></tr>
         <tr><td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
-          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">Powered by <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;">Powered by <a href="https://upque.app" style="color:#6c3bff;text-decoration:none;">upQue</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -253,21 +253,21 @@ export function paymentFailedTemplate(params: { name: string }): string {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#12121a;border:1px solid #2a1a1a;border-radius:12px;overflow:hidden;">
         <tr><td style="background:linear-gradient(135deg,#7f1d1d,#ef4444);padding:32px;text-align:center;">
           <p style="margin:0;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.8;">Action Required</p>
-          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">Zyntune</h1>
+          <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">upQue</h1>
         </td></tr>
         <tr><td style="padding:40px 48px;">
           <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.name},</h2>
           <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
-            We weren't able to process your Zyntune subscription payment. Your account is <strong style="color:#ef4444;">past due</strong>.
+            We weren't able to process your upQue subscription payment. Your account is <strong style="color:#ef4444;">past due</strong>.
           </p>
           <table cellpadding="0" cellspacing="0" width="100%"><tr><td align="center">
-            <a href="https://zyntune.site/dashboard/settings/billing" style="display:inline-block;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;">
+            <a href="https://upque.app/dashboard/settings/billing" style="display:inline-block;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;">
               Update Payment Method
             </a>
           </td></tr></table>
         </td></tr>
         <tr><td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
-          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;"><a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+          <p style="margin:0;color:#4a4a5a;font-size:12px;text-align:center;"><a href="https://upque.app" style="color:#6c3bff;text-decoration:none;">upQue</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -291,7 +291,7 @@ export function widgetLeadConfirmationTemplate(params: {
       <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.08);">
         <tr><td style="background:linear-gradient(135deg,#6c3bff,#a855f7);padding:28px;text-align:center;">
           <h1 style="margin:0;color:#fff;font-size:24px;font-weight:700;">Inquiry Received 🎉</h1>
-          <p style="margin:6px 0 0;color:rgba(255,255,255,.8);font-size:14px;">Powered by Zyntune</p>
+          <p style="margin:6px 0 0;color:rgba(255,255,255,.8);font-size:14px;">Powered by upQue</p>
         </td></tr>
         <tr><td style="padding:36px 40px;">
           <h2 style="margin:0 0 12px;color:#111;font-size:20px;">Hi ${params.firstName}!</h2>
@@ -302,7 +302,7 @@ export function widgetLeadConfirmationTemplate(params: {
           <p style="margin:0;color:#888;font-size:13px;">Feel free to reply with any additional details.</p>
         </td></tr>
         <tr><td style="padding:16px 40px;border-top:1px solid #eee;">
-          <p style="margin:0;color:#bbb;font-size:12px;text-align:center;">Powered by <a href="https://zyntune.site" style="color:#6c3bff;text-decoration:none;">Zyntune</a></p>
+          <p style="margin:0;color:#bbb;font-size:12px;text-align:center;">Powered by <a href="https://upque.app" style="color:#6c3bff;text-decoration:none;">upQue</a></p>
         </td></tr>
       </table>
     </td></tr>

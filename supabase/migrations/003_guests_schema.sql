@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Schema Expansion
+-- upQue Schema Expansion
 -- Migration: 003_guests_schema.sql
 -- Run this in: Supabase Dashboard → SQL Editor
 -- Adds tables for: event_guests, music_requests

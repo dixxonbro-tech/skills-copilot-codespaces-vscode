@@ -220,7 +220,7 @@ export default function PaymentSchedulesPage() {
   };
 
   const sendReminder = (clientName: string, milestone: PaymentMilestone) => {
-    addToast(`📧 Zynn sent payment reminder to ${clientName} for ${milestone.label} ($${milestone.amount.toLocaleString()}).`, 'info');
+    addToast(`📧 iQue sent payment reminder to ${clientName} for ${milestone.label} ($${milestone.amount.toLocaleString()}).`, 'info');
   };
 
   return (
@@ -232,7 +232,7 @@ export default function PaymentSchedulesPage() {
             <CreditCard className="w-8 h-8 text-indigo-400" />
             Payment Schedules
           </h1>
-          <p className="text-zinc-400 mt-1">Milestone billing with automated Zynn reminders.</p>
+          <p className="text-zinc-400 mt-1">Milestone billing with automated iQue reminders.</p>
         </div>
         <button onClick={() => setShowForm(s => !s)}
           className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
@@ -372,11 +372,11 @@ export default function PaymentSchedulesPage() {
                         );
                       })}
 
-                      {/* Zynn note */}
+                      {/* iQue note */}
                       <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl mt-2">
                         <LogoIcon className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
                         <p className="text-[11px] text-zinc-500">
-                          <span className="text-indigo-400 font-bold">Zynn AI:</span>{' '}
+                          <span className="text-indigo-400 font-bold">iQue:</span>{' '}
                           Auto-reminders fire 7 days and 1 day before each milestone due date via email.
                           Overdue milestones trigger daily follow-ups until resolved.
                         </p>

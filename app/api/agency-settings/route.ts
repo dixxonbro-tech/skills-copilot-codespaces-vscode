@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     .from('agency_settings')
     .upsert({
       owner_id: user.id,
-      zynn_automations: parsed.data.automations,
+      iQue_automations: parsed.data.automations,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'owner_id' });
 

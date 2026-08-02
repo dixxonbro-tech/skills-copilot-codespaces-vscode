@@ -4,7 +4,7 @@ export default function IntegrationsPage() {
   return (
     <InfoPageContent 
       title="Integrations" 
-      subtitle="Connect Zyntune with your favorite tools."
+      subtitle="Connect upQue with your favorite tools."
       lastUpdated="April 30, 2026"
     >
       
@@ -17,7 +17,7 @@ export default function IntegrationsPage() {
       
       <h3>Information Security</h3>
       <p>
-        At Zyntune, we maintain strict data isolation and standard practices to minimize 
+        At upQue, we maintain strict data isolation and standard practices to minimize 
         secret exposure. Detailed information will be fully populated here shortly.
       </p>
     </InfoPageContent>

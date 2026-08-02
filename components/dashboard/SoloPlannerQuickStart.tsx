@@ -30,7 +30,7 @@ const CHECKLIST = [
   {
     id: 'timeline',
     label: 'Generate your run-of-show',
-    description: 'Let Zynn AI build your event timeline instantly.',
+    description: 'Let iQue build your event timeline instantly.',
     href: '/dashboard/run-of-show',
     icon: Clock,
     color: 'emerald',
@@ -81,7 +81,7 @@ export default function SoloPlannerQuickStart() {
                 Solo Mode Active
               </div>
               <h1 className="text-xl font-black tracking-tight text-white sm:text-2xl">
-                Welcome to Zyntune ✦
+                Welcome to upQue ✦
               </h1>
               <p className="mt-1 text-sm text-zinc-400 max-w-md">
                 You're in Solo Mode — a focused, clutter-free experience built for individual event planners.
@@ -187,7 +187,7 @@ export default function SoloPlannerQuickStart() {
         </div>
       </motion.div>
 
-      {/* Zynn AI Tip Card */}
+      {/* iQue Tip Card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -198,7 +198,7 @@ export default function SoloPlannerQuickStart() {
           <LogoIcon className="h-4 w-4 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-400 mb-1">Zynn AI Tip</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-400 mb-1">iQue Tip</p>
           <p className="text-sm text-zinc-300 leading-relaxed">
             Solo planners move fastest when they start with a timeline. Once you create your event,
             ask me to <span className="font-semibold text-indigo-300">"generate a run-of-show"</span> and I'll build your entire schedule in seconds.

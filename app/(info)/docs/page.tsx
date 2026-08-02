@@ -4,7 +4,7 @@ export default function DocumentationPage() {
   return (
     <InfoPageContent 
       title="Documentation" 
-      subtitle="Comprehensive guides on using Zyntune."
+      subtitle="Comprehensive guides on using upQue."
       lastUpdated="April 30, 2026"
     >
       
@@ -21,7 +21,7 @@ export default function DocumentationPage() {
       
       <h3>Information Security</h3>
       <p>
-        At Zyntune, we maintain strict data isolation and standard practices to minimize 
+        At upQue, we maintain strict data isolation and standard practices to minimize 
         secret exposure. Detailed information will be fully populated here shortly.
       </p>
     </InfoPageContent>

@@ -8,12 +8,12 @@ import { useAppStore } from '@/lib/store';
 
 interface ChatMessage {
   id: string;
-  from: 'user' | 'zynn';
+  from: 'user' | 'iQue';
   text: string;
   streaming?: boolean;
 }
 
-export default function ZynnAIChat() {
+export default function IQueChat() {
   const { openTaskModal } = useAppStore();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
@@ -43,10 +43,10 @@ export default function ZynnAIChat() {
     setError(null);
 
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, from: 'user', text };
-    const zynnId = `z-${Date.now()}`;
-    const zynnMsg: ChatMessage = { id: zynnId, from: 'zynn', text: '', streaming: true };
+    const iQueId = `z-${Date.now()}`;
+    const iQueMsg: ChatMessage = { id: iQueId, from: 'iQue', text: '', streaming: true };
 
-    setMessages(prev => [...prev, userMsg, zynnMsg]);
+    setMessages(prev => [...prev, userMsg, iQueMsg]);
     setLoading(true);
 
     try {
@@ -83,7 +83,7 @@ export default function ZynnAIChat() {
             const { text: delta } = JSON.parse(payload) as { text: string };
             accumulated += delta;
             setMessages(prev =>
-              prev.map(m => m.id === zynnId ? { ...m, text: accumulated, streaming: true } : m)
+              prev.map(m => m.id === iQueId ? { ...m, text: accumulated, streaming: true } : m)
             );
           } catch {
             // ignore parse errors on partial chunks
@@ -93,11 +93,11 @@ export default function ZynnAIChat() {
 
       // Mark streaming complete
       setMessages(prev =>
-        prev.map(m => m.id === zynnId ? { ...m, streaming: false } : m)
+        prev.map(m => m.id === iQueId ? { ...m, streaming: false } : m)
       );
     } catch (err) {
-      setError('Zynn AI is unavailable right now. Please try again.');
-      setMessages(prev => prev.filter(m => m.id !== zynnId));
+      setError('iQue is unavailable right now. Please try again.');
+      setMessages(prev => prev.filter(m => m.id !== iQueId));
     } finally {
       setLoading(false);
     }
@@ -111,7 +111,7 @@ export default function ZynnAIChat() {
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] transition-all z-50 hover:scale-105"
-        aria-label="Open Zynn AI"
+        aria-label="Open iQue"
       >
         <LogoIcon className="w-7 h-7" />
       </button>
@@ -133,7 +133,7 @@ export default function ZynnAIChat() {
                   <LogoIcon className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">Zynn AI</h3>
+                  <h3 className="text-sm font-bold text-white">iQue</h3>
                   <p className="text-[10px] text-zinc-400 font-medium">Your All-Inclusive Event Assistant</p>
                 </div>
               </div>
@@ -155,7 +155,7 @@ export default function ZynnAIChat() {
                     <LogoIcon className="w-4 h-4 text-white" />
                   </div>
                   <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl rounded-tl-sm p-3 text-sm text-zinc-200">
-                    <p>Hello! 👋 I'm Zynn, your intelligent event management assistant.</p>
+                    <p>Hello! 👋 I'm iQue, your intelligent event management assistant.</p>
                     <p className="mt-2">I can help you with:</p>
                     <ul className="mt-2 space-y-1 text-xs text-zinc-400">
                       <li className="flex items-center gap-2"><Sparkles className="w-3 h-3 text-indigo-400" /> Generating ROS schedules</li>
@@ -186,7 +186,7 @@ export default function ZynnAIChat() {
               {/* Chat history */}
               {messages.map(msg => (
                 <div key={msg.id} className={`flex gap-3 ${msg.from === 'user' ? 'justify-end' : ''}`}>
-                  {msg.from === 'zynn' && (
+                  {msg.from === 'iQue' && (
                     <div className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mt-1">
                       <LogoIcon className="w-4 h-4 text-white" />
                     </div>
@@ -224,7 +224,7 @@ export default function ZynnAIChat() {
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Ask Zynn anything…"
+                  placeholder="Ask iQue anything…"
                   disabled={loading}
                   className="w-full bg-white/5 border border-white/10 rounded-full pl-4 pr-12 py-3 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500/50 focus:bg-white/10 transition-all disabled:opacity-60"
                   onKeyDown={(e) => {
@@ -245,7 +245,7 @@ export default function ZynnAIChat() {
                 </button>
               </div>
               <p className="text-center text-[10px] text-zinc-500 mt-2 font-medium">
-                Zynn AI can make mistakes. Consider verifying important details.
+                iQue can make mistakes. Consider verifying important details.
               </p>
             </div>
           </motion.div>

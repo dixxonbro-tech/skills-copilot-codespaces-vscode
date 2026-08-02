@@ -4,7 +4,7 @@ export default function APIReferencePage() {
   return (
     <InfoPageContent 
       title="API Reference" 
-      subtitle="Integrate your custom systems with the Zyntune API."
+      subtitle="Integrate your custom systems with the upQue API."
       lastUpdated="April 30, 2026"
     >
       
@@ -21,7 +21,7 @@ export default function APIReferencePage() {
       
       <h3>Information Security</h3>
       <p>
-        At Zyntune, we maintain strict data isolation and standard practices to minimize 
+        At upQue, we maintain strict data isolation and standard practices to minimize 
         secret exposure. Detailed information will be fully populated here shortly.
       </p>
     </InfoPageContent>

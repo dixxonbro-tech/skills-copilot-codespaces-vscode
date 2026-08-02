@@ -40,7 +40,7 @@ const ACTION_LABELS: Record<ActionType, { label: string; icon: React.ElementType
 
 const INITIAL_RULES: CommRule[] = [
   { id: 'r1', name: 'RSVP Deadline Reminder',     trigger: 'days_before',      triggerValue: 30, action: 'send_email',         template: 'Hi {name}, your RSVP for {event} is due in 30 days. Please confirm your attendance.',      active: true,  lastRan: '2h ago',  runCount: 24 },
-  { id: 'r2', name: 'Welcome Email',               trigger: 'event_created',                      action: 'send_email',         template: 'Welcome {client}! Zyntune is now set up for {event}. Your coordinator will reach out within 24hrs.', active: true,  lastRan: 'Today',   runCount: 6  },
+  { id: 'r2', name: 'Welcome Email',               trigger: 'event_created',                      action: 'send_email',         template: 'Welcome {client}! upQue is now set up for {event}. Your coordinator will reach out within 24hrs.', active: true,  lastRan: 'Today',   runCount: 6  },
   { id: 'r3', name: 'Post-Event Thank You',        trigger: 'days_before',      triggerValue: -1, action: 'send_email',         template: 'Thank you for trusting us with {event}. We\'d love your feedback! {review_link}',           active: true,  lastRan: 'Yesterday',runCount: 11 },
   { id: 'r4', name: 'Missing RSVP Chase',          trigger: 'rsvp_missing',                       action: 'send_sms',           template: 'Hi {name}, quick reminder — we\'re still waiting on your RSVP for {event}. Click to confirm.',active: false, lastRan: '3d ago',  runCount: 58 },
   { id: 'r5', name: 'Payment Confirmation',        trigger: 'payment_received',                   action: 'send_email',         template: 'We\'ve received your payment of {amount}. Your {event} is confirmed!',                       active: true,  lastRan: '1d ago',  runCount: 9  },
@@ -129,7 +129,7 @@ function NewRuleForm({ onSave, onCancel }: { onSave: (r: CommRule) => void; onCa
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
-export default function ZynnAIPage() {
+export default function iQuePage() {
   const { addToast, openTaskModal } = useAppStore();
   const [rules, setRules]       = useState<CommRule[]>(INITIAL_RULES);
   const [showForm, setShowForm] = useState(false);
@@ -164,7 +164,7 @@ export default function ZynnAIPage() {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
             <LogoIcon className="w-5 h-5 text-white" />
           </div>
-          Zynn AI
+          iQue
         </h1>
         <p className="text-zinc-400 mt-2">Central intelligence engine — automations, drafting, and event Q&A.</p>
       </div>
@@ -260,7 +260,7 @@ export default function ZynnAIPage() {
         </div>
       </div>
 
-      {/* Chat with Zynn AI — Banner */}
+      {/* Chat with iQue — Banner */}
       <motion.div
         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
         className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent p-6"
@@ -284,9 +284,9 @@ export default function ZynnAIPage() {
               <Sparkles className="w-3 h-3 text-indigo-400" />
               <span className="text-[10px] font-bold text-indigo-300 uppercase tracking-widest">AI Assistant</span>
             </div>
-            <h2 className="text-2xl font-bold text-white">Chat with Zynn AI</h2>
+            <h2 className="text-2xl font-bold text-white">Chat with iQue</h2>
             <p className="mt-2 text-zinc-400 text-sm leading-relaxed max-w-lg">
-              Use the <span className="font-semibold text-indigo-300">Zynn AI button</span> in the{' '}
+              Use the <span className="font-semibold text-indigo-300">iQue button</span> in the{' '}
               <span className="font-semibold text-white">bottom-right corner</span> of any dashboard page to start a conversation —
               draft contracts, answer event questions, analyze finances, and more.
             </p>
@@ -312,7 +312,7 @@ export default function ZynnAIPage() {
         <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-4">
           <FileText className="w-5 h-5 text-purple-400" /> Generative Drafting
         </h2>
-        <p className="text-zinc-400 text-sm mb-5">Auto-creates contracts, itemized invoices, and event briefs from client parameters. Open Zynn AI (bottom right) and send one of these prompts instantly.</p>
+        <p className="text-zinc-400 text-sm mb-5">Auto-creates contracts, itemized invoices, and event briefs from client parameters. Open iQue (bottom right) and send one of these prompts instantly.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { label: 'Draft New Contract',  sub: 'From client parameters', color: 'purple' },
@@ -321,7 +321,7 @@ export default function ZynnAIPage() {
             { label: 'Create Task',         sub: 'Internal coordination',   color: 'emerald', isTask: true },
           ].map(btn => (
             <button key={btn.label}
-              onClick={() => btn.isTask ? openTaskModal() : addToast('Open the Zynn AI chat (bottom right) to generate this draft.', 'info')}
+              onClick={() => btn.isTask ? openTaskModal() : addToast('Open the iQue chat (bottom right) to generate this draft.', 'info')}
               className={`flex items-center justify-between p-4 bg-${btn.color}-500/10 hover:bg-${btn.color}-500/20 rounded-xl border border-${btn.color}-500/20 transition-colors group/btn`}>
               <div className="flex items-center gap-3">
                 {btn.isTask ? <CheckCircle2 className={`w-4 h-4 text-${btn.color}-400`} /> : <FileText className={`w-4 h-4 text-${btn.color}-400`} />}
@@ -343,7 +343,7 @@ export default function ZynnAIPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
           <div>
             <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-              <Bot className="w-6 h-6 text-indigo-400" /> Zynn Knowledge Base
+              <Bot className="w-6 h-6 text-indigo-400" /> iQue Knowledge Base
             </h2>
             <p className="text-zinc-400 mt-1">Upload and manage the intelligence that drives your agency's AI core.</p>
           </div>

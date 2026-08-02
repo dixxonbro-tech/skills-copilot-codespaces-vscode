@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { Send, X, Minimize2, Maximize2, Trash2 } from "lucide-react";
 import { LogoIcon } from "@/components/ui/LogoIcon";
-import { useZynnChat } from "@/hooks/useZynnChat";
+import { useIQueChat } from "@/hooks/useQueoChat";
 
 export function FloatingIcon() {
   const controls = useAnimation();
@@ -15,7 +15,7 @@ export function FloatingIcon() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { messages, input, setInput, send, loading, clear } = useZynnChat();
+  const { messages, input, setInput, send, loading, clear } = useIQueChat();
 
   const BUBBLE_SIZE = 52;
   const PADDING = 24;
@@ -101,7 +101,7 @@ export function FloatingIcon() {
                   <LogoIcon className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white leading-none">Zynn AI</p>
+                  <p className="text-sm font-bold text-white leading-none">iQue</p>
                   <p className="text-[10px] text-indigo-300 mt-0.5 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
                     Always on
@@ -134,9 +134,9 @@ export function FloatingIcon() {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
-              {messages.map(msg => (
+              {messages.map((msg: any) => (
                 <div key={msg.id} className={`flex gap-2 ${msg.from === "user" ? "justify-end" : ""}`}>
-                  {msg.from === "zynn" && (
+                  {msg.from === "iQue" && (
                     <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow">
                       <LogoIcon className="w-3 h-3 text-white" />
                     </div>
@@ -155,7 +155,7 @@ export function FloatingIcon() {
                   </div>
                 </div>
               ))}
-              {loading && messages[messages.length - 1]?.from !== "zynn" && (
+              {loading && messages[messages.length - 1]?.from !== "iQue" && (
                 <div className="flex gap-2">
                   <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 mt-0.5">
                     <LogoIcon className="w-3 h-3 text-white" />
@@ -193,7 +193,7 @@ export function FloatingIcon() {
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && !e.shiftKey && send()}
-                  placeholder="Ask Zynn anything…"
+                  placeholder="Ask iQue anything…"
                   disabled={loading}
                   className="flex-1 bg-transparent text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none px-1 disabled:opacity-50"
                 />

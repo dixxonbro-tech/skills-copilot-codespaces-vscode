@@ -61,7 +61,7 @@ const SETTINGS_NAV = [
   {
     group: 'Platform',
     items: [
-      { label: 'Zynn AI Config',    href: '/dashboard/settings/zynn-config',  icon: Bot,          desc: 'Automation rules, model settings' },
+      { label: 'iQue Config',    href: '/dashboard/settings/iQue-config',  icon: Bot,          desc: 'Automation rules, model settings' },
       { label: 'Data & Privacy',    href: '/dashboard/settings/data',         icon: Database,     desc: 'Export, GDPR, delete account'     },
       { label: 'Offline & Sync',    href: '/dashboard/settings/sync',         icon: Zap,          desc: 'Cache mode, sync status'          },
     ],

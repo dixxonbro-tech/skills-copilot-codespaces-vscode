@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune RLS Performance Fixes
+-- upQue RLS Performance Fixes
 -- Migration: 010_rls_performance_fixes.sql
 -- Fixes Supabase Database Linter warnings for auth.uid() initplans
 -- =============================================================================

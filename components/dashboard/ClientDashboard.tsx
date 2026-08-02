@@ -217,7 +217,7 @@ export default function ClientDashboard() {
 
   // Show tutorial on first visit
   useEffect(() => {
-    const key = 'zyntune_moodboard_tutorial_seen';
+    const key = 'upque_moodboard_tutorial_seen';
     if (typeof window !== 'undefined' && !localStorage.getItem(key)) {
       setShowTutorial(true);
       localStorage.setItem(key, '1');

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Schema Fixes
+-- upQue Schema Fixes
 -- Migration: 007_rls_lint_fixes.sql
 -- Fixes Supabase Database Linter warnings for tables with RLS enabled but no policies
 -- =============================================================================

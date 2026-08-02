@@ -46,8 +46,8 @@ const DEV_ACCOUNTS: DevAccount[] = [
     type: 'planner',
     label: 'Planner Dashboard',
     sublabel: 'Full agency access (Mastermind role)',
-    email: 'planner-dev@zyntune.site',
-    password: 'ZyntuneDev2026!',
+    email: 'planner-dev@upque.app',
+    password: 'UpQueDev2026!',
     destination: '/dashboard',
     icon: <Briefcase className="w-6 h-6" />,
     gradient: 'from-violet-600 to-indigo-600',
@@ -55,14 +55,14 @@ const DEV_ACCOUNTS: DevAccount[] = [
     activeBg: 'bg-violet-500/10',
     iconBg: 'bg-violet-500/20 text-violet-300',
     role: 'Mastermind',
-    roleDescription: 'Full dashboard · Events · CRM · Analytics · Zynn AI',
+    roleDescription: 'Full dashboard · Events · CRM · Analytics · iQue',
   },
   {
     type: 'client',
     label: 'Client Portal',
     sublabel: 'Client event view only',
-    email: 'client-dev@zyntune.site',
-    password: 'ZyntuneClient2026!',
+    email: 'client-dev@upque.app',
+    password: 'UpQueClient2026!',
     destination: '/dashboard/client-portal',
     icon: <CalendarHeart className="w-6 h-6" />,
     gradient: 'from-rose-500 to-pink-600',
@@ -263,9 +263,9 @@ function SetupGuide() {
                 </p>
                 <div className="text-[12px] text-zinc-400 space-y-1 ml-3">
                   <p>• Click <strong className="text-white">Invite User</strong></p>
-                  <p>• Email: <code className="text-violet-300">planner-dev@zyntune.site</code></p>
+                  <p>• Email: <code className="text-violet-300">planner-dev@upque.app</code></p>
                   <p>• After creation, find the user and click <strong className="text-white">Confirm Email</strong></p>
-                  <p>• Use password: <code className="text-violet-300">ZyntuneDev2026!</code></p>
+                  <p>• Use password: <code className="text-violet-300">UpQueDev2026!</code></p>
                 </div>
               </div>
 
@@ -276,9 +276,9 @@ function SetupGuide() {
                 </p>
                 <div className="text-[12px] text-zinc-400 space-y-1 ml-3">
                   <p>• Click <strong className="text-white">Invite User</strong></p>
-                  <p>• Email: <code className="text-rose-300">client-dev@zyntune.site</code></p>
+                  <p>• Email: <code className="text-rose-300">client-dev@upque.app</code></p>
                   <p>• After creation, click <strong className="text-white">Confirm Email</strong></p>
-                  <p>• Use password: <code className="text-rose-300">ZyntuneClient2026!</code></p>
+                  <p>• Use password: <code className="text-rose-300">UpQueClient2026!</code></p>
                 </div>
               </div>
 
@@ -355,7 +355,7 @@ export default function DevLoginPage() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
               <LogoIcon className="w-5 h-5 text-white" />
             </div>
-            <span className="font-bold text-2xl text-white tracking-tight">Zyntune</span>
+            <span className="font-bold text-2xl text-white tracking-tight">upQue</span>
           </div>
 
           {/* Dev badge */}

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Security Lint Fixes (Part 2)
+-- upQue Security Lint Fixes (Part 2)
 -- Migration: 009_enable_rls_lint_fixes.sql
 -- Fixes "RLS Disabled in Public" for tables missing RLS entirely
 -- =============================================================================

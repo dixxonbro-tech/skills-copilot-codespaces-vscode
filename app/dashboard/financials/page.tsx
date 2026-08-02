@@ -88,7 +88,7 @@ export default function FinancialsPage() {
     setUploadLoading(true);
     await new Promise(r => setTimeout(r, 1800));
     setUploadLoading(false);
-    addToast('Invoice parsed. Zynn identified 3 line items. Review before posting.', 'info');
+    addToast('Invoice parsed. iQue identified 3 line items. Review before posting.', 'info');
   };
 
   const handleExportCSV = () => {
@@ -108,7 +108,7 @@ export default function FinancialsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `zyntune_financial_ledger_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `upque_financial_ledger_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     addToast('📊 Ledger exported as CSV.', 'success');
@@ -165,13 +165,13 @@ export default function FinancialsPage() {
             <AlertTriangle className="w-5 h-5 text-amber-500" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-bold text-amber-200">Zynn Intelligence: Margin Compression Warning</p>
+            <p className="text-sm font-bold text-amber-200">iQue Intelligence: Margin Compression Warning</p>
             <p className="text-xs text-amber-500/80 mt-0.5">
               The <span className="font-bold text-amber-300">Smith-Johnson Wedding</span> margin has dropped to <span className="font-bold">18.4%</span> (below your 20% threshold) due to a $1,200 catering surcharge and a $4,200 disputed floral invoice.
             </p>
           </div>
           <button
-            onClick={() => addToast('Zynn is analyzing budget reallocation options...', 'info')}
+            onClick={() => addToast('iQue is analyzing budget reallocation options...', 'info')}
             className="px-4 py-2 bg-amber-500 text-black rounded-lg text-xs font-black uppercase tracking-tight hover:bg-amber-400 transition-colors whitespace-nowrap"
           >
             Optimize Budget

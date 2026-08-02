@@ -15,19 +15,19 @@ interface ErrorBoundaryState {
 }
 
 /**
- * ZyntunErrorBoundary
+ * UpQueErrorBoundary
  *
- * Production error boundary for the Zyntune dashboard.
+ * Production error boundary for the upQue dashboard.
  * Captures unexpected render errors, logs them to the console
  * (and optionally to Sentry/Vercel Analytics when configured),
  * and shows a graceful recovery UI instead of a blank screen.
  *
  * Usage:
- *   <ZyntunErrorBoundary>
+ *   <UpQueErrorBoundary>
  *     <ComponentThatMightCrash />
- *   </ZyntunErrorBoundary>
+ *   </UpQueErrorBoundary>
  */
-export class ZyntunErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class UpQueErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { error: null, eventId: null };
@@ -39,7 +39,7 @@ export class ZyntunErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, info: { componentStack: string }) {
     // Structured log for Vercel log drain / Sentry
-    console.error('[ZyntunErrorBoundary]', {
+    console.error('[UpQueErrorBoundary]', {
       error: error.message,
       stack: error.stack,
       componentStack: info.componentStack,
@@ -70,7 +70,7 @@ export class ZyntunErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
           </div>
           <h2 className="text-xl font-bold text-white mb-2">Something went wrong</h2>
           <p className="text-zinc-400 text-sm max-w-sm mb-6 leading-relaxed">
-            Zynn encountered an unexpected error in this component. Your data is safe — try refreshing or returning to the dashboard.
+            iQue encountered an unexpected error in this component. Your data is safe — try refreshing or returning to the dashboard.
           </p>
           {process.env.NODE_ENV === 'development' && (
             <div className="mb-6 p-4 bg-rose-950/30 border border-rose-500/20 rounded-xl text-left max-w-lg w-full">
@@ -103,4 +103,4 @@ export class ZyntunErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
   }
 }
 
-export default ZyntunErrorBoundary;
+export default UpQueErrorBoundary;

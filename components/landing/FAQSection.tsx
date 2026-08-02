@@ -6,24 +6,24 @@ import { Plus, Minus } from 'lucide-react';
 
 const faqs = [
   {
-    question: 'How is Zyntune different from other event management tools?',
-    answer: 'Zyntune is purpose-built for production agencies, not just event registration. It combines multi-tenant role management, financial ledgers, vendor ecosystems, AI-powered timelines, and offline-first architecture into a single platform — replacing the 5-6 tools most agencies cobble together.',
+    question: 'How is upQue different from other event management tools?',
+    answer: 'upQue is purpose-built for production agencies, not just event registration. It combines multi-tenant role management, financial ledgers, vendor ecosystems, AI-powered timelines, and offline-first architecture into a single platform — replacing the 5-6 tools most agencies cobble together.',
   },
   {
     question: 'Can my clients access the platform?',
     answer: 'Absolutely. Clients get their own branded portal where they can view timelines, upload mood board content, approve documents, and communicate with your team. They never see internal financials or vendor data.',
   },
   {
-    question: 'Does Zyntune work offline?',
-    answer: 'Yes. Zyntune uses an offline-first architecture that stores all critical data locally. You can manage events, update tasks, and view documents with zero connectivity. All changes sync automatically when you reconnect.',
+    question: 'Does upQue work offline?',
+    answer: 'Yes. upQue uses an offline-first architecture that stores all critical data locally. You can manage events, update tasks, and view documents with zero connectivity. All changes sync automatically when you reconnect.',
   },
   {
     question: 'What integrations are available?',
-    answer: 'Zyntune integrates with QuickBooks for accounting, Stripe for payments, and supports import/export from common event planning tools. Our API is available on the Enterprise plan for custom integrations.',
+    answer: 'upQue integrates with QuickBooks for accounting, Stripe for payments, and supports import/export from common event planning tools. Our API is available on the Enterprise plan for custom integrations.',
   },
   {
     question: 'Is my data secure?',
-    answer: 'Data security is our top priority. Zyntune is SOC 2 Type II certified, uses end-to-end encryption, and provides role-based access controls. Multi-tenant architecture ensures complete data isolation between agencies.',
+    answer: 'Data security is our top priority. upQue is SOC 2 Type II certified, uses end-to-end encryption, and provides role-based access controls. Multi-tenant architecture ensures complete data isolation between agencies.',
   },
   {
     question: 'Can I cancel anytime?',

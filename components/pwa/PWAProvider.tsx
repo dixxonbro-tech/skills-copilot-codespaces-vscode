@@ -15,10 +15,10 @@ export function useServiceWorker() {
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
-        console.log('[Zyntune] Service worker registered:', reg.scope);
+        console.log('[upQue] Service worker registered:', reg.scope);
       })
       .catch((err) => {
-        console.warn('[Zyntune] Service worker registration failed:', err);
+        console.warn('[upQue] Service worker registration failed:', err);
       });
 
     // ── Background sync guard ────────────────────────────────────────────────
@@ -36,13 +36,13 @@ export function useServiceWorker() {
           // Use Background Sync API if available, otherwise post a message
           if ('sync' in sw) {
             await (sw as ServiceWorkerRegistration & { sync: { register(tag: string): Promise<void> } })
-              .sync.register('zyntune-data-sync');
+              .sync.register('upque-data-sync');
           } else {
             sw.active?.postMessage({ type: 'BACKGROUND_SYNC' });
           }
-          console.log('[Zyntune] Background sync triggered after reconnect.');
+          console.log('[upQue] Background sync triggered after reconnect.');
         } catch (err) {
-          console.warn('[Zyntune] Background sync failed:', err);
+          console.warn('[upQue] Background sync failed:', err);
         }
       }, 2000); // 2-second debounce — wait for connection to stabilise
     };
@@ -100,7 +100,7 @@ export function usePushNotifications() {
             body,
             icon: '/icons/icon-192.png',
             badge: '/icons/icon-192.png',
-            tag: `zyntune-${Date.now()}`,
+            tag: `upque-${Date.now()}`,
             data: { url: url || '/dashboard' },
           });
         });
@@ -169,7 +169,7 @@ export function PWAInstallBanner() {
             <LogoIcon className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white">Install Zyntune</p>
+            <p className="text-sm font-bold text-white">Install upQue</p>
             <p className="text-[11px] text-zinc-400 mt-0.5">
               Get push notifications, offline access, and native app feel.
             </p>

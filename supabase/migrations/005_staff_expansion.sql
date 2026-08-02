@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Schema Expansion
+-- upQue Schema Expansion
 -- Migration: 005_staff_expansion.sql
 -- Run this in: Supabase Dashboard → SQL Editor
 -- Adds new columns to `staff` table.

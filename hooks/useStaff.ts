@@ -32,10 +32,10 @@ function toUI(s: DBStaff): UIStaffMember {
 }
 
 const MOCK_STAFF: UIStaffMember[] = [
-  { id: 's1', name: 'Jordan Rivera', email: 'jordan@zyntune.co', phone: '(555) 100-1001', role: 'Coordinator', status: 'active', hourlyRate: 45, specialty: 'Weddings & Social Events', avatarUrl: '', notes: 'Lead coordinator, 5+ years experience', hireDate: '2024-03-15' },
-  { id: 's2', name: 'Alex Kim', email: 'alex@zyntune.co', phone: '(555) 100-1002', role: 'DJ', status: 'active', hourlyRate: 65, specialty: 'Live mixing, MC duties', avatarUrl: '', notes: 'Professional DJ, handles own equipment', hireDate: '2024-06-01' },
-  { id: 's3', name: 'Sam Torres', email: 'sam@zyntune.co', phone: '(555) 100-1003', role: 'Assistant', status: 'active', hourlyRate: 25, specialty: 'Setup & logistics', avatarUrl: '', notes: 'Part-time, available weekends', hireDate: '2025-01-10' },
-  { id: 's4', name: 'Casey Nguyen', email: 'casey@zyntune.co', phone: '(555) 100-1004', role: 'Intern', status: 'active', hourlyRate: 18, specialty: 'Social media & photography', avatarUrl: '', notes: 'Event management student, learning fast', hireDate: '2026-01-15' },
+  { id: 's1', name: 'Jordan Rivera', email: 'jordan@upque.co', phone: '(555) 100-1001', role: 'Coordinator', status: 'active', hourlyRate: 45, specialty: 'Weddings & Social Events', avatarUrl: '', notes: 'Lead coordinator, 5+ years experience', hireDate: '2024-03-15' },
+  { id: 's2', name: 'Alex Kim', email: 'alex@upque.co', phone: '(555) 100-1002', role: 'DJ', status: 'active', hourlyRate: 65, specialty: 'Live mixing, MC duties', avatarUrl: '', notes: 'Professional DJ, handles own equipment', hireDate: '2024-06-01' },
+  { id: 's3', name: 'Sam Torres', email: 'sam@upque.co', phone: '(555) 100-1003', role: 'Assistant', status: 'active', hourlyRate: 25, specialty: 'Setup & logistics', avatarUrl: '', notes: 'Part-time, available weekends', hireDate: '2025-01-10' },
+  { id: 's4', name: 'Casey Nguyen', email: 'casey@upque.co', phone: '(555) 100-1004', role: 'Intern', status: 'active', hourlyRate: 18, specialty: 'Social media & photography', avatarUrl: '', notes: 'Event management student, learning fast', hireDate: '2026-01-15' },
 ];
 
 interface UseStaffReturn {

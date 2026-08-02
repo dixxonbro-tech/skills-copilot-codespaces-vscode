@@ -56,7 +56,7 @@ function TaskCard({ task, moveTask, colTitle }: {
         <div className="flex items-center gap-2">
           {task.isAiGenerated && (
             <div className="flex items-center gap-1 bg-indigo-500/10 text-indigo-400 text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded">
-              <LogoIcon className="w-3 h-3" /> Zynn
+              <LogoIcon className="w-3 h-3" /> iQue
             </div>
           )}
         </div>

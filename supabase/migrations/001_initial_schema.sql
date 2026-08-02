@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Production Schema
+-- upQue Production Schema
 -- Migration: 001_initial_schema.sql
 -- Run this in: Supabase Dashboard → SQL Editor
 -- =============================================================================
@@ -67,12 +67,12 @@ ALTER TABLE profiles
 
 -- =============================================================================
 -- 3. AGENCY_SETTINGS
---    Persists Zynn automation toggle states per agency
+--    Persists iQue AI automation toggle states per agency
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS agency_settings (
   id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   owner_id         UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  zynn_automations JSONB,
+  iQue AI_automations JSONB,
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE(owner_id)
 );
@@ -145,7 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_events_owner_date ON events(owner_id, date);
 
 -- =============================================================================
 -- 5. EVENT_TASKS
---    Tasks linked to events — populated by TaskModal and Zynn AI
+--    Tasks linked to events — populated by TaskModal and iQue AI AI
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS event_tasks (
   id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

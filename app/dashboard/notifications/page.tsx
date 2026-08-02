@@ -17,7 +17,7 @@ import {
 import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 
-const LS_KEY = 'zyntune_notif_read_ids';
+const LS_KEY = 'upque_notif_read_ids';
 
 type FilterType = 'all' | 'unread' | 'payment' | 'event' | 'task' | 'vendor' | 'system';
 

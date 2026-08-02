@@ -1,0 +1,17 @@
+Domain Availability Check:
+stagely.com - ❌ TAKEN
+stagely.io - ✅ AVAILABLE
+crewly.com - ❌ TAKEN
+crewly.io - ❌ TAKEN
+occasio.com - ❌ TAKEN
+occasio.io - ❌ TAKEN
+cuepoint.com - ❌ TAKEN
+cuepoint.io - ❌ TAKEN
+planori.com - ❌ TAKEN
+planori.io - ✅ AVAILABLE
+velari.com - ❌ TAKEN
+velari.io - ✅ AVAILABLE
+happio.com - ❌ TAKEN
+happio.io - ❌ TAKEN
+briefd.com - ❌ TAKEN
+briefd.io - ❌ TAKEN

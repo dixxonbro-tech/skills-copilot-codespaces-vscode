@@ -131,7 +131,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="buyDomain" value="no" checked={formData.buyDomain === 'no'} onChange={handleChange} className="text-indigo-500" />
-                      <span className="text-zinc-300">No, I'll use a free Zyntune alias</span>
+                      <span className="text-zinc-300">No, I'll use a free upQue alias</span>
                     </label>
                   </div>
                 </div>
@@ -154,11 +154,11 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-zinc-400">Choose your free Zyntune alias</label>
+                    <label className="text-sm font-medium text-zinc-400">Choose your free upQue alias</label>
                     <div className="flex">
                       <input type="text" name="freeAlias" placeholder="yourcompany" value={formData.freeAlias} onChange={handleChange} className="flex-1 bg-black/40 border border-white/10 rounded-l-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50 text-right" />
                       <div className="bg-white/10 border border-l-0 border-white/10 rounded-r-lg px-4 py-2 text-zinc-400 flex items-center">
-                        .zyntune.com
+                        .upque.com
                       </div>
                     </div>
                     <p className="text-xs text-zinc-500 mt-1">You can always upgrade to a custom domain later.</p>

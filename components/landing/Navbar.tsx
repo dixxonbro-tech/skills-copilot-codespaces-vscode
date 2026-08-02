@@ -1,6 +1,7 @@
 'use client';
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
+import { BrandName } from '@/components/ui/BrandName';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
@@ -48,9 +49,7 @@ export default function Navbar() {
             <LogoIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-white" />
             <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/20 to-transparent" />
           </div>
-          <span className="font-bold text-[20px] sm:text-[22px] tracking-tight bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent">
-            Zyntune
-          </span>
+          <BrandName className="text-[20px] sm:text-[22px] bg-gradient-to-r from-white to-white/80 bg-clip-text text-transparent" />
         </Link>
 
         {/* Desktop Nav */}
@@ -66,21 +65,21 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop CTA */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* Desktop CTA — 2 buttons only */}
+        <div className="hidden md:flex items-center gap-2">
           <Link
             href="/login"
             id="nav-login-desktop"
-            className="px-4 py-2 text-[14px] font-medium text-white/70 hover:text-white transition-colors"
+            className="text-[13px] font-medium text-white/60 hover:text-white/90 border border-white/[0.12] hover:border-white/[0.2] hover:bg-white/[0.05] rounded-full px-4 py-2 transition-all"
           >
-            Log In
+            Login
           </Link>
           <Link
             href="/onboarding"
             id="nav-signup-desktop"
             className="group relative inline-flex h-10 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-6 text-[14px] font-semibold text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
-            <span>Start Free</span>
+            <span>Get Started →</span>
             <div className="absolute inset-0 rounded-full bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
           </Link>
         </div>
@@ -136,9 +135,9 @@ export default function Navbar() {
                   href="/login"
                   id="nav-login-mobile"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center h-[52px] rounded-xl border border-white/[0.1] bg-white/[0.03] text-[16px] font-medium text-white/80 hover:text-white hover:bg-white/[0.06] transition-all active:scale-[0.98]"
+                  className="border border-white/[0.12] bg-white/[0.04] text-white/80 hover:text-white hover:bg-white/[0.07] rounded-xl h-[52px] flex items-center justify-center text-[16px] font-medium transition-all active:scale-[0.98]"
                 >
-                  Log In
+                  Login
                 </Link>
                 <Link
                   href="/onboarding"
@@ -146,7 +145,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-center h-[52px] rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-[16px] font-semibold text-white shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-transform"
                 >
-                  Start Free
+                  Get Started
                 </Link>
               </div>
 

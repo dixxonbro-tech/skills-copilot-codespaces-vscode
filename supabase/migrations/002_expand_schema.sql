@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Schema Expansion
+-- upQue Schema Expansion
 -- Migration: 002_expand_schema.sql
 -- Run this in: Supabase Dashboard → SQL Editor
 -- Adds tables for: financials, documents, inventory, contracts, CRM,
@@ -562,7 +562,7 @@ CREATE TABLE IF NOT EXISTS templates (
   config          JSONB DEFAULT '{}',   -- timeline items, task templates, vendor roles, etc.
   usage_count     INTEGER DEFAULT 0,
   source          TEXT DEFAULT 'custom'
-                    CHECK (source IN ('custom', 'zyntune', 'community', 'import')),
+                    CHECK (source IN ('custom', 'upQue', 'community', 'import')),
 
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()

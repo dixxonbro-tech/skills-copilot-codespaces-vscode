@@ -13,9 +13,9 @@ async function getUser(req: Request) {
   return user;
 }
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://zyntune.site";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://upque.app";
 
-// Zyntune subscription tier → Stripe Price ID mapping
+// upQue subscription tier → Stripe Price ID mapping
 // Set these in your Vercel environment variables (or .env.local for dev)
 const TIER_PRICE_MAP: Record<string, string | undefined> = {
   Z1: process.env.STRIPE_PRICE_ID_Z1,

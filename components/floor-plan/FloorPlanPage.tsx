@@ -334,11 +334,11 @@ export default function FloorPlanPage() {
             </div>
           )}
 
-          {/* Zynn AI */}
+          {/* iQue */}
           <div className="flex items-start gap-2 p-4 bg-black/20 border border-white/5 rounded-2xl">
             <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
             <p className="text-[11px] text-zinc-500">
-              <span className="text-purple-400 font-bold">Zynn AI:</span>{' '}
+              <span className="text-purple-400 font-bold">iQue:</span>{' '}
               {unseated > 0
                 ? `${unseated} guests still need seating assignments. Auto-assign groups to minimize table splits?`
                 : 'All guests are seated! The floor plan is ready for export.'}

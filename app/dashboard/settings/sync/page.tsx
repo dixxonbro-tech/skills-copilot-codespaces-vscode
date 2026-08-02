@@ -19,9 +19,9 @@ interface SyncService {
 const SERVICES: SyncService[] = [
   { id: 'supabase',  name: 'Supabase',         description: 'Primary database sync for events, guests, and CRM', icon: Database,      connected: true,  lastSync: '30s ago',  status: 'synced',       color: 'text-emerald-400' },
   { id: 'google',    name: 'Google Calendar',  description: 'Two-way sync for event dates and staff schedules',  icon: Calendar,      connected: true,  lastSync: '5 min ago', status: 'synced',       color: 'text-blue-400' },
-  { id: 'sendgrid',  name: 'SendGrid',         description: 'Email delivery for all automated Zynn AI messages', icon: Mail,          connected: true,  lastSync: '1 min ago', status: 'synced',       color: 'text-indigo-400' },
+  { id: 'sendgrid',  name: 'SendGrid',         description: 'Email delivery for all automated iQue messages', icon: Mail,          connected: true,  lastSync: '1 min ago', status: 'synced',       color: 'text-indigo-400' },
   { id: 'twilio',    name: 'Twilio SMS',       description: 'SMS notifications for day-of reminders',           icon: MessageSquare, connected: false, status: 'disconnected',                          color: 'text-red-400' },
-  { id: 'zapier',    name: 'Zapier',           description: 'Trigger automations from Zyntune events',          icon: Zap,           connected: false, status: 'disconnected',                          color: 'text-orange-400' },
+  { id: 'zapier',    name: 'Zapier',           description: 'Trigger automations from upQue events',          icon: Zap,           connected: false, status: 'disconnected',                          color: 'text-orange-400' },
 ];
 
 export default function SyncPage() {

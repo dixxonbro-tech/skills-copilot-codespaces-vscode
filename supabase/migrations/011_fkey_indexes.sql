@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Performance Fixes
+-- upQue Performance Fixes
 -- Migration: 011_fkey_indexes.sql
 -- Creates covering indexes for all foreign keys to improve join/delete performance
 -- =============================================================================

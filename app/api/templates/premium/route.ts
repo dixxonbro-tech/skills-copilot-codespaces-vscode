@@ -6,13 +6,13 @@ export async function POST(request: Request) {
     const data = await request.json();
     const { templateId, businessName, primaryColor, specificClauses } = data;
 
-    // Here we would integrate with Resend or SendGrid to email: prem.doc.create@zyntune.site
+    // Here we would integrate with Resend or SendGrid to email: prem.doc.create@upque.app
     logger.info('[templates/premium]', 'Processing request:', {
       templateId,
       businessName,
       primaryColor,
       specificClauses,
-      destination: 'prem.doc.create@zyntune.site'
+      destination: 'prem.doc.create@upque.app'
     });
 
     // Mocking a successful submission and payment handling
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       message: 'Questionnaire submitted and payment processed successfully.' 
     });
   } catch (error) {
-    console.error('[Zynn Premium Template Request API] Error:', error);
+    console.error('[iQue Premium Template Request API] Error:', error);
     return NextResponse.json({ success: false, error: 'Failed to process template request.' }, { status: 500 });
   }
 }

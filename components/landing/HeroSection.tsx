@@ -37,7 +37,7 @@ export default function HeroSection() {
             className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 text-[12px] sm:text-sm font-medium text-indigo-300 mb-6 sm:mb-8"
           >
             <LogoIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" />
-            <span className="whitespace-nowrap">Powered by Zynn AI</span>
+            <span className="whitespace-nowrap">Powered by iQue</span>
           </motion.div>
 
           {/* Heading */}
@@ -52,7 +52,7 @@ export default function HeroSection() {
             <span className="text-white">Coordinate, Follow-Up,</span>
             <br className="hidden sm:block" />
             <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              {' '}all on Zyntune.
+              {' '}all on upQue.
             </span>
           </motion.h1>
 
@@ -63,7 +63,7 @@ export default function HeroSection() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="mt-5 sm:mt-6 text-[15px] sm:text-lg md:text-xl text-white/50 max-w-2xl leading-relaxed px-2"
           >
-            Zyntune unifies planning, coordination, financials, and vendor management
+            upQue unifies planning, coordination, financials, and vendor management
             into one intelligent workspace. Built for every planner who refuses to settle.
 
           </motion.p>
@@ -118,6 +118,19 @@ export default function HeroSection() {
             </span>
           </motion.div>
 
+          {/* Secondary login row */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.7 }}
+            className="mt-4 flex items-center justify-center gap-2 text-[13px] text-white/30"
+          >
+            Already have an account?{' '}
+            <Link href="/login" className="text-violet-400/70 hover:text-violet-400 transition-colors">Planner Login</Link>
+            <span className="text-white/15">·</span>
+            <Link href="/login/client" className="text-rose-400/70 hover:text-rose-400 transition-colors">Client Portal</Link>
+          </motion.div>
+
           {/* Dashboard Preview */}
           <motion.div
             initial={{ opacity: 0, y: 50, scale: 0.97 }}
@@ -137,7 +150,7 @@ export default function HeroSection() {
                   <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-white/10" />
                 </div>
                 <div className="ml-2 sm:ml-3 flex-1 h-5 sm:h-6 rounded-md bg-white/[0.04] flex items-center px-2 sm:px-3">
-                  <span className="text-[10px] sm:text-[11px] text-white/20 font-mono">zyntune.site/dashboard</span>
+                  <span className="text-[10px] sm:text-[11px] text-white/20 font-mono">upque.site/dashboard</span>
                 </div>
               </div>
               {/* Live Dashboard */}

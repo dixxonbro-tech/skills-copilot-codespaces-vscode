@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # ================================================================
-# Zyntune — Vercel Environment Variable Setup Script
-# Run this from /Users/ig/Zyntune after `vercel login`
+# OnQ — Vercel Environment Variable Setup Script
+# Run this from /Users/ig/OnQ after `vercel login`
 # Usage: bash scripts/setup-env.sh
 # ================================================================
 
 set -e
 
-PROJECT="zyntune"
+PROJECT="onq"
 ENV="production"
 
 echo ""
 echo "╔══════════════════════════════════════════════╗"
-echo "║   Zyntune · Vercel Environment Setup         ║"
+echo "║   OnQ · Vercel Environment Setup         ║"
 echo "╚══════════════════════════════════════════════╝"
 echo ""
 echo "You'll be prompted for each secret. Press Enter to skip any you don't have yet."

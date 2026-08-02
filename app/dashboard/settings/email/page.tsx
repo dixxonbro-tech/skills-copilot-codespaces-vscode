@@ -86,7 +86,7 @@ export default function EmailTemplatesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-black text-white">Email Templates</h1>
-          <p className="text-sm text-zinc-500 mt-1">Manage automated emails sent by Zynn AI on your behalf.</p>
+          <p className="text-sm text-zinc-500 mt-1">Manage automated emails sent by iQue on your behalf.</p>
         </div>
         <button onClick={() => addToast('New template form coming soon.', 'info')}
           className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">

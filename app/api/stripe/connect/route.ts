@@ -6,14 +6,14 @@
  *   Redirects to Stripe's OAuth authorization URL.
  *
  * Stripe Connect allows agencies to receive direct payouts from client payments
- * processed through Zyntune.
+ * processed through upQue.
  */
 
 import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 const STRIPE_CLIENT_ID = process.env.STRIPE_CONNECT_CLIENT_ID ?? '';
 
 export async function GET(req: Request) {

@@ -4,7 +4,8 @@ export function LogoIcon({ className }: { className?: string }) {
   return (
     <img 
       src="/icons/logo.png" 
-      alt="Zyntune Logo" 
+      alt="upQue Logo"
+      suppressHydrationWarning
       className={`object-contain ${className || ""}`}
     />
   );

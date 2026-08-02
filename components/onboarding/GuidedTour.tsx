@@ -21,7 +21,7 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     id: 'welcome',
-    title: 'Welcome to Zyntune',
+    title: 'Welcome to upQue',
     body: 'The all-in-one event management platform built for modern event professionals.',
     fullscreen: true,
     isFirst: true,
@@ -47,7 +47,7 @@ const STEPS: TourStep[] = [
   {
     id: 'crm',
     title: 'CRM — Convert Leads to Bookings',
-    body: 'Track leads, score prospects, send follow-up emails, and convert contacts to booked events — all without leaving Zyntune.',
+    body: 'Track leads, score prospects, send follow-up emails, and convert contacts to booked events — all without leaving upQue.',
     target: 'nav-crm',
   },
   {
@@ -63,10 +63,10 @@ const STEPS: TourStep[] = [
     target: 'notification-bell',
   },
   {
-    id: 'zynn-ai',
-    title: 'Meet Zynn — Your AI Assistant',
-    body: 'Click the floating button in the bottom-right corner to chat with Zynn AI. Ask it to draft contracts, create task lists, analyze budgets, or answer any event question.',
-    target: 'zynn-ai-button',
+    id: 'queo-ai',
+    title: 'Meet iQue — Your AI Assistant',
+    body: 'Click the floating button in the bottom-right corner to chat with iQue. Ask it to draft contracts, create task lists, analyze budgets, or answer any event question.',
+    target: 'queo-ai-button',
   },
   {
     id: 'settings',
@@ -77,21 +77,21 @@ const STEPS: TourStep[] = [
   {
     id: 'done',
     title: "You're all set! 🎉",
-    body: "You now know the essentials. Explore at your own pace — Zynn AI is always here to help if you have questions.",
+    body: "You now know the essentials. Explore at your own pace — iQue is always here to help if you have questions.",
     fullscreen: true,
     isLast: true,
   },
 ];
 
-const TOUR_KEY = 'zyntune_tour_complete';
+const TOUR_KEY = 'upque_tour_complete';
 
 /* ─────────────────────────────────────────
    useGuidedTour hook
 ───────────────────────────────────────── */
 export function useGuidedTour() {
   const startTour = useCallback(() => {
-    if (typeof window !== 'undefined' && (window as any).__startZyntuneTour) {
-      (window as any).__startZyntuneTour();
+    if (typeof window !== 'undefined' && (window as any).__startUpQueTour) {
+      (window as any).__startUpQueTour();
     }
   }, []);
 
@@ -215,12 +215,12 @@ export default function GuidedTour() {
   // Expose startTour globally for layout button
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    (window as any).__startZyntuneTour = () => {
+    (window as any).__startUpQueTour = () => {
       setCurrentStep(0);
       setIsOpen(true);
     };
     return () => {
-      delete (window as any).__startZyntuneTour;
+      delete (window as any).__startUpQueTour;
     };
   }, []);
 
@@ -496,11 +496,11 @@ export default function GuidedTour() {
               height: spotRect.height + 24,
               border: '2px solid rgba(99,102,241,0.3)',
               borderRadius: 20,
-              animation: 'zyntune-tour-pulse 2s ease-in-out infinite',
+              animation: 'upque-tour-pulse 2s ease-in-out infinite',
             }}
           />
           <style>{`
-            @keyframes zyntune-tour-pulse {
+            @keyframes upque-tour-pulse {
               0%, 100% { opacity: 0.3; transform: scale(1); }
               50% { opacity: 0.7; transform: scale(1.015); }
             }

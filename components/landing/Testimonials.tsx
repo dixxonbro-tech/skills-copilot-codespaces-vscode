@@ -5,13 +5,13 @@ import { Star } from 'lucide-react';
 
 const testimonials = [
   {
-    quote: "Zyntune replaced 6 different tools for us. Our coordinators spend 40% less time on admin and our clients rave about the mood board portal.",
+    quote: "upQue replaced 6 different tools for us. Our coordinators spend 40% less time on admin and our clients rave about the mood board portal.",
     name: 'Jasmine Moreau',
     role: 'Founder, Luxe Productions',
     rating: 5,
   },
   {
-    quote: "The offline capability is a game-changer. We produce events at venues with zero WiFi — Zyntune never skips a beat. Everything syncs perfectly later.",
+    quote: "The offline capability is a game-changer. We produce events at venues with zero WiFi — upQue never skips a beat. Everything syncs perfectly later.",
     name: 'Marcus Chen',
     role: 'Lead Coordinator, Élan Events',
     rating: 5,

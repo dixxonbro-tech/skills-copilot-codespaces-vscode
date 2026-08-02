@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Security Lint Fixes
+-- upQue Security Lint Fixes
 -- Migration: 008_security_lint_fixes.sql
 -- Fixes Supabase Database Linter warnings for functions and RLS policies
 -- =============================================================================

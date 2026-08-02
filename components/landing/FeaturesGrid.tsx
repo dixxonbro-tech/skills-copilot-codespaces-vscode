@@ -98,7 +98,7 @@ export default function FeaturesGrid() {
             <span className="text-white/40"> Nothing it doesn&apos;t.</span>
           </h2>
           <p className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-white/40 max-w-2xl mx-auto">
-            From planning to post-event analytics, Zyntune gives your team a competitive edge
+            From planning to post-event analytics, upQue gives your team a competitive edge
             with purpose-built tools for every stage of production.
           </p>
         </motion.div>

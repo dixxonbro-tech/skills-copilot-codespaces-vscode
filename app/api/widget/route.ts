@@ -6,11 +6,11 @@
  * Returns a self-contained JavaScript bundle that renders an interactive
  * booking/inquiry form on any third-party website via:
  *
- *   <script src="https://zyntune.site/api/widget?agency=YOUR_ID"></script>
- *   <div id="zyntune-booking" data-agency="YOUR_ID" data-color="#6366f1"></div>
+ *   <script src="https://upque.app/api/widget?agency=YOUR_ID"></script>
+ *   <div id="upque-booking" data-agency="YOUR_ID" data-color="#6366f1"></div>
  *
  * The script:
- *  1. Finds all [id="zyntune-booking"] elements on the host page
+ *  1. Finds all [id="upque-booking"] elements on the host page
  *  2. Injects a fully styled booking form (no external CSS deps)
  *  3. POSTs the submission to /api/widget/submit
  *  4. Shows a success confirmation inline
@@ -20,7 +20,7 @@
 
 import { NextResponse } from 'next/server';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -73,7 +73,7 @@ function buildWidgetScript({
   ];
 
   // ── Styles (injected once per page) ──────────────────────────────────────
-  var STYLE_ID = 'zyntune-widget-styles';
+  var STYLE_ID = 'upque-widget-styles';
   if (!document.getElementById(STYLE_ID)) {
     var style = document.createElement('style');
     style.id = STYLE_ID;
@@ -161,7 +161,7 @@ function buildWidgetScript({
         '</button>',
       '</form>',
       '<div class="zyn-footer">',
-        'Powered by <a href="https://zyntune.site" target="_blank" rel="noopener">Zyntune</a>',
+        'Powered by <a href="https://upque.app" target="_blank" rel="noopener">upQue</a>',
       '</div>',
     ].join('');
   }
@@ -174,7 +174,7 @@ function buildWidgetScript({
         '<p>Your inquiry has been received. Expect a response within 24 hours.</p>',
       '</div>',
       '<div class="zyn-footer">',
-        'Powered by <a href="https://zyntune.site" target="_blank" rel="noopener">Zyntune</a>',
+        'Powered by <a href="https://upque.app" target="_blank" rel="noopener">upQue</a>',
       '</div>',
     ].join('');
   }
@@ -236,7 +236,7 @@ function buildWidgetScript({
 
   // ── Init ──────────────────────────────────────────────────────────────────
   function init() {
-    var containers = document.querySelectorAll('[id="zyntune-booking"], [data-zyntune-widget]');
+    var containers = document.querySelectorAll('[id="upque-booking"], [data-upque-widget]');
     containers.forEach(function(c) { mount(c); });
   }
 

@@ -174,13 +174,16 @@
   flex-shrink: 0;
 }
 
-/* ── Safe area bottom padding (for bottom nav / home indicator) ────── */
+/* ── Safe area padding (for notch / home indicator) ───────────────── */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .pb-nav-safe {
-  /* Bottom nav (4rem) + safe area */
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  /* Bottom nav (58px) + safe area */
+  padding-bottom: calc(3.625rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Portrait-optimized mobile (default) ─────────────────────────── */

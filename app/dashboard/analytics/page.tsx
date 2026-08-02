@@ -259,7 +259,7 @@ export default function AnalyticsPage() {
         </motion.div>
       </div>
 
-      {/* Zynn Weekly Intelligence Report */}
+      {/* iQue Weekly Intelligence Report */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -272,7 +272,7 @@ export default function AnalyticsPage() {
             <LogoIcon className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">Zynn Weekly Business Intelligence</h2>
+            <h2 className="text-xl font-bold text-white">iQue Weekly Business Intelligence</h2>
             <p className="text-zinc-400 text-sm mt-1">Auto-generated · Week of Apr 21, 2026</p>
           </div>
         </div>
@@ -302,7 +302,7 @@ export default function AnalyticsPage() {
               <span className="text-xs font-bold text-blue-400 uppercase tracking-widest">Opportunity</span>
             </div>
             <p className="text-sm text-zinc-300 leading-relaxed">
-              Private parties yield <span className="text-blue-400 font-bold">52% margin</span> — your highest category. Zynn recommends increasing private event intake by 20% in Q3.
+              Private parties yield <span className="text-blue-400 font-bold">52% margin</span> — your highest category. iQue recommends increasing private event intake by 20% in Q3.
             </p>
           </div>
         </div>

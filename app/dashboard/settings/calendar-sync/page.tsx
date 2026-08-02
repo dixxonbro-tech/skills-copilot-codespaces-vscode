@@ -75,7 +75,7 @@ export default function CalendarSyncPage() {
       <div className="p-5 rounded-xl border border-white/10 bg-white/3 flex items-center justify-between">
         <div>
           <p className="text-sm font-bold text-white">Two-Way Sync</p>
-          <p className="text-xs text-zinc-500 mt-0.5">Changes in Zyntune sync to your calendar and vice versa</p>
+          <p className="text-xs text-zinc-500 mt-0.5">Changes in upQue sync to your calendar and vice versa</p>
         </div>
         <button onClick={() => setTwoWay(!twoWay)} className={`w-12 h-6 rounded-full transition-all relative ${twoWay ? 'bg-indigo-600' : 'bg-white/10'}`}>
           <div className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all ${twoWay ? 'left-7' : 'left-1'}`} />
@@ -146,7 +146,7 @@ export default function CalendarSyncPage() {
       {/* Info */}
       <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 flex items-start gap-3">
         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-        <p className="text-xs text-amber-300/80">Calendar sync reads your existing events and blocks availability. Zyntune will never delete events from your external calendar.</p>
+        <p className="text-xs text-amber-300/80">Calendar sync reads your existing events and blocks availability. upQue will never delete events from your external calendar.</p>
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ const ARTICLES: Article[] = [
   { id: '3', title: 'Understanding vendor staff tags in the timeline',      category: 'events',          readTime: '3 min read'                  },
   { id: '4', title: 'Inviting coordinators and assigning roles',            category: 'vendors',         readTime: '5 min read', popular: true  },
   { id: '5', title: 'Connecting Stripe for payout management',              category: 'billing',         readTime: '7 min read'                  },
-  { id: '6', title: 'How Zynn AI makes decisions — understanding triage',   category: 'getting-started', readTime: '8 min read', popular: true  },
+  { id: '6', title: 'How iQue makes decisions — understanding triage',   category: 'getting-started', readTime: '8 min read', popular: true  },
   { id: '7', title: 'Enabling offline mode and syncing changes',            category: 'settings',        readTime: '4 min read'                  },
   { id: '8', title: 'Two-factor authentication setup guide',                category: 'security',        readTime: '3 min read'                  },
   { id: '9', title: 'Exporting event reports and timelines to PDF',         category: 'events',          readTime: '2 min read'                  },
@@ -62,24 +62,24 @@ const FAQS: FAQ[] = [
   { q: 'What is the difference between Mastermind and Coordinator roles?',                  a: 'Mastermind is the agency owner with full platform access including billing, analytics, and system settings. Coordinators are staff members who manage events and vendors but cannot access billing or company settings.', category: 'getting-started' },
   { q: 'How does the Day-of Timeline differ from the Editor?',                              a: 'The Editor is for building and editing the timeline in advance. The Day-of (Live) view is a locked, real-time execution view that vendors and staff use during the actual event — it cannot be edited while live.', category: 'events' },
   { q: 'Can clients see my full financial data?',                                           a: 'No. Clients only see their own invoice and payment history in the Client Portal. All agency-level financials, profit margins, and vendor costs are hidden from the client view.', category: 'billing' },
-  { q: 'What happens if I lose internet connection during an event?',                       a: 'Zyntune supports offline-first operations. The timeline and critical event data are cached locally. Any updates made offline will sync automatically when connection is restored. You\'ll see the sync indicator in the top bar.', category: 'events' },
-  { q: 'How does Zynn AI decide which vendor gaps to flag?',                                a: 'Zynn AI cross-references your event timeline, assigned vendor roster, and historical booking patterns. It flags gaps based on typical vendor types required for the event type and time blocks without assignments.', category: 'getting-started' },
+  { q: 'What happens if I lose internet connection during an event?',                       a: 'upQue supports offline-first operations. The timeline and critical event data are cached locally. Any updates made offline will sync automatically when connection is restored. You\'ll see the sync indicator in the top bar.', category: 'events' },
+  { q: 'How does iQue decide which vendor gaps to flag?',                                a: 'iQue cross-references your event timeline, assigned vendor roster, and historical booking patterns. It flags gaps based on typical vendor types required for the event type and time blocks without assignments.', category: 'getting-started' },
 ];
 
 const TUTORIALS: Tutorial[] = [
-  { id: '1', title: 'Zyntune Platform Tour (5 min)',               duration: '5:12', category: 'getting-started', thumb: '🎬' },
+  { id: '1', title: 'upQue Platform Tour (5 min)',               duration: '5:12', category: 'getting-started', thumb: '🎬' },
   { id: '2', title: 'Building Your First Event Timeline',          duration: '8:34', category: 'events',          thumb: '⏱️' },
   { id: '3', title: 'Client Portal Walkthrough',                   duration: '4:50', category: 'events',          thumb: '👤' },
   { id: '4', title: 'Using the Collaboration Station',             duration: '6:15', category: 'events',          thumb: '🤝' },
   { id: '5', title: 'Setting Up Vendor Assignments',               duration: '7:02', category: 'vendors',         thumb: '👥' },
-  { id: '6', title: 'Understanding Zynn AI Triage',                duration: '9:18', category: 'getting-started', thumb: '🤖' },
+  { id: '6', title: 'Understanding iQue Triage',                duration: '9:18', category: 'getting-started', thumb: '🤖' },
 ];
 
 // ── Chat component ────────────────────────────────────────────────────────────
 
 function LiveChatPanel() {
   const [messages, setMessages] = useState([
-    { from: 'agent', text: 'Hi there! I\'m Maya from the Zyntune support team. How can I help you today?', time: 'Just now' },
+    { from: 'agent', text: 'Hi there! I\'m Maya from the upQue support team. How can I help you today?', time: 'Just now' },
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -200,7 +200,7 @@ export default function SupportHubPage() {
           { icon: Video,        label: 'Video Tutorials',   desc: '15+ guides',        color: 'from-purple-500/10 to-pink-500/10',    border: 'border-purple-500/20',    text: 'text-purple-400',    action: () => setActiveView('videos')  },
           { icon: MessageSquare,label: 'Live Chat',          desc: 'Avg wait < 2 min',  color: 'from-emerald-500/10 to-teal-500/10',   border: 'border-emerald-500/20',   text: 'text-emerald-400',  action: () => setChatOpen(true)        },
           { icon: Mail,         label: 'Email Support',      desc: 'Reply in 24 hrs',   color: 'from-blue-500/10 to-indigo-500/10',    border: 'border-blue-500/20',      text: 'text-blue-400',     action: () => setActiveView('contact') },
-          { icon: Bot,          label: 'Ask Zynn AI',        desc: 'Instant answers',   color: 'from-indigo-500/10 to-purple-500/10',  border: 'border-indigo-500/20',    text: 'text-indigo-400',   action: () => setActiveView('chat')    },
+          { icon: Bot,          label: 'Ask iQue',        desc: 'Instant answers',   color: 'from-indigo-500/10 to-purple-500/10',  border: 'border-indigo-500/20',    text: 'text-indigo-400',   action: () => setActiveView('chat')    },
         ].map((item) => (
           <button
             key={item.label}
@@ -368,13 +368,13 @@ export default function SupportHubPage() {
           <div className="p-5 border border-white/10 rounded-2xl bg-white/5 space-y-3">
             <h3 className="text-sm font-bold text-white">Other Ways to Reach Us</h3>
             <a
-              href="mailto:support@zyntune.site"
+              href="mailto:support@upque.app"
               className="flex items-center gap-3 p-3 rounded-xl border border-white/5 bg-black/20 hover:border-blue-500/30 transition-all group"
             >
               <Mail className="w-4 h-4 text-blue-400" />
               <div>
                 <p className="text-xs font-bold text-white">Email Support</p>
-                <p className="text-[10px] text-zinc-500">support@zyntune.site</p>
+                <p className="text-[10px] text-zinc-500">support@upque.app</p>
               </div>
               <ExternalLink className="w-3.5 h-3.5 text-zinc-600 ml-auto group-hover:text-blue-400 transition-colors" />
             </a>

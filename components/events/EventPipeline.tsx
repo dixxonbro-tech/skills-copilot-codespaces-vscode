@@ -355,10 +355,10 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
     // We rely on the hook to update state, or just ignore for now since it's mock
     addToast(`✅ Staff assigned with ${permission.replace('_', ' ')} access`, 'success');
 
-    // Fire welcome kit email if the Zynn automation is enabled
-    const { zynnAutomations } = useAppStore.getState();
-    const staffKitEnabled = zynnAutomations.staff?.enabled &&
-      zynnAutomations.staff?.automations.find(a => a.id === 'staff_kit_send')?.enabled;
+    // Fire welcome kit email if the iQue automation is enabled
+    const { iQueAutomations } = useAppStore.getState();
+    const staffKitEnabled = iQueAutomations.staff?.enabled &&
+      iQueAutomations.staff?.automations.find(a => a.id === 'staff_kit_send')?.enabled;
 
     if (staffKitEnabled) {
       try {
@@ -367,7 +367,7 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             staffName: 'New Staff Member',
-            staffEmail: `staff-${Date.now()}@placeholder.zyntune.site`, // replace with real email when staff picker is built
+            staffEmail: `staff-${Date.now()}@placeholder.upque.app`, // replace with real email when staff picker is built
             staffRole: 'Assigned Staff',
             permission,
             kitTemplate: kit,
@@ -513,7 +513,7 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
         })}
       </div>
 
-      {/* Zynn AI Pipeline Insight */}
+      {/* iQue Pipeline Insight */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -523,7 +523,7 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
         <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <div>
           <p className="text-xs text-zinc-400">
-            <span className="text-indigo-300 font-bold">Zynn AI:</span>{' '}
+            <span className="text-indigo-300 font-bold">iQue:</span>{' '}
             {totalProspects > 0
               ? `You have ${totalProspects} prospect${totalProspects > 1 ? 's' : ''} awaiting deposit confirmation. Send deposit links to move them into the Engaged stage — event portals and vendor assignments will auto-populate on payment.`
               : 'All prospects have been converted. Focus on active event production and upcoming day-of preparations.'}

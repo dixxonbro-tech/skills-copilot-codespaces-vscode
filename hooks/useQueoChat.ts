@@ -2,18 +2,18 @@ import { useState, useCallback, useRef } from 'react';
 
 export interface ChatMessage {
   id: string;
-  from: 'user' | 'zynn';
+  from: 'user' | 'iQue';
   text: string;
   streaming?: boolean;
 }
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'init',
-  from: 'zynn',
-  text: "Hey! I'm Zynn 👋 I can help you draft contracts, analyze event financials, answer questions about your vendors or timeline, and automate communications. What do you need?",
+  from: 'iQue',
+  text: "Hey! I'm iQue 👋 I can help you draft contracts, analyze event financials, answer questions about your vendors or timeline, and automate communications. What do you need?",
 };
 
-export function useZynnChat(initialMessages?: ChatMessage[]) {
+export function useIQueChat(initialMessages?: ChatMessage[]) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     initialMessages ?? [INITIAL_MESSAGE]
   );
@@ -31,10 +31,10 @@ export function useZynnChat(initialMessages?: ChatMessage[]) {
     abortRef.current = controller;
 
     const userMsg: ChatMessage = { id: `u_${Date.now()}`, from: 'user', text: msg };
-    const zynnId = `z_${Date.now()}`;
-    const zynnMsg: ChatMessage = { id: zynnId, from: 'zynn', text: '', streaming: true };
+    const iQueId = `z_${Date.now()}`;
+    const iQueMsg: ChatMessage = { id: iQueId, from: 'iQue', text: '', streaming: true };
 
-    setMessages(prev => [...prev, userMsg, zynnMsg]);
+    setMessages(prev => [...prev, userMsg, iQueMsg]);
     setInput('');
     setLoading(true);
 
@@ -68,7 +68,7 @@ export function useZynnChat(initialMessages?: ChatMessage[]) {
             const { text } = JSON.parse(data);
             accumulated += text;
             setMessages(prev =>
-              prev.map(m => m.id === zynnId ? { ...m, text: accumulated } : m)
+              prev.map(m => m.id === iQueId ? { ...m, text: accumulated } : m)
             );
           } catch {}
         }
@@ -76,12 +76,12 @@ export function useZynnChat(initialMessages?: ChatMessage[]) {
 
       // Mark streaming complete
       setMessages(prev =>
-        prev.map(m => m.id === zynnId ? { ...m, streaming: false } : m)
+        prev.map(m => m.id === iQueId ? { ...m, streaming: false } : m)
       );
     } catch (err: any) {
       if (err.name === 'AbortError') return;
       setMessages(prev =>
-        prev.map(m => m.id === zynnId
+        prev.map(m => m.id === iQueId
           ? { ...m, text: "Sorry, I couldn't reach the AI service right now. Please try again.", streaming: false }
           : m
         )

@@ -1,7 +1,7 @@
 /**
  * lib/logger.ts
  *
- * Lightweight structured logger for Zyntune server-side code.
+ * Lightweight structured logger for upQue server-side code.
  *
  * Rules:
  *  - logger.info()  → only logs in development (NODE_ENV !== 'production')

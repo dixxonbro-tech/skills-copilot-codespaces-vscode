@@ -23,7 +23,7 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-export type WorkspaceType = 'solo_planner' | 'agency';
+export type WorkspaceType = 'solo_planner' | 'agency' | 'staff';
 
 // This defines the structure of our JSONB column in Supabase
 export interface DashboardPreferences {
@@ -50,6 +50,13 @@ const PREFERENCES_MAP: Record<WorkspaceType, DashboardPreferences> = {
     multi_tenant_access: true,
     advanced_vendor_routing: true,
   },
+  staff: {
+    lite_mode: false,
+    show_financials: false,
+    show_ticketing: false,
+    multi_tenant_access: false,
+    advanced_vendor_routing: false,
+  },
 };
 
 async function createClient() {
@@ -64,19 +71,12 @@ async function createClient() {
           return cookieStore.get(name)?.value;
         },
         set(name: string, value: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value, ...options });
-          } catch {
-            // Next.js throws an error if setting cookies in a Server Component.
-            // Since this is a Server Action, it will work safely.
-          }
+          // Intentionally blank. 
+          // Do not mutate cookies here to prevent the server action from 
+          // accidentally clearing the client-side session if states get out of sync.
         },
         remove(name: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value: '', ...options });
-          } catch {
-            // Handle cookie removal error silently
-          }
+          // Intentionally blank.
         },
       },
     }
@@ -95,40 +95,70 @@ async function createClient() {
  * CRITICAL: redirect() throws a special NEXT_REDIRECT error that MUST be called
  * OUTSIDE the try/catch block, otherwise catch intercepts it and the redirect fails.
  */
-export async function completeOnboarding(workspaceType: WorkspaceType) {
+export async function completeOnboarding(workspaceType: WorkspaceType, accessToken?: string, staffRole?: string) {
   const supabase = await createClient();
   let shouldRedirect = false;
 
   try {
-    // 1. Verify the user is authenticated via secure server-side session
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      console.error('Auth Error:', authError);
-      throw new Error('Unauthorized: No active session found.');
+    // 1. Verify the user is authenticated.
+    //
+    //    Strategy A — caller passes its client-side access token directly.
+    //    getUser(token) validates the JWT with Supabase's auth server without
+    //    relying on any cookie or localStorage session. This is the most
+    //    reliable path when client-side and server-side storage may differ.
+    //
+    //    Strategy B — fall back to cookie-based session (works when the browser
+    //    client is configured to store sessions in cookies via @supabase/ssr).
+    let user;
+    if (accessToken) {
+      const { data, error: tokenError } = await supabase.auth.getUser(accessToken);
+      if (tokenError || !data.user) {
+        console.error('Token validation failed:', tokenError);
+        return { success: false, message: 'Session expired. Please sign in again.' };
+      }
+      user = data.user;
+    } else {
+      const { data: { user: sessionUser }, error: authError } = await supabase.auth.getUser();
+      if (authError || !sessionUser) {
+        console.error('Auth Error:', authError);
+        return { success: false, message: 'No active session. Please sign in again.' };
+      }
+      user = sessionUser;
     }
 
     // 2. Fetch the corresponding JSONB preferences based on their selection
     const preferences = PREFERENCES_MAP[workspaceType];
 
     // 3. Execute the database update
+    // NOTE: workspace_type, dashboard_preferences, and onboarding_completed columns
+    // must exist in the profiles table. If they don't yet, the update will fail
+    // gracefully and we proceed — run supabase/migrations/001_profiles.sql to add them.
+    const profileRole = workspaceType === 'staff' ? (staffRole || 'Coordinator') : 'Mastermind'; // Solo planners are also Mastermind of their own workspace
     const { error: updateError } = await supabase
       .from('profiles')
       .update({
+        role: profileRole,
         workspace_type: workspaceType,
         dashboard_preferences: preferences,
-        onboarding_completed: workspaceType === 'solo_planner', // agencies complete onboarding after additional steps
+        onboarding_completed: workspaceType === 'solo_planner' || workspaceType === 'staff',
         updated_at: new Date().toISOString(),
       })
       .eq('id', user.id);
 
     if (updateError) {
-      console.error('Supabase update failed:', updateError);
-      throw new Error('Failed to save onboarding preferences.');
+      // Error code 42703 = column does not exist (schema not migrated yet).
+      // We log it but don't block the user — they can still reach the dashboard.
+      if (updateError.code === '42703' || updateError.code === 'PGRST204') {
+        console.warn('[onboarding] Missing schema columns — run the SQL migration:', updateError.message);
+      } else {
+        console.error('Supabase update failed:', updateError);
+        throw new Error('Failed to save onboarding preferences.');
+      }
     }
 
-    // Solo planners are done — no more steps needed. Mark for redirect.
-    if (workspaceType === 'solo_planner') {
+
+    // Solo planners and staff are done — no more steps needed. Mark for redirect.
+    if (workspaceType === 'solo_planner' || workspaceType === 'staff') {
       shouldRedirect = true;
     }
 
@@ -146,5 +176,5 @@ export async function completeOnboarding(workspaceType: WorkspaceType) {
   }
 
   // Agency path: return success so client-side onboarding stepper advances to profile step.
-  return { success: true, workspaceType };
+  return { success: true, workspaceType, role: 'Mastermind' as const };
 }

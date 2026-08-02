@@ -35,7 +35,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const TONE_OPTIONS = ['Professional', 'Warm & Friendly', 'Concise & Direct', 'Luxury Brand'] as const;
 
-export default function ZynnConfigPage() {
+export default function iQueConfigPage() {
   const { addToast } = useAppStore();
   const [automations, setAutomations] = useState(AUTOMATIONS);
   const [tone, setTone] = useState<typeof TONE_OPTIONS[number]>('Professional');
@@ -50,7 +50,7 @@ export default function ZynnConfigPage() {
   const handleSave = () => {
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-    addToast('✅ Zynn AI configuration saved.', 'success');
+    addToast('✅ iQue configuration saved.', 'success');
   };
 
   const grouped = AUTOMATIONS.reduce((acc, a) => {
@@ -68,7 +68,7 @@ export default function ZynnConfigPage() {
           <LogoIcon className="w-5 h-5 text-white" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-white">Zynn AI Configuration</h1>
+          <h1 className="text-2xl font-black text-white">iQue Configuration</h1>
           <p className="text-sm text-zinc-500">{enabledCount} of {AUTOMATIONS.length} automations active</p>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function ZynnConfigPage() {
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-zinc-400 mb-1.5">Agency Name (used in all AI-generated content)</label>
-            <input value={agencyName} onChange={e => setAgencyName(e.target.value)} placeholder="e.g. Zyntune Productions"
+            <input value={agencyName} onChange={e => setAgencyName(e.target.value)} placeholder="e.g. upQue Productions"
               className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50" />
           </div>
           <div>

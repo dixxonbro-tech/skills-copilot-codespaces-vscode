@@ -75,7 +75,7 @@ export default function PermissionsPage() {
     <div className="max-w-5xl mx-auto space-y-8 pb-20">
       <div>
         <h1 className="text-2xl font-black text-white">Role Permissions</h1>
-        <p className="text-sm text-zinc-500 mt-1">Control what each role can see and do across Zyntune. Mastermind has full access and cannot be restricted.</p>
+        <p className="text-sm text-zinc-500 mt-1">Control what each role can see and do across upQue. Mastermind has full access and cannot be restricted.</p>
       </div>
 
       {/* Matrix Table */}

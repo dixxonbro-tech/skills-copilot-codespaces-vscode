@@ -117,7 +117,7 @@ export default function VendorsPage() {
   };
 
   const handleSendLink = (vendor: Vendor) => {
-    const link = `https://zyntune.site/v/${vendor.id}/portal`;
+    const link = `https://upque.app/v/${vendor.id}/portal`;
     navigator.clipboard?.writeText(link).catch(() => {});
     addToast(`🔗 Vendor link for ${vendor.name} copied to clipboard.`, 'success');
   };
@@ -228,7 +228,7 @@ export default function VendorsPage() {
         </div>
       </div>
 
-      {/* Zynn AI Scout */}
+      {/* iQue Scout */}
       <div className="p-6 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 backdrop-blur-sm relative overflow-hidden group">
         <div className="absolute top-0 right-0 p-4">
           <LogoIcon className="w-6 h-6 text-indigo-400 opacity-20 group-hover:opacity-100 transition-opacity" />
@@ -237,7 +237,7 @@ export default function VendorsPage() {
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <Bot className="w-5 h-5 text-indigo-400" />
-              Zynn AI Scout
+              iQue Scout
             </h3>
             <p className="text-sm text-zinc-400 max-w-xl">
               I&apos;ve identified a gap in your &quot;Lighting & AV&quot; coverage for the October season.

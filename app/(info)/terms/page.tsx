@@ -4,7 +4,7 @@ export default function TermsofServicePage() {
   return (
     <InfoPageContent 
       title="Terms of Service" 
-      subtitle="The rules and agreements for using Zyntune."
+      subtitle="The rules and agreements for using upQue."
       lastUpdated="April 30, 2026"
     >
       
@@ -21,7 +21,7 @@ export default function TermsofServicePage() {
       
       <h3>Information Security</h3>
       <p>
-        At Zyntune, we maintain strict data isolation and standard practices to minimize 
+        At upQue, we maintain strict data isolation and standard practices to minimize 
         secret exposure. Detailed information will be fully populated here shortly.
       </p>
     </InfoPageContent>

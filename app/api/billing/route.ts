@@ -16,7 +16,7 @@ const billingSchema = z.object({
   planKey: z.enum(['starter', 'professional', 'enterprise']).optional(),
 }).strict();
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 
 // ── Price ID → tier mapping (real Stripe price IDs) ──────────────────────────
 export const PRICE_MAP = {
@@ -93,7 +93,7 @@ export async function GET(req: Request) {
       currency: inv.currency,
       status: inv.status,
       pdf: inv.invoice_pdf,
-      description: inv.lines.data[0]?.description ?? 'Zyntune subscription',
+      description: inv.lines.data[0]?.description ?? 'upQue subscription',
     }));
 
     // Fetch default payment method

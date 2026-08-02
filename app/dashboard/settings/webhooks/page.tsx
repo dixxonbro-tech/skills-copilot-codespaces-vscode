@@ -25,7 +25,7 @@ const WEBHOOK_EVENTS = [
 const SAMPLE_WEBHOOKS: WebhookEntry[] = [
   {
     id: 'wh1', active: true, lastDelivery: '2 mins ago', lastStatus: 'success',
-    url: 'https://my-app.com/webhooks/zyntune',
+    url: 'https://my-app.com/webhooks/upque',
     events: ['payment.deposit_received', 'contract.signed', 'event.created'],
     secret: 'whsec_abc123xyz789',
   },

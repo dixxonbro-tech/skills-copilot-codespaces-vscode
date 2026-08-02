@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
     // Invite user via Supabase Auth (sends magic link email)
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site'}/auth/callback?invited=true`,
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app'}/auth/callback?invited=true`,
       data: { role, invited_as: role },
     });
 

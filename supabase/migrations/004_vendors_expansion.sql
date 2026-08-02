@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Schema Expansion
+-- upQue Schema Expansion
 -- Migration: 004_vendors_expansion.sql
 -- Run this in: Supabase Dashboard → SQL Editor
 -- Adds new columns to `vendors` and creates `vendor_reviews` table.

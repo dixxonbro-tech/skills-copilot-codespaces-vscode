@@ -63,7 +63,7 @@ export async function POST(req: Request) {
             currency: 'usd',
             product_data: {
               name: `Event Deposit — ${eventName || 'Event'}`,
-              description: `Deposit payment to confirm your event booking with Zyntune.`,
+              description: `Deposit payment to confirm your event booking with upQue.`,
               metadata: {
                 event_id: eventId,
                 type: 'event_deposit',
@@ -78,8 +78,8 @@ export async function POST(req: Request) {
         event_id: eventId,
         payment_type: 'event_deposit',
       },
-      success_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://zyntune.site'}/dashboard/events?deposit=success&event=${eventId}`,
-      cancel_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://zyntune.site'}/dashboard/events?deposit=canceled&event=${eventId}`,
+      success_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'}/dashboard/events?deposit=success&event=${eventId}`,
+      cancel_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'}/dashboard/events?deposit=canceled&event=${eventId}`,
     });
 
     return NextResponse.json({

@@ -1,6 +1,7 @@
 'use client';
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
+import { BrandName } from '@/components/ui/BrandName';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -26,7 +27,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: 'Overview',         href: '/dashboard',                           icon: LayoutDashboard, roles: ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'] },
-  { name: 'Zynn AI',          href: '/dashboard/zynn-ai',                   icon: LogoIcon,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
+  { name: 'iQue',          href: '/dashboard/queo-ai',                   icon: LogoIcon,        roles: ['Mastermind', 'Coordinator'], badge: 'AI', badgeColor: 'indigo' },
   { name: 'Events',           href: '/dashboard/events',                    icon: CalendarDays,    roles: ['Mastermind', 'Coordinator', 'Client', 'DJ', 'Vendor'] },
   { name: 'Calendar',         href: '/dashboard/calendar',                  icon: Calendar,        roles: ['Mastermind', 'Coordinator', 'DJ', 'Client'] },
   { name: 'CRM',              href: '/dashboard/crm',                       icon: UserCheck,       roles: ['Mastermind', 'Coordinator'], badge: 'NEW', badgeColor: 'emerald' },
@@ -77,7 +78,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
   const insideEvent = !!activeEventId;
 
   // Filter out complex items for liteMode (Solo Planners)
-  const liteModeHidden = ['Staff Management', 'Financials', 'Payments', 'Analytics', 'Reports', 'CRM', 'Zynn AI'];
+  const liteModeHidden = ['Staff Management', 'Financials', 'Payments', 'Analytics', 'Reports', 'CRM', 'iQue'];
   const visibleItems = navItems.filter(item => {
     if (!item.roles.includes(role)) return false;
     if (liteMode && liteModeHidden.includes(item.name)) return false;
@@ -117,7 +118,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
             <LogoIcon className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold text-lg tracking-tight text-white">Zyntune</span>
+          <BrandName className="text-lg text-white" />
         </div>
         {/* Close button — mobile drawer only */}
         <button

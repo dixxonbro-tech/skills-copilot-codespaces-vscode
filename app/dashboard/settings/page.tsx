@@ -41,7 +41,7 @@ export default function SystemSettingsPage() {
           <Settings className="w-8 h-8 text-zinc-500" />
           System Settings
         </h1>
-        <p className="text-zinc-400 mt-1">Manage your personal profile, company details, and Zyntune configurations.</p>
+        <p className="text-zinc-400 mt-1">Manage your personal profile, company details, and upQue configurations.</p>
       </div>
 
       {/* Phase 1 — Event Context Card */}
@@ -205,7 +205,7 @@ export default function SystemSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Login Email</label>
-                  <input type="email" defaultValue="sarah@zyntuneevents.com" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50" />
+                  <input type="email" defaultValue="sarah@upque.app" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Password</label>
@@ -249,7 +249,7 @@ export default function SystemSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Company Name</label>
-                  <input type="text" defaultValue="Zyntune Events LLC" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50" />
+                  <input type="text" defaultValue="upQue Events LLC" className="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 focus:outline-none focus:border-indigo-500/50" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Industry Classification</label>
@@ -434,11 +434,11 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            {/* Zynn AI Triage Preferences */}
+            {/* iQue Triage Preferences */}
             <div className="p-6 border border-purple-500/20 rounded-2xl bg-purple-500/5 backdrop-blur-sm">
               <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-6">
                 <Bot className="w-5 h-5 text-purple-400" />
-                Zynn AI Triage & Automation
+                iQue Triage & Automation
               </h2>
 
               <div className="space-y-6">
@@ -448,7 +448,7 @@ export default function SystemSettingsPage() {
                     <span className="text-sm font-bold text-purple-400">85%</span>
                   </div>
                   <input type="range" min="50" max="100" defaultValue="85" className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-purple-500" />
-                  <p className="text-xs text-zinc-500">Zynn will only act autonomously if its confidence in the solution exceeds this value. Otherwise, it will flag the event for human review.</p>
+                  <p className="text-xs text-zinc-500">iQue will only act autonomously if its confidence in the solution exceeds this value. Otherwise, it will flag the event for human review.</p>
                 </div>
 
                 <div className="space-y-3">
@@ -482,7 +482,7 @@ export default function SystemSettingsPage() {
                   <span className="text-sm font-bold text-amber-400">20%</span>
                 </div>
                 <input type="range" min="5" max="50" defaultValue="20" className="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
-                <p className="text-xs text-zinc-500">Zynn AI will immediately notify you if an event's net profit margin falls below this threshold due to vendor invoice increases.</p>
+                <p className="text-xs text-zinc-500">iQue will immediately notify you if an event's net profit margin falls below this threshold due to vendor invoice increases.</p>
               </div>
             </div>
           </motion.div>
@@ -683,7 +683,7 @@ export default function SystemSettingsPage() {
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-zinc-400">Webhook Endpoint</label>
                   <div className="flex gap-2">
-                    <input type="url" placeholder="https://your-server.com/api/webhooks/zyntune" className="flex-1 bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 text-sm focus:outline-none focus:border-indigo-500/50" />
+                    <input type="url" placeholder="https://your-server.com/api/webhooks/upque" className="flex-1 bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-zinc-200 text-sm focus:outline-none focus:border-indigo-500/50" />
                     <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all">
                       Save
                     </button>

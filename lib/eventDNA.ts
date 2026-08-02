@@ -1,5 +1,5 @@
 /**
- * Zyntune Event DNA System
+ * upQue Event DNA System
  * 
  * Each event ID is derived from the agency ID, forming a hierarchical tree:
  *   Agency:  agt_<nanoid>
@@ -83,7 +83,7 @@ export function formatEventIdBreadcrumb(eventId: string): string[] {
 export type EventStatus = 'Lead' | 'Onboarding' | 'Planning' | 'Active' | 'Finalizing' | 'Completed' | 'Archived';
 export type EventType = 'Wedding' | 'Corporate' | 'Concert' | 'Private Party' | 'Birthday' | 'Conference' | 'Quinceañera' | 'Baby Shower';
 
-export interface ZyntuneEvent {
+export interface UpQueEvent {
   id: string;
   agencyId: string;
   name: string;

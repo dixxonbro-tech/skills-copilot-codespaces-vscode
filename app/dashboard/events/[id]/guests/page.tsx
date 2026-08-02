@@ -261,11 +261,11 @@ function MusicRequestList() {
         })}
       </div>
 
-      {/* Zynn AI note */}
+      {/* iQue note */}
       <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl">
         <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
         <p className="text-[11px] text-zinc-500">
-          <span className="text-purple-400 font-bold">Zynn AI:</span> Music requests automatically sync to the DJ Booth playlist.
+          <span className="text-purple-400 font-bold">iQue:</span> Music requests automatically sync to the DJ Booth playlist.
           {' '}"Must Play" tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
         </p>
       </div>
@@ -357,11 +357,11 @@ export default function RSVPPage() {
     addToast(`Guest status updated to ${STATUS_CONFIG[status].label}.`, 'success');
   };
 
-  const handleZynnChase = async () => {
+  const handleIQueChase = async () => {
     setChasing(true);
     await new Promise(r => setTimeout(r, 1800));
     setChasing(false);
-    addToast(`✉️ Zynn sent reminder emails to ${pending.length} pending guests.`, 'success');
+    addToast(`✉️ iQue sent reminder emails to ${pending.length} pending guests.`, 'success');
   };
 
   const handleExportCSV = () => {
@@ -459,20 +459,20 @@ export default function RSVPPage() {
         </div>
       </div>
 
-      {/* Zynn Chase Banner — fires when pending > 3 */}
+      {/* iQue Chase Banner — fires when pending > 3 */}
       {pending.length > 3 && (
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
           className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-4">
           <LogoIcon className="w-5 h-5 text-amber-400 shrink-0" />
           <div className="flex-1">
-            <p className="text-sm font-bold text-amber-200">Zynn Intelligence: RSVP Chase Recommended</p>
+            <p className="text-sm font-bold text-amber-200">iQue Intelligence: RSVP Chase Recommended</p>
             <p className="text-xs text-amber-500/80 mt-0.5">
               <span className="font-bold text-amber-300">{pending.length} guests</span> haven't responded.
-              Your event is in {Math.ceil((new Date('2026-10-15').getTime() - Date.now()) / 86400000)} days — Zynn recommends sending reminders now.
+              Your event is in {Math.ceil((new Date('2026-10-15').getTime() - Date.now()) / 86400000)} days — iQue recommends sending reminders now.
             </p>
           </div>
           <button
-            onClick={handleZynnChase}
+            onClick={handleIQueChase}
             disabled={chasing}
             className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black rounded-xl text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
             {chasing ? <><span className="animate-spin inline-block">⏳</span> Sending…</> : <><Bell className="w-3.5 h-3.5" /> Chase RSVPs</>}

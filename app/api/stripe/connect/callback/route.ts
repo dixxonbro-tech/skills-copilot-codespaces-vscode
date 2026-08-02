@@ -13,7 +13,7 @@ import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);

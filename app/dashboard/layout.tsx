@@ -14,13 +14,13 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 
-import ZynnAIChat from '@/components/dashboard/ZynnAIChat';
+import IQueChat from '@/components/dashboard/QueoChat';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
 import { useTaskHydration } from '@/hooks/useTaskHydration';
 import { supabase } from '@/lib/supabase';
-import { ZyntunErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { UpQueErrorBoundary } from '@/components/ui/ErrorBoundary';
 import GuidedTour, { useGuidedTour } from '@/components/onboarding/GuidedTour';
 
 // Add debouncer for notifications syncing
@@ -36,7 +36,7 @@ export function useDebounce<T>(value: T, delay: number): T {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, zynnAutomations, toggleSection, toggleAutomation } = useAppStore();
+  const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
   const { startTour } = useGuidedTour();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -44,11 +44,60 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const notifRef = useRef<HTMLDivElement>(null);
   const sidebarDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
-  const LS_NOTIF_KEY = 'zyntune_notif_read_ids';
+  const LS_NOTIF_KEY = 'upque_notif_read_ids';
 
   // Live notifications from activity_log
   const { items: notifications } = useActivityFeed(8);
   const unreadCount = notifications.filter(n => !readIds.has(n.id)).length;
+
+  // ── Auth guard + role hydration ─────────────────────────────────────────
+  // Verifies session on every dashboard mount and syncs the user's real role
+  // (Mastermind, Coordinator, DJ, Vendor, Client) from the profiles table into
+  // the Zustand store. Without this, the store defaults to 'Mastermind' for
+  // all users and staff members would see the wrong dashboard view.
+  useEffect(() => {
+    const hydrateFromSupabase = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          // No active session → send to login, preserving the intended destination
+          router.replace('/login?next=/dashboard');
+          return;
+        }
+
+        // Sync user ID into store
+        setUserId(session.user.id);
+
+        // Fetch the user's real profile to get their role + workspace settings
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('role, workspace_type, agency_id')
+          .eq('id', session.user.id)
+          .single();
+
+        if (error) {
+          // Non-fatal — schema may not have all columns yet
+          console.warn('[Dashboard] Could not fetch profile:', error.message);
+          return;
+        }
+
+        if (profile?.role) {
+          setRole(profile.role as import('@/lib/store').UserRole);
+        }
+        if (profile?.workspace_type === 'solo_planner') {
+          setLiteMode(true);
+        } else if (profile?.workspace_type === 'agency') {
+          setLiteMode(false);
+        }
+        if (profile?.agency_id) {
+          setAgencyId(profile.agency_id);
+        }
+      } catch (err) {
+        console.error('[Dashboard] Auth hydration error:', err);
+      }
+    };
+    hydrateFromSupabase();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load persisted read IDs from localStorage on mount
   useEffect(() => {
@@ -114,11 +163,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         });
         if (!res.ok) return;
         const { settings } = await res.json();
-        if (!settings?.zynn_automations) return;
+        if (!settings?.iQue_automations) return;
         // Merge saved states into current store without overwriting structure
-        const saved = settings.zynn_automations as Record<string, { enabled: boolean; automations?: { id: string; enabled: boolean }[] }>;
+        const saved = settings.iQue_automations as Record<string, { enabled: boolean; automations?: { id: string; enabled: boolean }[] }>;
         Object.entries(saved).forEach(([sectionId, sectionData]) => {
-          const current = zynnAutomations[sectionId as keyof typeof zynnAutomations];
+          const current = iQueAutomations[sectionId as keyof typeof iQueAutomations];
           if (!current) return;
           // Sync section master toggle
           if (sectionData.enabled !== current.enabled) {
@@ -164,7 +213,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
 
           {/* Logo wordmark — mobile only (sidebar hidden) */}
-          <span className="lg:hidden font-bold text-white text-base tracking-tight">Zyntune</span>
+          <span className="lg:hidden font-bold text-white text-base tracking-tight">upQue</span>
 
           <div className="flex-1" />
           <div className="flex items-center gap-2 md:gap-4">
@@ -194,11 +243,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Plus className="w-5 h-5" />
               </button>
 
-              {/* Zynn Automations — Mastermind only, hidden on mobile */}
+              {/* iQue Automations — Mastermind only, hidden on mobile */}
               {role === 'Mastermind' && (
                 <button
                   onClick={() => setAutomationPanelOpen(true)}
-                  title="Zynn Automation Settings"
+                  title="iQue Automation Settings"
                   className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 hover:text-indigo-300 transition-colors text-xs font-bold"
                 >
                   <Zap className="w-3.5 h-3.5" />
@@ -356,16 +405,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <ZyntunErrorBoundary>
+              <UpQueErrorBoundary>
                 {children}
-              </ZyntunErrorBoundary>
+              </UpQueErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>
         
         {/* Floating AI Chat */}
-        <div data-tour="zynn-ai-button">
-          <ZynnAIChat />
+        <div data-tour="queo-ai-button">
+          <IQueChat />
         </div>
 
         {/* Guided Tour */}
@@ -374,7 +423,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Global Task Modal */}
         <TaskModal />
 
-        {/* Zynn Automation Settings Panel (Mastermind only) */}
+        {/* iQue Automation Settings Panel (Mastermind only) */}
         {role === 'Mastermind' && <AutomationSettingsPanel />}
       </div>
       <ToastContainer />

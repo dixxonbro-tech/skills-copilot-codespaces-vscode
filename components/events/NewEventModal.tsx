@@ -58,7 +58,7 @@ export default function NewEventModal({ open, onClose }: Props) {
     const newId = `event_${Date.now()}`;
     setActiveEventId(newId);
     setIsCreated(true);
-    addToast(`✅ ${eventName || eventType} created! Zynn is generating your task list…`, 'success');
+    addToast(`✅ ${eventName || eventType} created! iQue is generating your task list…`, 'success');
     await new Promise(r => setTimeout(r, 1200));
     router.push('/dashboard/events/1');
     onClose();
@@ -204,19 +204,19 @@ export default function NewEventModal({ open, onClose }: Props) {
                       </div>
                     </div>
                     <div>
-                      <label className={labelCls}><FileText className="w-3 h-3 inline mr-1" />Notes for Zynn AI</label>
+                      <label className={labelCls}><FileText className="w-3 h-3 inline mr-1" />Notes for iQue</label>
                       <textarea
                         value={notes}
                         onChange={e => setNotes(e.target.value)}
                         rows={4}
-                        placeholder="Describe the vibe, special requirements, dietary restrictions, music preferences, or anything Zynn should know…"
+                        placeholder="Describe the vibe, special requirements, dietary restrictions, music preferences, or anything iQue should know…"
                         className={`${inputCls} resize-none`}
                       />
                     </div>
                     <div className="p-3 bg-indigo-500/5 border border-indigo-500/20 rounded-xl flex items-start gap-2">
                       <LogoIcon className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
                       <p className="text-[10px] text-zinc-400 leading-relaxed">
-                        Zynn will use these notes to pre-populate your task list, draft the initial client welcome email, and configure vendor recommendations based on your budget and event type.
+                        iQue will use these notes to pre-populate your task list, draft the initial client welcome email, and configure vendor recommendations based on your budget and event type.
                       </p>
                     </div>
                   </motion.div>
@@ -245,7 +245,7 @@ export default function NewEventModal({ open, onClose }: Props) {
                     <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl flex items-start gap-2">
                       <LogoIcon className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
                       <p className="text-[10px] text-zinc-400 leading-relaxed">
-                        On creation, Zynn will: generate a day-of timeline template, draft a client welcome email, create your opening task list, and flag any budget risks based on event type benchmarks.
+                        On creation, iQue will: generate a day-of timeline template, draft a client welcome email, create your opening task list, and flag any budget risks based on event type benchmarks.
                       </p>
                     </div>
                   </motion.div>
@@ -292,7 +292,7 @@ export default function NewEventModal({ open, onClose }: Props) {
                     className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white rounded-xl text-sm font-black transition-all shadow-lg shadow-emerald-500/20"
                   >
                     {isCreating ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" />Creating with Zynn…</>
+                      <><Loader2 className="w-4 h-4 animate-spin" />Creating with iQue…</>
                     ) : isCreated ? (
                       <><CheckCircle2 className="w-4 h-4" />Created!</>
                     ) : (

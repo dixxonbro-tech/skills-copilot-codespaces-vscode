@@ -1,6 +1,6 @@
 {
-  "name": "Zyntune — Events Coordinated Elegantly",
-  "short_name": "Zyntune",
+  "name": "upQue — Events Coordinated Elegantly",
+  "short_name": "upQue",
   "description": "AI-powered event coordination platform. Manage staff, vendors, timelines, and financials — all from the coordinator's palm.",
   "start_url": "/dashboard",
   "display": "standalone",
@@ -30,8 +30,8 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Zynn AI",
-      "url": "/dashboard/zynn-ai",
+      "name": "iQue",
+      "url": "/dashboard/queo-ai",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

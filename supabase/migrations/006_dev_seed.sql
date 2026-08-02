@@ -1,12 +1,12 @@
 -- =============================================================================
--- Zyntune Developer Seed Script
+-- upQue Developer Seed Script
 -- Run this in: Supabase Dashboard → SQL Editor
 --
 -- PREREQUISITES:
 --   1. Create the planner account: Auth → Users → Invite User
---      email: planner-dev@zyntune.site, then confirm email
+--      email: planner-dev@upque.app, then confirm email
 --   2. Create the client account: Auth → Users → Invite User
---      email: client-dev@zyntune.site, then confirm email
+--      email: client-dev@upque.app, then confirm email
 --   3. Then run this script to set roles + seed sample data
 -- =============================================================================
 
@@ -29,13 +29,13 @@ BEGIN
   -- Get planner user ID
   SELECT id INTO planner_id
   FROM auth.users
-  WHERE email = 'planner-dev@zyntune.site'
+  WHERE email = 'planner-dev@upque.app'
   LIMIT 1;
 
   -- Get client user ID
   SELECT id INTO client_id
   FROM auth.users
-  WHERE email = 'client-dev@zyntune.site'
+  WHERE email = 'client-dev@upque.app'
   LIMIT 1;
 
   IF planner_id IS NULL THEN
@@ -50,25 +50,25 @@ BEGIN
 
   -- ── Step 2: Upsert planner profile ─────────────────────────────────────────
   INSERT INTO profiles (id, email, full_name, role)
-  VALUES (planner_id, 'planner-dev@zyntune.site', 'Dev Planner', 'Mastermind')
+  VALUES (planner_id, 'planner-dev@upque.app', 'Dev Planner', 'Mastermind')
   ON CONFLICT (id) DO UPDATE SET
     role      = 'Mastermind',
     full_name = COALESCE(profiles.full_name, 'Dev Planner'),
-    email     = 'planner-dev@zyntune.site';
+    email     = 'planner-dev@upque.app';
 
   -- ── Step 3: Upsert client profile ──────────────────────────────────────────
   INSERT INTO profiles (id, email, full_name, role)
-  VALUES (client_id, 'client-dev@zyntune.site', 'Dev Client', 'Client')
+  VALUES (client_id, 'client-dev@upque.app', 'Dev Client', 'Client')
   ON CONFLICT (id) DO UPDATE SET
     role      = 'Client',
     full_name = COALESCE(profiles.full_name, 'Dev Client'),
-    email     = 'client-dev@zyntune.site';
+    email     = 'client-dev@upque.app';
 
   -- ── Step 4: Create a demo agency for the planner ───────────────────────────
   INSERT INTO agencies (owner_id, name, industry, size, subscription_tier, subscription_status)
-  VALUES (planner_id, 'Zyntune Demo Agency', 'Events', '1-10', 'Z3', 'active')
+  VALUES (planner_id, 'upQue Demo Agency', 'Events', '1-10', 'Z3', 'active')
   ON CONFLICT (owner_id) DO UPDATE SET
-    name = COALESCE(agencies.name, 'Zyntune Demo Agency')
+    name = COALESCE(agencies.name, 'upQue Demo Agency')
   RETURNING id INTO agency_uuid;
 
   IF agency_uuid IS NULL THEN
@@ -92,9 +92,9 @@ BEGIN
     agency_uuid, planner_id,
     'The Morrison Wedding', 'Wedding',
     NOW() + INTERVAL '45 days', '5:00 PM', 'The Grand Ballroom, Miami, FL',
-    200, 'Dev Client', 'client-dev@zyntune.site',
+    200, 'Dev Client', 'client-dev@upque.app',
     'active', 72, 28000, 8400, 'confirmed', TRUE,
-    'Dev Planner', 'planner-dev@zyntune.site'
+    'Dev Planner', 'planner-dev@upque.app'
   )
   ON CONFLICT DO NOTHING;
 
@@ -112,7 +112,7 @@ BEGIN
     NOW() + INTERVAL '90 days', '9:00 AM', 'Marriott Downtown, Chicago, IL',
     500, 'Corporate Client', 'corp@example.com',
     'engaged', 45, 75000, 15000, 'confirmed', FALSE,
-    'Dev Planner', 'planner-dev@zyntune.site'
+    'Dev Planner', 'planner-dev@upque.app'
   )
   ON CONFLICT DO NOTHING;
 
@@ -152,8 +152,8 @@ $$;
 -- Verification — Run these to confirm everything is set up
 -- =============================================================================
 SELECT id, email, full_name, role, agency_id FROM profiles
-WHERE email IN ('planner-dev@zyntune.site', 'client-dev@zyntune.site');
+WHERE email IN ('planner-dev@upque.app', 'client-dev@upque.app');
 
 SELECT id, name, pipeline_stage, client_email, portal_enabled FROM events
-WHERE client_email IN ('client-dev@zyntune.site', 'corp@example.com', 'elena@example.com')
+WHERE client_email IN ('client-dev@upque.app', 'corp@example.com', 'elena@example.com')
 ORDER BY created_at DESC;

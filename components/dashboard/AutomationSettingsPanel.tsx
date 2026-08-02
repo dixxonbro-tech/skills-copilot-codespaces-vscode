@@ -143,9 +143,10 @@ function SectionRow({ section }: { section: AutomationSectionConfig }) {
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
 export default function AutomationSettingsPanel() {
-  const { isAutomationPanelOpen, setAutomationPanelOpen, zynnAutomations } = useAppStore();
+  const { isAutomationPanelOpen, setAutomationPanelOpen, iQueAutomations } = useAppStore();
+  const { DEFAULT_AUTOMATIONS } = require('@/lib/store');
 
-  const sections = Object.values(zynnAutomations) as AutomationSectionConfig[];
+  const sections = Object.values(iQueAutomations || DEFAULT_AUTOMATIONS) as AutomationSectionConfig[];
   const activeCount = sections.filter((s) => s.enabled).length;
 
   return (
@@ -177,7 +178,7 @@ export default function AutomationSettingsPanel() {
                 <LogoIcon className="w-5 h-5 text-indigo-400" />
               </div>
               <div className="flex-1">
-                <h2 className="text-base font-bold text-white">Zynn Automation Settings</h2>
+                <h2 className="text-base font-bold text-white">iQue Automation Settings</h2>
                 <p className="text-[11px] text-zinc-500 mt-0.5">
                   {activeCount} of {sections.length} sections active
                 </p>
@@ -195,7 +196,7 @@ export default function AutomationSettingsPanel() {
               <Zap className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
               <p className="text-[11px] text-zinc-400 leading-relaxed">
                 Toggle sections or individual automations. Disabled automations switch to{' '}
-                <span className="text-zinc-200 font-medium">manual mode</span> — Zynn will still surface suggestions,
+                <span className="text-zinc-200 font-medium">manual mode</span> — iQue will still surface suggestions,
                 but won't act automatically.
               </p>
             </div>

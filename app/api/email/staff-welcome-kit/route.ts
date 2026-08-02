@@ -33,7 +33,7 @@ const staffWelcomeSchema = z.object({
  * POST /api/email/staff-welcome-kit
  *
  * Sends the role-based staff welcome kit email when a staff member
- * is assigned to an event. Called automatically by the Zynn Automation
+ * is assigned to an event. Called automatically by the iQue Automation
  * "Staff Welcome Kit" toggle (when enabled) in the EventPipeline.
  *
  * Body: {
@@ -84,7 +84,7 @@ function buildWelcomeKitEmail(params: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to ${params.eventName} – Zyntune</title>
+  <title>Welcome to ${params.eventName} – upQue</title>
 </head>
 <body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
@@ -96,7 +96,7 @@ function buildWelcomeKitEmail(params: {
             <td style="background:linear-gradient(135deg,#4338ca,#7c3aed);padding:32px;text-align:center;">
               <p style="margin:0;color:#c4b5fd;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Staff Welcome Kit</p>
               <h1 style="margin:6px 0 0;color:#fff;font-size:26px;font-weight:800;letter-spacing:-0.5px;">You've been assigned!</h1>
-              <p style="margin:8px 0 0;color:#c4b5fd;font-size:14px;">Powered by Zyntune · Zynn AI</p>
+              <p style="margin:8px 0 0;color:#c4b5fd;font-size:14px;">Powered by upQue · iQue</p>
             </td>
           </tr>
 
@@ -156,7 +156,7 @@ function buildWelcomeKitEmail(params: {
           <tr>
             <td style="padding:20px 48px;border-top:1px solid #1e1e2e;">
               <p style="margin:0;color:#3a3a4a;font-size:11px;text-align:center;">
-                Auto-sent by Zynn AI · <a href="https://zyntune.site" style="color:#4338ca;text-decoration:none;">zyntune.site</a>
+                Auto-sent by iQue · <a href="https://upque.app" style="color:#4338ca;text-decoration:none;">upque.app</a>
               </p>
             </td>
           </tr>
@@ -202,8 +202,8 @@ export async function POST(req: Request) {
       eventDate: eventDate ?? 'TBD',
       eventLocation: eventLocation ?? 'TBD',
       coordinatorName: coordinatorName ?? 'Your Coordinator',
-      coordinatorEmail: coordinatorEmail ?? 'hello@zyntune.site',
-      dashboardUrl: dashboardUrl ?? 'https://zyntune.site/login',
+      coordinatorEmail: coordinatorEmail ?? 'hello@upque.app',
+      dashboardUrl: dashboardUrl ?? 'https://upque.app/login',
     });
 
     const messageId = await sendEmail({

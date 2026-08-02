@@ -116,7 +116,7 @@ export default function Phase1Profile({ onComplete }: Phase1ProfileProps) {
               />
             </div>
             <span className="text-sm text-zinc-400">
-              I agree to the <a href="#" className="text-indigo-400 hover:underline">Privacy Policy</a> and understand that Zyntune will securely store my information.
+              I agree to the <a href="#" className="text-indigo-400 hover:underline">Privacy Policy</a> and understand that upQue will securely store my information.
             </span>
           </label>
         </div>

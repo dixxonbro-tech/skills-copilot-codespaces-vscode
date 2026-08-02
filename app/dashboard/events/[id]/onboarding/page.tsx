@@ -213,7 +213,7 @@ export default function ClientOnboardingPage({ params }: { params: Promise<{ id:
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
             <LogoIcon className="w-4 h-4 text-white" />
           </div>
-          <span className="text-sm font-black text-white tracking-tight">Zyntune</span>
+          <span className="text-sm font-black text-white tracking-tight">upQue</span>
           <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full ml-1">
             Client Onboarding
           </span>

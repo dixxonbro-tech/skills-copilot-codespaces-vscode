@@ -159,7 +159,7 @@ function OverviewTab({ eventId }: { eventId: string }) {
           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-lg font-black">AR</div>
           <div>
             <p className="text-sm font-bold text-white">Alex Rivera</p>
-            <p className="text-[10px] text-zinc-500">Lead Coordinator · Zyntune Certified</p>
+            <p className="text-[10px] text-zinc-500">Lead Coordinator · upQue Certified</p>
           </div>
           <Link href="#" className="ml-auto px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black transition-all flex items-center gap-1">
             <MessageSquare className="w-3 h-3" /> Message
@@ -216,7 +216,7 @@ function MoodBoardTab() {
       <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl flex items-start gap-3">
         <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400">
-          <span className="text-indigo-300 font-bold">Zynn AI:</span>{' '}
+          <span className="text-indigo-300 font-bold">iQue:</span>{' '}
           {boardStatus === 'draft'
             ? 'Your board is in draft mode — only you can see it. Click "Publish to Portal" to set it as your event hero section.'
             : 'Based on your vision board, your aesthetic leans toward Garden Romantic with warm candlelight tones. Your florist and decorator have been notified of this style direction.'}
@@ -465,7 +465,7 @@ export default function ClientPortalPage({
 
   // First-run detection: redirect to onboarding if not completed
   useEffect(() => {
-    const key = `zyntune_onboarding_${eventId}`;
+    const key = `upque_onboarding_${eventId}`;
     if (typeof window !== 'undefined') {
       const done = localStorage.getItem(key);
       if (!done) {

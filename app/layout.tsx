@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 // || (not ??) so that empty-string env vars also fall back to the default
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://zyntune.site";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://upque.app";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,37 +23,37 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "Zyntune | AI-Powered Event Management",
-    template: "%s | Zyntune",
+    default: "upQue | AI-Powered Event Management",
+    template: "%s | upQue",
   },
   description:
-    "Zyntune streamlines event coordination for Masterminds, Coordinators, DJs, Clients, and Vendors — powered by Zynn AI.",
-  applicationName: "Zyntune",
+    "upQue streamlines event coordination for Masterminds, Coordinators, DJs, Clients, and Vendors — powered by iQue.",
+  applicationName: "upQue",
   keywords: [
     "event management",
     "AI assistant",
     "DJ booking",
     "event coordination",
     "vendor management",
-    "Zynn AI",
+    "iQue",
   ],
-  authors: [{ name: "Zyntune", url: "https://zyntune.site" }],
-  creator: "Zyntune",
+  authors: [{ name: "upQue", url: "https://upque.app" }],
+  creator: "upQue",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: APP_URL,
-    siteName: "Zyntune",
-    title: "Zyntune | AI-Powered Event Management",
+    siteName: "upQue",
+    title: "upQue | AI-Powered Event Management",
     description:
-      "Streamline your events with Zynn AI — automated guest management, vendor coordination, and real-time timelines.",
+      "Streamline your events with iQue — automated guest management, vendor coordination, and real-time timelines.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Zyntune | AI-Powered Event Management",
+    title: "upQue | AI-Powered Event Management",
     description:
-      "Streamline your events with Zynn AI — automated guest management, vendor coordination, and real-time timelines.",
-    site: "@zyntune",
+      "Streamline your events with iQue — automated guest management, vendor coordination, and real-time timelines.",
+    site: "@upque",
   },
   robots: {
     index: true,

@@ -6,7 +6,7 @@ export default function OfflinePage() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Offline | Zyntune</title>
+        <title>Offline | upQue</title>
         <style>{`
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body {
@@ -79,7 +79,7 @@ export default function OfflinePage() {
           <div className="icon">✨</div>
           <h1>You&apos;re Offline</h1>
           <p>
-            Zyntune is designed for the field — your cached data is still available.
+            upQue is designed for the field — your cached data is still available.
             Reconnect to sync your latest changes.
           </p>
           <div className="badge">

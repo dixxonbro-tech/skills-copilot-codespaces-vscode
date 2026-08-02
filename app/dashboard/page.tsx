@@ -170,7 +170,7 @@ const EVENT_STATUS_STYLE: Record<string, string> = {
 
 // ── Mastermind overview (full platform view) ──────────────────────────────────
 function MastermindDashboard() {
-  const { setActiveEventId, addToast, tasks } = useAppStore();
+  const { setActiveEventId, addToast, tasks = [] } = useAppStore();
   const router = useRouter();
   const [isInitializing, setIsInitializing] = useState<string | null>(null);
   const [initializedIds, setInitializedIds] = useState<Set<string>>(new Set());
@@ -288,7 +288,7 @@ function MastermindDashboard() {
     { label: 'Active Vendors',    value: displayMetrics.activeVendors,    change: '3 pending approval',icon: Users,      color: '#c084fc', bg: 'bg-purple-400/10',  data: displayMetrics.vendorSparkline },
   ];
 
-  const pendingTasks = tasks.filter(t => t.status !== 'Done');
+  const pendingTasks = (tasks || []).filter(t => t.status !== 'Done');
 
   return (
     <>
@@ -395,14 +395,14 @@ function MastermindDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="col-span-1 lg:col-span-2 space-y-8">
 
-            {/* Zynn Tasks — from Zustand store */}
+            {/* iQue Tasks — from Zustand store */}
             <div className="p-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
                     <LogoIcon className="w-4 h-4 text-indigo-400" />
                   </div>
-                  <h2 className="text-lg font-semibold text-white">Zynn Generated Tasks</h2>
+                  <h2 className="text-lg font-semibold text-white">iQue Generated Tasks</h2>
                 </div>
                 <button
                   onClick={() => router.push('/dashboard/tasks')}
@@ -425,7 +425,7 @@ function MastermindDashboard() {
                     {task.isAiGenerated && (
                       <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">
                         <LogoIcon className="w-2.5 h-2.5 text-indigo-400" />
-                        <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">Zynn</span>
+                        <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">iQue</span>
                       </div>
                     )}
                   </div>
@@ -517,7 +517,7 @@ function MastermindDashboard() {
                         <div className="mt-3 pt-3 border-t border-white/5 flex items-start gap-2">
                           <LogoIcon className="w-3 h-3 text-purple-400 mt-0.5" />
                           <p className="text-[10px] text-zinc-400">
-                            <span className="text-purple-400 font-bold">Zynn Intelligence:</span>{' '}
+                            <span className="text-purple-400 font-bold">iQue Intelligence:</span>{' '}
                             Deposit of ${lead.deposit_amount.toLocaleString()} pending. Send deposit link to move to Engaged.
                           </p>
                         </div>

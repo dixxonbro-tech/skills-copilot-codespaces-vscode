@@ -21,7 +21,7 @@ export default function CookiePolicyPage() {
       
       <h3>Information Security</h3>
       <p>
-        At Zyntune, we maintain strict data isolation and standard practices to minimize 
+        At upQue, we maintain strict data isolation and standard practices to minimize 
         secret exposure. Detailed information will be fully populated here shortly.
       </p>
     </InfoPageContent>

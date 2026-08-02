@@ -262,22 +262,22 @@ export default function CoordinatorDashboard() {
             </div>
           </motion.div>
 
-          {/* Zynn quick assist */}
+          {/* iQue quick assist */}
           <motion.div
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
             className="p-5 border border-indigo-500/20 rounded-2xl bg-indigo-500/5"
           >
             <div className="flex items-center gap-2 mb-3">
               <LogoIcon className="w-4 h-4 text-indigo-400" />
-              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Zynn Assist</span>
+              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">iQue Assist</span>
             </div>
             <p className="text-[11px] text-zinc-400 mb-3 leading-relaxed">
-              2 vendor gaps detected for Smith-Johnson. Zynn recommends reaching out to{' '}
+              2 vendor gaps detected for Smith-Johnson. iQue recommends reaching out to{' '}
               <span className="text-indigo-300 font-bold">Lumina Pro Audio</span> as backup AV.
             </p>
             <div className="flex gap-2">
               <button
-                onClick={() => addToast('Zynn drafted outreach email to Lumina Pro Audio.', 'success')}
+                onClick={() => addToast('iQue drafted outreach email to Lumina Pro Audio.', 'success')}
                 className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black uppercase tracking-tight transition-all"
               >
                 Draft Outreach

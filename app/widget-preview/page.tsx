@@ -9,8 +9,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Booking Widget Preview — Zyntune',
-  description: 'Preview your Zyntune booking widget before publishing.',
+  title: 'Booking Widget Preview — upQue',
+  description: 'Preview your upQue booking widget before publishing.',
 };
 
 interface Props {
@@ -24,7 +24,7 @@ export default async function WidgetPreviewPage({ searchParams }: Props) {
   const leadTime = params.lead_time ?? '14';
 
   const widgetSrc =
-    `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://zyntune.site'}/api/widget` +
+    `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app'}/api/widget` +
     `?agency=${encodeURIComponent(agency)}&color=${encodeURIComponent(color)}&lead_time=${encodeURIComponent(leadTime)}`;
 
   return (
@@ -32,7 +32,7 @@ export default async function WidgetPreviewPage({ searchParams }: Props) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Booking Widget Preview — Zyntune</title>
+        <title>Booking Widget Preview — upQue</title>
         <style>{`
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body {
@@ -62,7 +62,7 @@ export default async function WidgetPreviewPage({ searchParams }: Props) {
           }
           .preview-label span { width: 6px; height: 6px; background: #6366f1; border-radius: 50%; animation: pulse 1.5s infinite; }
           @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(0.85)} }
-          #zyntune-booking { width: 100%; max-width: 480px; }
+          #upque-booking { width: 100%; max-width: 480px; }
           .preview-footer {
             margin-top: 20px;
             font-size: 12px;
@@ -77,7 +77,7 @@ export default async function WidgetPreviewPage({ searchParams }: Props) {
         </div>
 
         {/* Widget container — script will mount into this */}
-        <div id="zyntune-booking"
+        <div id="upque-booking"
           data-agency={agency}
           data-color={color}
           data-lead-time={leadTime}
@@ -85,7 +85,7 @@ export default async function WidgetPreviewPage({ searchParams }: Props) {
 
         <p className="preview-footer">
           This widget is embedded on your website via{' '}
-          <a href="https://zyntune.site" rel="noopener noreferrer">zyntune.site</a>
+          <a href="https://upque.app" rel="noopener noreferrer">upque.app</a>
         </p>
 
         {/* Load the widget script */}

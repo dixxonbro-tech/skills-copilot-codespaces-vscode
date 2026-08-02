@@ -288,13 +288,13 @@ export default function EventOverview({ params }: { params: Promise<{ id: string
             </div>
           </motion.div>
 
-          {/* Planning triage (Zynn) */}
+          {/* Planning triage (iQue) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
             className="p-6 border border-white/10 rounded-2xl bg-white/[0.03] backdrop-blur-sm"
           >
             <h3 className="text-sm font-bold text-white flex items-center gap-2 mb-5">
-              <Bot className="w-4 h-4 text-purple-400" /> Zynn Triage Log
+              <Bot className="w-4 h-4 text-purple-400" /> iQue Triage Log
             </h3>
             <div className="space-y-3">
               {[
@@ -330,7 +330,7 @@ export default function EventOverview({ params }: { params: Promise<{ id: string
           </motion.div>
         </div>
 
-        {/* Right: budget + staff + Zynn insight ───────────────────────── */}
+        {/* Right: budget + staff + iQue insight ───────────────────────── */}
         <div className="space-y-6">
 
           {/* Budget */}
@@ -413,14 +413,14 @@ export default function EventOverview({ params }: { params: Promise<{ id: string
             </div>
           </motion.div>
 
-          {/* Zynn AI insight */}
+          {/* iQue insight */}
           <motion.div
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
             className="p-5 border border-indigo-500/20 rounded-2xl bg-indigo-500/5"
           >
             <div className="flex items-center gap-2 mb-3">
               <LogoIcon className="w-4 h-4 text-indigo-400" />
-              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Zynn AI</span>
+              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">iQue</span>
             </div>
             <p className="text-[12px] text-zinc-400 leading-relaxed">
               Current spend is tracking <span className="text-emerald-400 font-bold">12% below</span> comparable weddings at this stage.

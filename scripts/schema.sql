@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zyntune Supabase Schema
+-- upQue Supabase Schema
 -- =============================================================================
 -- Run this in your Supabase SQL Editor (Dashboard → SQL Editor → New query)
 -- This is idempotent: safe to re-run via CREATE TABLE IF NOT EXISTS, etc.
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS agencies (
   is_existing_company BOOLEAN   DEFAULT FALSE,
   has_website         BOOLEAN   DEFAULT FALSE,
   website_url         TEXT,
-  free_alias          TEXT      UNIQUE,  -- e.g. "acme" → acme.zyntune.com
+  free_alias          TEXT      UNIQUE,  -- e.g. "acme" → acme.upQue.com
 
   -- Subscription state (managed by Stripe webhook)
   stripe_customer_id         TEXT UNIQUE,
@@ -42,11 +42,11 @@ CREATE TABLE IF NOT EXISTS agencies (
 
   -- Profitability settings (mirrors Settings → Resilience & AI)
   min_margin_alert_pct       NUMERIC(5,2) DEFAULT 20.00,  -- alert threshold %
-  zynn_confidence_threshold  NUMERIC(5,2) DEFAULT 85.00,  -- auto-act threshold %
+  iQue AI_confidence_threshold  NUMERIC(5,2) DEFAULT 85.00,  -- auto-act threshold %
 
-  -- Zynn AI automation flags
-  zynn_auto_rsvp             BOOLEAN DEFAULT TRUE,
-  zynn_auto_timeline         BOOLEAN DEFAULT FALSE,
+  -- iQue AI AI automation flags
+  iQue AI_auto_rsvp             BOOLEAN DEFAULT TRUE,
+  iQue AI_auto_timeline         BOOLEAN DEFAULT FALSE,
 
   created_at  TIMESTAMPTZ DEFAULT NOW(),
   updated_at  TIMESTAMPTZ DEFAULT NOW()
@@ -125,8 +125,8 @@ CREATE TABLE IF NOT EXISTS events (
   guest_count     INTEGER           DEFAULT 0,
   budget          NUMERIC(12, 2)    DEFAULT 0,
 
-  -- Zynn AI notes (from NewEventModal "Notes for Zynn AI" field)
-  zynn_notes      TEXT,
+  -- iQue AI AI notes (from NewEventModal "Notes for iQue AI AI" field)
+  iQue AI_notes      TEXT,
 
   -- Financials (live-computed, cached for performance)
   total_revenue   NUMERIC(12, 2)    DEFAULT 0,
@@ -179,7 +179,7 @@ CREATE TABLE IF NOT EXISTS vendors (
   -- Stripe Connect (for vendor payouts in Financials → Pending Vendor Payouts)
   stripe_connect_account_id TEXT,
 
-  -- Linked Zyntune profile (if this vendor is also a platform user)
+  -- Linked upQue profile (if this vendor is also a platform user)
   profile_id      UUID                 REFERENCES profiles(id) ON DELETE SET NULL,
 
   notes           TEXT,
@@ -217,7 +217,7 @@ CREATE TABLE IF NOT EXISTS ledger_items (
   type            ledger_type_enum     NOT NULL,
   status          ledger_status_enum   NOT NULL DEFAULT 'pending',
 
-  -- Margin impact (pre-computed for Zynn AI margin warnings)
+  -- Margin impact (pre-computed for iQue AI AI margin warnings)
   margin_impact   NUMERIC(6, 3)        DEFAULT 0,
 
   -- Stripe payout tracking
@@ -358,22 +358,22 @@ CREATE TABLE IF NOT EXISTS support_messages (
 
 
 -- =============================================================================
--- 11. ZYNN AI LOG  (Zynn AI interactions / task generations)
+-- 11. iQue AI AI LOG  (iQue AI AI interactions / task generations)
 -- =============================================================================
-CREATE TYPE zynn_action_enum AS ENUM (
+CREATE TYPE iQue AI_action_enum AS ENUM (
   'task_generated', 'email_drafted', 'margin_alert',
   'vendor_scout', 'timeline_update', 'rsvp_update', 'query'
 );
 
-CREATE TABLE IF NOT EXISTS zynn_log (
+CREATE TABLE IF NOT EXISTS iQue AI_log (
   id              UUID               PRIMARY KEY DEFAULT uuid_generate_v4(),
   agency_id       UUID               NOT NULL REFERENCES agencies(id) ON DELETE CASCADE,
   event_id        UUID               REFERENCES events(id) ON DELETE SET NULL,
   triggered_by    UUID               REFERENCES profiles(id) ON DELETE SET NULL,
 
-  action          zynn_action_enum   NOT NULL,
+  action          iQue AI_action_enum   NOT NULL,
   prompt          TEXT,              -- user's prompt / system trigger
-  response        TEXT,              -- Zynn's output
+  response        TEXT,              -- iQue AI's output
   confidence      NUMERIC(5,2),      -- 0–100
   was_auto_applied BOOLEAN           DEFAULT FALSE,
 
@@ -439,7 +439,7 @@ CREATE TABLE IF NOT EXISTS booking_leads (
 
 
 -- =============================================================================
--- 14. TASKS  (Zynn-generated task list shown on dashboard)
+-- 14. TASKS  (iQue AI-generated task list shown on dashboard)
 -- =============================================================================
 CREATE TYPE task_status_enum AS ENUM ('Pending', 'In Progress', 'Completed', 'Cancelled');
 
@@ -456,7 +456,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   due_date    DATE,
 
   -- Source
-  is_zynn_generated BOOLEAN      DEFAULT FALSE,
+  is_iQue AI_generated BOOLEAN      DEFAULT FALSE,
 
   created_at  TIMESTAMPTZ        DEFAULT NOW(),
   updated_at  TIMESTAMPTZ        DEFAULT NOW()
@@ -498,9 +498,9 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status            ON tasks (status);
 CREATE INDEX IF NOT EXISTS idx_booking_leads_agency_id ON booking_leads (agency_id);
 CREATE INDEX IF NOT EXISTS idx_booking_leads_status    ON booking_leads (status);
 
--- Zynn log
-CREATE INDEX IF NOT EXISTS idx_zynn_log_agency_id      ON zynn_log (agency_id);
-CREATE INDEX IF NOT EXISTS idx_zynn_log_event_id       ON zynn_log (event_id);
+-- iQue AI log
+CREATE INDEX IF NOT EXISTS idx_iQue AI_log_agency_id      ON iQue AI_log (agency_id);
+CREATE INDEX IF NOT EXISTS idx_iQue AI_log_event_id       ON iQue AI_log (event_id);
 
 
 -- =============================================================================
@@ -556,7 +556,7 @@ ALTER TABLE inventory_reservations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE support_tickets   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE support_messages  ENABLE ROW LEVEL SECURITY;
-ALTER TABLE zynn_log          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE iQue AI_log          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dj_setlists       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dj_tracks         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE booking_leads     ENABLE ROW LEVEL SECURITY;
@@ -585,7 +585,7 @@ DECLARE
 BEGIN
   FOREACH tbl IN ARRAY ARRAY[
     'events', 'vendors', 'ledger_items', 'inventory_items', 'decor_kits', 
-    'documents', 'support_tickets', 'zynn_log', 'booking_leads', 'tasks'
+    'documents', 'support_tickets', 'iQue AI_log', 'booking_leads', 'tasks'
   ] LOOP
     EXECUTE format(
       'DROP POLICY IF EXISTS "agency_scope_%I" ON %I;

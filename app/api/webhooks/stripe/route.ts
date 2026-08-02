@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
  * Register this endpoint in your Stripe dashboard:
  *   https://dashboard.stripe.com/webhooks
  *
- * Endpoint URL (production):  https://zyntune.site/api/webhooks/stripe
+ * Endpoint URL (production):  https://upque.app/api/webhooks/stripe
  * Endpoint URL (local):       Use `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
  *
  * Required env var: STRIPE_WEBHOOK_SECRET (whsec_...)

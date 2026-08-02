@@ -468,11 +468,11 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      {/* ── Zynn Footer Intelligence ────────────────────────────────────── */}
+      {/* ── iQue Footer Intelligence ────────────────────────────────────── */}
       <div className="p-5 border border-indigo-500/20 rounded-2xl bg-indigo-500/5 flex items-start gap-3">
         <LogoIcon className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
         <p className="text-xs text-zinc-400 leading-relaxed">
-          <span className="text-indigo-300 font-bold">Zynn Intelligence: </span>
+          <span className="text-indigo-300 font-bold">iQue Intelligence: </span>
           Current time is <span className="font-bold text-white">{nowDisplay}</span>.
           {nowMins < parseTime('15:30') ? (
             <> All ceremony cues are <span className="text-emerald-400 font-bold">on schedule</span>. No action required.</>

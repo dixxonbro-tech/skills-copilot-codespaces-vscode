@@ -11,7 +11,7 @@ const templateSchema = z.object({
   is_public: z.boolean().optional(),
   thumbnail_url: z.string().url().optional().nullable().or(z.literal('')),
   config: z.record(z.string(), z.any()).optional().nullable(),
-  source: z.enum(['custom', 'zyntune', 'community', 'import']).optional(),
+  source: z.enum(['custom', 'upque', 'community', 'import']).optional(),
 }).strict();
 
 const templateUpdateSchema = templateSchema.partial().extend({

@@ -17,14 +17,14 @@ async function getUser(req: Request) {
 const chatSchema = z.object({
   message: z.string().min(1, 'Message required').max(2000),
   history: z.array(z.object({
-    from: z.enum(['user', 'zynn']),
+    from: z.enum(['user', 'iQue']),
     text: z.string()
   })).max(50).optional().default([]),
 });
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? '');
 
-const ZYNN_SYSTEM_PROMPT = `You are Zynn, the intelligent AI assistant built into the Zyntune event management platform. You are sharp, professional, and concise — you speak like a seasoned event coordinator who also knows business strategy and technology.
+const iQue_SYSTEM_PROMPT = `You are iQue, the intelligent AI assistant built into the upQue event management platform. You are sharp, professional, and concise — you speak like a seasoned event coordinator who also knows business strategy and technology.
 
 Your personality:
 - Warm but efficient. You get to the point.
@@ -32,7 +32,7 @@ Your personality:
 - You're an expert in event planning, vendor management, client communication, contracts, and business operations.
 - You refer to the platform features naturally: timeline, run-of-show, vendor roster, client portal, payment schedules, etc.
 
-Your capabilities in Zyntune:
+Your capabilities in upQue:
 - Answer questions about active events, vendors, finances, and timelines
 - Help draft client emails, contracts, and event briefs
 - Suggest automation rules and best practices
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
-          const demo = `I'm Zynn, your AI event coordinator! 🎯 It looks like the Gemini API key isn't configured yet — add your \`GEMINI_API_KEY\` to \`.env.local\` to unlock real AI responses. Once connected, I can help you draft contracts, analyze your financials, answer questions about active events, and much more.`;
+          const demo = `I'm iQue, your AI event coordinator! 🎯 It looks like the Gemini API key isn't configured yet — add your \`GEMINI_API_KEY\` to \`.env.local\` to unlock real AI responses. Once connected, I can help you draft contracts, analyze your financials, answer questions about active events, and much more.`;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: demo })}\n\n`));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     const model = genAI.getGenerativeModel({
       model: 'gemini-2.0-flash',
-      systemInstruction: ZYNN_SYSTEM_PROMPT,
+      systemInstruction: iQue_SYSTEM_PROMPT,
       safetySettings: [
         { category: HarmCategory.HARM_CATEGORY_HARASSMENT,        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
         { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,       threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err) {
-    console.error('[Zynn AI] Error:', err);
+    console.error('[iQue] Error:', err);
     return new Response(JSON.stringify({ error: 'AI service error' }), { status: 500 });
   }
 }

@@ -13,7 +13,7 @@ export function getStripeServer(): Stripe {
     if (!key) throw new Error('STRIPE_SECRET_KEY is not set');
     _stripeInstance = new Stripe(key, {
       apiVersion: '2026-03-25.dahlia',
-      appInfo: { name: 'Zyntune', version: '0.1.0' },
+      appInfo: { name: 'upQue', version: '0.1.0' },
     });
   }
   return _stripeInstance;

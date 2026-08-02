@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
- * Zyntune Auth Proxy (Next.js 16 — renamed from "middleware")
+ * upQue Auth Proxy (Next.js 16 — renamed from "middleware")
  * - Unauthenticated users hitting /dashboard/* → redirected to /login
  * - Authenticated users hitting /login → redirected to their home
  * - Public routes (landing, /login, /api/*) pass through

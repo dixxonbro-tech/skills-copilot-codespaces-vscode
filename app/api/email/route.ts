@@ -85,7 +85,7 @@ export async function POST(req: Request) {
           eventName,
           eventDate: eventDate ?? "TBD",
           role,
-          contactEmail: contactEmail ?? "support@zyntune.site",
+          contactEmail: contactEmail ?? "support@upque.app",
         });
         const id = await sendEmail({ to, subject, html });
         return NextResponse.json({ success: true, id });
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal server error";
-    console.error("[Zynn Email API]", message);
+    console.error("[iQue Email API]", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

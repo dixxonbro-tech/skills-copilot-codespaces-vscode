@@ -296,7 +296,7 @@ export default function ClientPortalPage() {
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
               <LogoIcon className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-[16px] text-white tracking-tight">Zyntune</span>
+            <span className="font-bold text-[16px] text-white tracking-tight">upQue</span>
             <span className="hidden sm:inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-[10px] font-bold text-rose-300 uppercase tracking-widest">
               <Heart className="w-2.5 h-2.5" />
               Client Portal
@@ -356,7 +356,7 @@ export default function ClientPortalPage() {
           {[
             { icon: Shield,       label: 'Secure & private',       color: 'text-emerald-400' },
             { icon: Star,         label: 'Real-time updates',       color: 'text-amber-400'  },
-            { icon: CheckCircle2, label: 'Powered by Zynn AI',      color: 'text-indigo-400' },
+            { icon: CheckCircle2, label: 'Powered by iQue',      color: 'text-indigo-400' },
           ].map(({ icon: Icon, label, color }) => (
             <div key={label} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07]">
               <Icon className={`w-3.5 h-3.5 ${color}`} />
@@ -409,7 +409,7 @@ export default function ClientPortalPage() {
           </p>
           <div className="flex items-center gap-1.5 text-[11px] text-zinc-700">
             <Shield className="w-3 h-3" />
-            Secured by Zyntune · Powered by Stripe
+            Secured by upQue · Powered by Stripe
           </div>
         </motion.div>
       </main>

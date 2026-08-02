@@ -8,7 +8,7 @@ const steps = [
     step: '01',
     icon: UserPlus,
     title: 'Onboard Your Team',
-    description: 'Create your agency, invite coordinators, and configure roles in under 5 minutes. Zynn AI pre-populates templates tailored to your event types.',
+    description: 'Create your agency, invite coordinators, and configure roles in under 5 minutes. iQue pre-populates templates tailored to your event types.',
     gradient: 'from-indigo-500 to-blue-500',
   },
   {

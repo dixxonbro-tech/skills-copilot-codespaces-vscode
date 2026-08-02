@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export default function ToastContainer() {
-  const { toasts, removeToast } = useAppStore();
+  const { toasts = [], removeToast } = useAppStore();
 
   return (
     <div className="fixed bottom-8 right-8 z-[100] flex flex-col gap-3 pointer-events-none">

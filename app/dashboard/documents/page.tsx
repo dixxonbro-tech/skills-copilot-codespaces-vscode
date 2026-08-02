@@ -111,8 +111,8 @@ export default function DocumentsPage() {
     addToast(`"${name}" moved to trash.`, 'info');
   };
 
-  const handleDraftWithZynn = (doc: Document) => {
-    addToast(`✨ Zynn is generating a draft for "${doc.name}"…`, 'info');
+  const handleDraftWithIQue = (doc: Document) => {
+    addToast(`✨ iQue is generating a draft for "${doc.name}"…`, 'info');
   };
 
   const handleRequestSignature = (doc: Document) => {
@@ -257,10 +257,10 @@ export default function DocumentsPage() {
                     <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                       {doc.status === 'Draft' && role !== 'Client' && (
                         <button
-                          onClick={() => handleDraftWithZynn(doc)}
+                          onClick={() => handleDraftWithIQue(doc)}
                           className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-bold transition-all flex items-center gap-1"
                         >
-                          <LogoIcon className="w-3 h-3" /> Draft with Zynn
+                          <LogoIcon className="w-3 h-3" /> Draft with iQue
                         </button>
                       )}
                       {(doc.status === 'Draft' || doc.status === 'Sent') && role !== 'Client' && (
@@ -364,7 +364,7 @@ export default function DocumentsPage() {
         </p>
         <div className="flex items-center gap-2">
           <LogoIcon className="w-3 h-3 text-indigo-400" />
-          <p className="text-[10px] text-zinc-500">Zynn can auto-generate contracts and invoices from event data</p>
+          <p className="text-[10px] text-zinc-500">iQue can auto-generate contracts and invoices from event data</p>
         </div>
       </div>
     </div>

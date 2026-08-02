@@ -227,7 +227,7 @@ interface EmailModalProps {
 function EmailModal({ lead, onClose }: EmailModalProps) {
   const [subject, setSubject] = useState('Following up on your event inquiry');
   const [message, setMessage] = useState(
-    `Hi ${lead.clientName},\n\nThank you for reaching out about your ${lead.eventType} event! We'd love to learn more about your vision and discuss how we can make it unforgettable.\n\nWould you be available for a quick call this week?\n\nBest,\nThe Zyntune Team`
+    `Hi ${lead.clientName},\n\nThank you for reaching out about your ${lead.eventType} event! We'd love to learn more about your vision and discuss how we can make it unforgettable.\n\nWould you be available for a quick call this week?\n\nBest,\nThe upQue Team`
   );
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
@@ -578,7 +578,7 @@ function exportCSV(leads: Lead[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `zyntune-leads-${new Date().toISOString().split('T')[0]}.csv`;
+  a.download = `upque-leads-${new Date().toISOString().split('T')[0]}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

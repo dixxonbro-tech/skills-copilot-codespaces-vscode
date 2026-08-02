@@ -1,20 +1,26 @@
+import { createBrowserClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 /**
- * Lazily-initialized browser client.
+ * Browser / client-side Supabase client.
  *
- * We intentionally do NOT create the client at module-evaluation time because
- * `createClient` validates the URL immediately (calls `new URL(url)`) and will
- * throw `ERR_INVALID_URL` during the Next.js production build when
- * NEXT_PUBLIC_SUPABASE_URL is not yet available in the build environment.
+ * IMPORTANT: Uses `createBrowserClient` from `@supabase/ssr` instead of
+ * `createClient` from `@supabase/supabase-js`.
  *
- * Instead, we expose a `getSupabase()` factory that is only called at
- * runtime (inside event handlers, useEffect, etc.) when the env vars are
- * guaranteed to be present.
+ * The critical difference:
+ *  - `createClient`      → stores session in localStorage ONLY
+ *  - `createBrowserClient` → stores session in cookies AND localStorage
+ *
+ * Cookies are the only storage mechanism that Next.js Server Actions and Route
+ * Handlers can read. Using `createBrowserClient` ensures that after a user
+ * signs in or signs up on the client, the resulting session is immediately
+ * accessible to server-side code (e.g. `completeOnboarding` server action).
+ *
+ * Without this, you get: "Auth session missing!" in server actions even though
+ * the user appears to be signed in on the client.
  */
 let _client: SupabaseClient | null = null;
 
-/** Browser / client-side Supabase client (lazy singleton). */
 export function getSupabase(): SupabaseClient {
   if (!_client) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -24,16 +30,15 @@ export function getSupabase(): SupabaseClient {
         'Missing Supabase env vars: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set.'
       );
     }
-    _client = createClient(url, key);
+    // createBrowserClient handles cookie storage automatically — no extra config needed.
+    _client = createBrowserClient(url, key);
   }
   return _client;
 }
 
 /**
- * Convenience re-export for backwards compatibility.
- * Prefer calling `getSupabase()` directly in new code.
- *
- * @deprecated Use `getSupabase()` to avoid build-time URL validation errors.
+ * Convenience proxy for backwards compatibility.
+ * All existing `import { supabase } from '@/lib/supabase'` calls continue to work.
  */
 export const supabase = new Proxy({} as SupabaseClient, {
   get(_target, prop) {

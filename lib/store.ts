@@ -5,7 +5,7 @@ export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor'
 export type SubscriptionTier = 'none' | 'Z1' | 'Z3';
 export type SubscriptionStatus = 'active' | 'inactive' | 'past_due' | 'canceled' | 'trialing';
 
-// ── Zynn Automation Settings ──────────────────────────────────────────────────
+// ── iQue Automation Settings ──────────────────────────────────────────────────
 
 export type AutomationSection =
   | 'events'
@@ -30,9 +30,9 @@ export interface AutomationSectionConfig {
   automations: AutomationItem[];
 }
 
-export type ZynnAutomations = Record<AutomationSection, AutomationSectionConfig>;
+export type iQueAutomations = Record<AutomationSection, AutomationSectionConfig>;
 
-export const DEFAULT_AUTOMATIONS: ZynnAutomations = {
+export const DEFAULT_AUTOMATIONS: iQueAutomations = {
   events: {
     id: 'events',
     label: 'Event Pipeline',
@@ -132,9 +132,9 @@ interface AgencyState {
   /** Minimum margin % alert threshold (set in Settings → Resilience & AI) */
   minMarginAlertPct: number;
   setMinMarginAlertPct: (pct: number) => void;
-  /** Zynn AI confidence threshold for auto-acting (0–100) */
-  zynnConfidenceThreshold: number;
-  setZynnConfidenceThreshold: (pct: number) => void;
+  /** iQue confidence threshold for auto-acting (0–100) */
+  iQueConfidenceThreshold: number;
+  setIQueConfidenceThreshold: (pct: number) => void;
 }
 
 interface SyncState {
@@ -170,7 +170,7 @@ export interface Toast {
 }
 
 interface AutomationState {
-  zynnAutomations: ZynnAutomations;
+  iQueAutomations: iQueAutomations;
   toggleSection: (section: AutomationSection) => void;
   toggleAutomation: (section: AutomationSection, automationId: string) => void;
   isAutomationPanelOpen: boolean;
@@ -240,8 +240,8 @@ export const useAppStore = create<AppState>()(
       setSubscriptionStatus: (subscriptionStatus) => set({ subscriptionStatus }),
       minMarginAlertPct: 20,
       setMinMarginAlertPct: (minMarginAlertPct) => set({ minMarginAlertPct }),
-      zynnConfidenceThreshold: 85,
-      setZynnConfidenceThreshold: (zynnConfidenceThreshold) => set({ zynnConfidenceThreshold }),
+      iQueConfidenceThreshold: 85,
+      setIQueConfidenceThreshold: (iQueConfidenceThreshold) => set({ iQueConfidenceThreshold }),
 
       // Sync / resilience state
       isOnline: true,
@@ -261,36 +261,36 @@ export const useAppStore = create<AppState>()(
       dashboardPreferences: null,
       setDashboardPreferences: (dashboardPreferences) => set({ dashboardPreferences }),
 
-      // Zynn Automation Settings
-      zynnAutomations: DEFAULT_AUTOMATIONS,
+      // iQue Automation Settings
+      iQueAutomations: DEFAULT_AUTOMATIONS,
       isAutomationPanelOpen: false,
       setAutomationPanelOpen: (isAutomationPanelOpen) => set({ isAutomationPanelOpen }),
       toggleSection: (section) => {
         set((state) => ({
-          zynnAutomations: {
-            ...state.zynnAutomations,
+          iQueAutomations: {
+            ...state.iQueAutomations,
             [section]: {
-              ...state.zynnAutomations[section],
-              enabled: !state.zynnAutomations[section].enabled,
+              ...state.iQueAutomations[section],
+              enabled: !state.iQueAutomations[section].enabled,
             },
           },
         }));
         // Debounced persist — avoids hammering the API on rapid clicks
-        schedulePersistAutomations(get().zynnAutomations);
+        schedulePersistAutomations(get().iQueAutomations);
       },
       toggleAutomation: (section, automationId) => {
         set((state) => ({
-          zynnAutomations: {
-            ...state.zynnAutomations,
+          iQueAutomations: {
+            ...state.iQueAutomations,
             [section]: {
-              ...state.zynnAutomations[section],
-              automations: state.zynnAutomations[section].automations.map((a) =>
+              ...state.iQueAutomations[section],
+              automations: state.iQueAutomations[section].automations.map((a) =>
                 a.id === automationId ? { ...a, enabled: !a.enabled } : a
               ),
             },
           },
         }));
-        schedulePersistAutomations(get().zynnAutomations);
+        schedulePersistAutomations(get().iQueAutomations);
       },
 
       // Toasts
@@ -327,7 +327,7 @@ export const useAppStore = create<AppState>()(
       closeTaskModal: () => set({ isTaskModalOpen: false, editingTask: null }),
     }),
     {
-      name: 'zyntune-storage',
+      name: 'upque-storage',
       storage: createJSONStorage(() => {
         if (typeof window !== 'undefined') {
           return localStorage;
