@@ -7,9 +7,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   LayoutDashboard, CalendarDays, DollarSign, Users, CreditCard,
-  FileText, PieChart, FileBarChart, LayoutTemplate, HelpCircle,
+  FileText, PieChart, FileBarChart, HelpCircle,
   Settings, ChevronRight, Clock, ShieldCheck, Calendar,
-  MessageSquare, Radio, UserCheck, X,
+  MessageSquare, Radio, UserCheck, X, FolderOpen,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
 import ProfileSheet from './ProfileSheet';
@@ -37,9 +37,7 @@ const navItems: NavItem[] = [
   { name: 'Staff Management', href: '/dashboard/settings/staff-management', icon: ShieldCheck,     roles: ['Mastermind'] },
   { name: 'Financials',       href: '/dashboard/financials',                icon: CreditCard,      roles: ['Mastermind'] },
   { name: 'Payments',         href: '/dashboard/payments',                  icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },
-  { name: 'Contracts',        href: '/dashboard/contracts',                 icon: FileText,        roles: ['Mastermind', 'Coordinator'] },
-  { name: 'Documents',        href: '/dashboard/documents',                 icon: FileText,        roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
-  { name: 'Templates',        href: '/dashboard/templates',                 icon: LayoutTemplate,  roles: ['Mastermind', 'Coordinator'], badge: 'NEW', badgeColor: 'emerald' },
+  { name: 'Documents',        href: '/dashboard/documents',                 icon: FolderOpen,      roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
   { name: 'Analytics',        href: '/dashboard/analytics',                 icon: PieChart,        roles: ['Mastermind', 'Coordinator'] },
   { name: 'Reports',          href: '/dashboard/reports',                   icon: FileBarChart,    roles: ['Mastermind'] },
   { name: 'Collab Station',   href: '/dashboard/events',                    icon: MessageSquare,   roles: ['Client'] },
