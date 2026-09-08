@@ -1,6 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/adminVCAuth';
+import {
+  MAINTENANCE_ENABLED,
+  MAINTENANCE_BYPASS_COOKIE,
+  maintenanceHtml,
+} from '@/lib/maintenance';
 
 /**
  * upQue Proxy (Next.js 16 — the single routing/auth file)
@@ -14,6 +19,40 @@ export async function proxy(request: NextRequest) {
   const url      = request.nextUrl.clone();
   const hostname = request.headers.get('host') ?? '';
   const { pathname } = url;
+
+  // ── 0. Maintenance mode — every host, every page (API routes are excluded
+  //       by the matcher below, so Stripe webhooks and crons keep running) ───
+  if (MAINTENANCE_ENABLED) {
+    const bypassSecret = process.env.MAINTENANCE_BYPASS;
+    const bypassQuery  = url.searchParams.get('bypass');
+    const hasBypass    = Boolean(bypassSecret) && (
+      bypassQuery === bypassSecret ||
+      request.cookies.get(MAINTENANCE_BYPASS_COOKIE)?.value === bypassSecret
+    );
+
+    if (!hasBypass) {
+      return new NextResponse(maintenanceHtml, {
+        status: 503,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store, must-revalidate',
+          'retry-after': '3600',
+        },
+      });
+    }
+
+    if (bypassSecret && bypassQuery === bypassSecret) {
+      url.searchParams.delete('bypass');
+      const bypassResponse = NextResponse.redirect(url);
+      bypassResponse.cookies.set(MAINTENANCE_BYPASS_COOKIE, bypassSecret, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: true,
+        path: '/',
+      });
+      return bypassResponse;
+    }
+  }
 
   // ── 1. vc.upque.app → Vendor Community public directory ──────────────────
   if (hostname.includes('vc.upque.app')) {
