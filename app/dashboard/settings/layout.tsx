@@ -14,6 +14,8 @@ import {
   CalendarSync, Bot, ChevronRight, LogOut, ArrowLeft, Calendar, X,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { PlanLockBadge } from '@/components/billing/PlanGate';
+import { useEntitlements } from '@/lib/useEntitlements';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 
@@ -45,8 +47,8 @@ const SETTINGS_NAV = [
   {
     group: 'Team',
     items: [
-      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management', icon: Users,    desc: 'Employees, hire dates, roles'     },
-      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',  icon: Shield,       desc: 'Access control per role'          },
+      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management', icon: Users,    desc: 'Employees, hire dates, roles',    feature: 'event_staff_manager' as const },
+      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',  icon: Shield,       desc: 'Access control per role',         feature: 'staff_permissions' as const },
     ],
   },
   {
@@ -72,6 +74,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const pathname = usePathname();
   const router = useRouter();
   const { addToast, activeEventId, setActiveEventId } = useAppStore();
+  const { has } = useEntitlements();
 
   const activeEvent = activeEventId ? SETTINGS_EVENT_LOOKUP[activeEventId] : null;
 
@@ -122,7 +125,12 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
             <div key={group}>
               <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest px-3 mb-1.5">{group}</p>
               <div className="space-y-0.5">
-                {items.map(({ label, href, icon: Icon, desc }) => {
+                {items.map((item) => {
+                  const { label, href, icon: Icon, desc } = item;
+                  // A1-only sections stay visible but carry a lock badge, so the
+                  // capability is discoverable rather than silently missing.
+                  const feature = 'feature' in item ? item.feature : undefined;
+                  const locked = feature ? !has(feature) : false;
                   const active = pathname === href || (href !== '/dashboard/settings' && pathname.startsWith(href));
                   return (
                     <Link
@@ -136,7 +144,10 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                     >
                       <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-400' : 'text-zinc-600 group-hover:text-zinc-400'}`} />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold truncate">{label}</p>
+                        <p className="text-xs font-semibold truncate flex items-center gap-1.5">
+                          <span className="truncate">{label}</span>
+                          {locked && <PlanLockBadge />}
+                        </p>
                         <p className={`text-[9px] truncate ${active ? 'text-indigo-400/60' : 'text-zinc-700 group-hover:text-zinc-600'}`}>{desc}</p>
                       </div>
                       {active && <ChevronRight className="w-3 h-3 text-indigo-500 shrink-0" />}

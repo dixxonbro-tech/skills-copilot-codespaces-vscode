@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { z } from 'zod';
+import {
+  getEntitlementsForOwner,
+  checkEventStaffCapacity,
+  featureDenialResponse,
+} from '@/lib/entitlements';
 
 const inviteSchema = z.object({
   email: z.string().email('Email is required'),
@@ -8,6 +13,10 @@ const inviteSchema = z.object({
   permission: z.enum(['event_editor', 'assistant', 'view_only']).optional(),
   name: z.string().optional(),
 });
+
+function getToken(req: Request) {
+  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+}
 
 export async function POST(req: Request) {
   try {
@@ -26,6 +35,29 @@ export async function POST(req: Request) {
     const { email, role, permission, name } = parsed.data;
 
     const admin = getSupabaseAdmin();
+
+    // This endpoint sends real invitation emails, so it must be authenticated.
+    const { data: { user }, error: authError } = await admin.auth.getUser(getToken(req));
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Invited event staff count against the plan's payroll allowance, otherwise
+    // the cap on POST /api/staff could be bypassed by inviting instead.
+    const entitlements = await getEntitlementsForOwner(admin, user.id);
+
+    // Gate before the invitation email goes out — an SP1 customer must not be
+    // able to email a staff invite for a feature they cannot use.
+    const denied = featureDenialResponse(entitlements, 'event_staff_manager');
+    if (denied) return denied;
+
+    const capacity = await checkEventStaffCapacity(admin, entitlements, role);
+    if (!capacity.allowed) {
+      return NextResponse.json(
+        { error: capacity.error, limit: capacity.limit, current: capacity.current, plan: entitlements.tier },
+        { status: capacity.status }
+      );
+    }
 
     // Invite user via Supabase Auth (sends magic link email)
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
@@ -47,7 +79,11 @@ export async function POST(req: Request) {
         permission,
         status: 'invited',
         active: false,
-        owner_id: null,
+        // staff.owner_id is NOT NULL, so the previous `null` here made every
+        // invite insert fail after the invitation email had already been sent.
+        // The inviting mastermind owns the row until the invitee signs up.
+        owner_id: user.id,
+        agency_id: entitlements.agencyId,
       })
       .select()
       .single();

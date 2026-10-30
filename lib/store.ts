@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
 export type UserRole = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor';
-export type SubscriptionTier = 'none' | 'Z1' | 'Z3';
+export type SubscriptionTier = 'none' | 'SP1' | 'A1' | 'Z1' | 'Z3';
 export type SubscriptionStatus = 'active' | 'inactive' | 'past_due' | 'canceled' | 'trialing';
 
 // ── iQue Automation Settings ──────────────────────────────────────────────────

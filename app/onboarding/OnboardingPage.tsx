@@ -189,8 +189,11 @@ export default function OnboardingPage() {
   }, [setAgencyName]);
 
   // ── Pricing → free tier advances locally; paid tiers hit Stripe ───────────
-  const handlePricingSelect = useCallback(async (tier: string) => {
-    if (tier === 'free') {
+  const handlePricingSelect = useCallback(async (
+    planId: string,
+    options?: { interval?: 'monthly' | 'annual'; billingDay?: number | null }
+  ) => {
+    if (planId === 'free') {
       setStep('importing');
       return;
     }
@@ -204,7 +207,11 @@ export default function OnboardingPage() {
           'Content-Type': 'application/json',
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
         },
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({
+          plan: planId,
+          interval: options?.interval ?? 'monthly',
+          billingDay: options?.billingDay ?? null,
+        }),
       });
       const data = await res.json();
       if (data?.url) {

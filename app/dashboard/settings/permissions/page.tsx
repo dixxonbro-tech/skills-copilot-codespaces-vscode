@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Eye, Edit3, UserCheck, Lock, Unlock, Save } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { PlanGate } from '@/components/billing/PlanGate';
 
 type RoleName = 'Mastermind' | 'Coordinator' | 'DJ' | 'Client' | 'Vendor';
 type Feature = keyof typeof FEATURE_MATRIX[RoleName];
@@ -50,7 +51,22 @@ const ROLE_COLORS: Record<RoleName, string> = {
 
 const ROLES: RoleName[] = ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'];
 
+/**
+ * Staff roles & permissions is an A1 capability, so the whole page sits behind
+ * the plan gate. SP1 customers get the upgrade prompt instead of a matrix they
+ * cannot use.
+ */
 export default function PermissionsPage() {
+  return (
+    <div className="max-w-5xl mx-auto pb-20">
+      <PlanGate feature="staff_permissions">
+        <PermissionsMatrix />
+      </PlanGate>
+    </div>
+  );
+}
+
+function PermissionsMatrix() {
   const { addToast } = useAppStore();
   const [matrix, setMatrix] = useState<PermMatrix>(FEATURE_MATRIX);
   const [saved, setSaved] = useState(false);

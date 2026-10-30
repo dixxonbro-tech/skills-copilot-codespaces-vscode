@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendEmail, paymentReceivedTemplate, paymentFailedTemplate } from "@/lib/email";
 import Stripe from "stripe";
 import { logger } from "@/lib/logger";
+import { planFromPriceId, planByCode, isValidBillingDay } from "@/lib/plans";
 
 /**
  * Stripe Webhook Handler
@@ -17,20 +18,22 @@ import { logger } from "@/lib/logger";
  * Required env var: STRIPE_WEBHOOK_SECRET (whsec_...)
  *
  * Events handled:
- *  - checkout.session.completed       → provision agency subscription
+ *  - checkout.session.completed       → provision agency subscription,
+ *                                       confirm event deposit, or record
+ *                                       a client invoice payment
  *  - customer.subscription.created   → sync subscription state
  *  - customer.subscription.updated   → sync subscription state + tier
  *  - customer.subscription.deleted   → mark subscription canceled
  *  - invoice.payment_failed           → flag past_due status
  */
 
-// Maps Stripe Price IDs → our internal tier names
-function tierFromPriceId(priceId: string): "Z1" | "Z3" | null {
-  const z1 = process.env.STRIPE_PRICE_ID_Z1;
-  const z3 = process.env.STRIPE_PRICE_ID_Z3;
-  if (priceId === z1) return "Z1";
-  if (priceId === z3) return "Z3";
-  return null;
+/**
+ * Maps a Stripe Price ID to the plan code stored in agencies.subscription_tier.
+ * Resolution (including legacy Z1/Z3 price IDs) lives in lib/plans.ts so pricing
+ * has exactly one source of truth.
+ */
+function tierFromPriceId(priceId: string): "SP1" | "A1" | null {
+  return planFromPriceId(priceId)?.plan.code ?? null;
 }
 
 export async function POST(req: Request) {
@@ -119,7 +122,250 @@ export async function POST(req: Request) {
           break;
         }
 
-        // ── SUBSCRIPTION PAYMENT (existing logic) ─────────────────────────
+        // ── CLIENT INVOICE PAYMENT ────────────────────────────────────────
+        // A client pays an invoice through Checkout. Record the money, then
+        // release the event's vendor payouts for processing.
+        //
+        // Previously lived in the Supabase `stripe-checkout-webhook` edge
+        // function, which was retired 2026-08-13 (it was unreachable: Stripe
+        // POSTs were rejected by verify_jwt and no endpoint pointed at it).
+        //
+        // Requires session metadata: { payment_type: 'invoice', invoice_id }
+        // `agency_id` is optional — it is read off the invoice when absent.
+        if (paymentType === "invoice" || session.metadata?.invoice_id) {
+          const invoiceId = session.metadata?.invoice_id;
+
+          if (!invoiceId) {
+            console.warn("[Stripe Webhook] invoice checkout missing invoice_id in metadata");
+            break;
+          }
+
+          // The invoice is the source of truth for agency/event linkage, so we
+          // never trust metadata alone.
+          const { data: invoice, error: lookupError } = await db
+            .from("invoices")
+            .select("id, agency_id, event_id, total_amount, status")
+            .eq("id", invoiceId)
+            .maybeSingle();
+
+          if (lookupError) {
+            console.error("[Stripe Webhook] Invoice lookup failed:", lookupError.message);
+            break;
+          }
+          if (!invoice) {
+            console.warn(`[Stripe Webhook] No invoice found for id ${invoiceId} — ignoring`);
+            break;
+          }
+
+          // Idempotency: Stripe retries deliveries, and transaction_id is the
+          // Checkout Session id, so a replay must not double-record a payment.
+          const { data: alreadyRecorded } = await db
+            .from("payments")
+            .select("id")
+            .eq("transaction_id", session.id)
+            .maybeSingle();
+
+          if (alreadyRecorded) {
+            logger.info('[Stripe Webhook]', `Invoice payment for session ${session.id} already recorded — skipping`);
+            break;
+          }
+
+          const amountPaid = (session.amount_total ?? 0) / 100;
+
+          // 1. Record the payment
+          const { error: paymentError } = await db.from("payments").insert({
+            invoice_id:     invoice.id,
+            agency_id:      session.metadata?.agency_id ?? invoice.agency_id,
+            amount_paid:    amountPaid,
+            payment_method: "stripe",
+            transaction_id: session.id,
+          });
+
+          if (paymentError) {
+            // Bail out before touching invoice/vendor state so a retry can
+            // reprocess the whole branch cleanly.
+            console.error("[Stripe Webhook] Failed to record invoice payment:", paymentError.message);
+            break;
+          }
+
+          // 2. Settle the invoice — 'paid' only once the balance is covered,
+          //    otherwise 'partial' so deposits and instalments read correctly.
+          const { data: allPayments } = await db
+            .from("payments")
+            .select("amount_paid")
+            .eq("invoice_id", invoice.id);
+
+          const totalPaid = (allPayments ?? []).reduce(
+            (sum, p) => sum + Number(p.amount_paid ?? 0),
+            0
+          );
+          const invoiceTotal = Number(invoice.total_amount ?? 0);
+          const fullySettled = invoiceTotal > 0 ? totalPaid >= invoiceTotal : true;
+
+          const { error: invoiceError } = await db
+            .from("invoices")
+            .update({ status: fullySettled ? "paid" : "partial" })
+            .eq("id", invoice.id);
+
+          if (invoiceError) {
+            console.error("[Stripe Webhook] Failed to settle invoice:", invoiceError.message);
+          } else {
+            logger.info('[Stripe Webhook]', `Invoice ${invoice.id} → ${fullySettled ? "PAID" : "PARTIAL"} ($${totalPaid} of $${invoiceTotal})`);
+          }
+
+          // 3. Release vendor payouts for the event, but only once the client
+          //    has actually settled in full. Two explicit steps — the retired
+          //    edge function passed a callback to .in(), which supabase-js
+          //    does not support.
+          if (fullySettled && invoice.event_id) {
+            const { error: splitsError } = await db
+              .from("vendor_splits")
+              .update({ status: "processing" })
+              .eq("event_id", invoice.event_id)
+              .eq("status", "pending");
+
+            if (splitsError) {
+              console.error("[Stripe Webhook] Failed to release vendor splits:", splitsError.message);
+            } else {
+              logger.info('[Stripe Webhook]', `Vendor splits for event ${invoice.event_id} moved to processing`);
+            }
+          }
+
+          // Receipts are sent from the payment_intent.succeeded case, which
+          // reads client_email/client_name/event_name off the PaymentIntent
+          // metadata set at session creation.
+          break;
+        }
+
+        // ── MONTHLY PLAN PREPAY → ANCHORED SUBSCRIPTION ───────────────────
+        // The customer just paid their first full month in `payment` mode.
+        // Create the real subscription here, anchored to the billing day they
+        // chose, with `proration_behavior: 'none'` so Stripe does not charge
+        // again for the period already paid for at checkout.
+        //
+        // This split exists because Checkout cannot express "charge full price
+        // now, then bill on day N" in one session — see
+        // app/api/checkout_sessions/route.ts for the constraint.
+        if (paymentType === "plan_prepay") {
+          const agencyId = session.client_reference_id ?? session.metadata?.agency_id;
+          const planCode = session.metadata?.plan_code;
+          const rawBillingDay = session.metadata?.billing_day;
+          const plan = planByCode(planCode);
+          const priceId = session.metadata?.price_id;
+
+          if (!agencyId || !plan || !priceId) {
+            console.error(
+              `[Stripe Webhook] ⚠️ plan_prepay session ${session.id} missing data — ` +
+              `agency=${agencyId ?? "none"} plan=${planCode ?? "none"} price=${priceId ?? "none"}. ` +
+              `Customer was CHARGED but no subscription was created.`
+            );
+            break;
+          }
+
+          const customerId = session.customer as string | null;
+          if (!customerId) {
+            console.error(
+              `[Stripe Webhook] ⚠️ plan_prepay session ${session.id} has no customer — cannot create subscription. Customer was CHARGED.`
+            );
+            break;
+          }
+
+          // Idempotency: if this agency already has a subscription recorded for
+          // this checkout, a retry must not create a second one.
+          const { data: existingAgency } = await db
+            .from("agencies")
+            .select("id, stripe_subscription_id")
+            .eq("id", agencyId)
+            .maybeSingle();
+
+          if (existingAgency?.stripe_subscription_id) {
+            logger.info('[Stripe Webhook]', `Agency ${agencyId} already has subscription ${existingAgency.stripe_subscription_id} — skipping prepay provisioning`);
+            break;
+          }
+
+          try {
+            // Attach the card saved at checkout so the subscription can charge
+            // off-session when the anchor date arrives.
+            let defaultPaymentMethod: string | undefined;
+            if (session.payment_intent) {
+              const pi = await getStripeServer().paymentIntents.retrieve(session.payment_intent as string);
+              defaultPaymentMethod = (pi.payment_method as string) ?? undefined;
+            }
+
+            const billingDay = rawBillingDay ? Number(rawBillingDay) : undefined;
+
+            const subscription = await getStripeServer().subscriptions.create(
+              {
+                customer: customerId,
+                items: [{ price: priceId }],
+                // The first month is already paid, so never invoice for the
+                // partial period between now and the anchor date.
+                proration_behavior: "none",
+                ...(isValidBillingDay(billingDay)
+                  ? { billing_cycle_anchor_config: { day_of_month: billingDay } }
+                  : {}),
+                ...(defaultPaymentMethod ? { default_payment_method: defaultPaymentMethod } : {}),
+                metadata: {
+                  agency_id: agencyId,
+                  plan_code: plan.code,
+                  interval: "monthly",
+                  prepaid_checkout_session: session.id,
+                },
+              },
+              // Stripe-level idempotency, in addition to the DB check above.
+              { idempotencyKey: `plan_prepay_${session.id}` }
+            );
+
+            const { data: provisioned, error: provisionError } = await db
+              .from("agencies")
+              .update({
+                stripe_customer_id:      customerId,
+                stripe_subscription_id:  subscription.id,
+                subscription_tier:       plan.code,
+                subscription_status:     "active",
+                subscription_period_end: new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
+              })
+              .eq("id", agencyId)
+              .select("id");
+
+            if (provisionError) {
+              console.error(
+                `[Stripe Webhook] ⚠️ Created subscription ${subscription.id} but failed to update agency ${agencyId}:`,
+                provisionError.message
+              );
+            } else if (!provisioned || provisioned.length === 0) {
+              console.error(
+                `[Stripe Webhook] ⚠️ Created subscription ${subscription.id} but agency ${agencyId} does not exist.`
+              );
+            } else {
+              logger.info('[Stripe Webhook]', `Prepaid ${plan.code} monthly for agency ${agencyId} → subscription ${subscription.id}, renews on day ${rawBillingDay || "signup date"}`);
+            }
+
+            // Best-effort: these columns may not exist until the billing_day
+            // migration is applied, and provisioning must not depend on them.
+            const { error: prefsError } = await db
+              .from("agencies")
+              .update({
+                billing_day: isValidBillingDay(billingDay) ? billingDay : null,
+                subscription_interval: "monthly",
+              })
+              .eq("id", agencyId);
+
+            if (prefsError) {
+              logger.info('[Stripe Webhook]', `Could not store billing preferences for agency ${agencyId} (migration may be pending): ${prefsError.message}`);
+            }
+          } catch (subErr: unknown) {
+            const message = subErr instanceof Error ? subErr.message : String(subErr);
+            console.error(
+              `[Stripe Webhook] ⚠️ Customer was CHARGED for ${plan.code} but subscription creation failed ` +
+              `(agency ${agencyId}, session ${session.id}): ${message}`
+            );
+          }
+
+          break;
+        }
+
+        // ── SUBSCRIPTION PAYMENT (annual, and legacy monthly sessions) ─────
         const stripeCustomerId   = session.customer as string;
         const stripeSubscriptionId = session.subscription as string;
 
@@ -135,23 +381,41 @@ export async function POST(req: Request) {
             break;
           }
 
-          // Provision / update the agency record that was pre-created during onboarding
-          // The agency row is matched by its stripe_customer_id (set at checkout-session creation)
-          const { error } = await db
-            .from("agencies")
-            .update({
-              stripe_customer_id:       stripeCustomerId,
-              stripe_subscription_id:   stripeSubscriptionId,
-              subscription_tier:        tier ?? "Z1",
-              subscription_status:      "active",
-              subscription_period_end:  new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
-            })
-            .eq("stripe_customer_id", stripeCustomerId);
+          // Provision the agency record that was pre-created during onboarding.
+          //
+          // Match on agency_id, not stripe_customer_id: a first-time subscriber
+          // has no stripe_customer_id stored yet (Stripe mints the customer
+          // during Checkout), so matching on it silently updated zero rows and
+          // the subscription was never provisioned. client_reference_id and
+          // metadata.agency_id are both set at session creation; fall back to
+          // stripe_customer_id for sessions created before that change.
+          const agencyId = session.client_reference_id ?? session.metadata?.agency_id;
+
+          const provisionFields = {
+            stripe_customer_id:       stripeCustomerId,
+            stripe_subscription_id:   stripeSubscriptionId,
+            subscription_tier:        tier ?? "SP1",
+            subscription_status:      "active",
+            subscription_period_end:  new Date(subscription.billing_cycle_anchor * 1000).toISOString(),
+          };
+
+          const query = db.from("agencies").update(provisionFields);
+          const { data: provisioned, error } = agencyId
+            ? await query.eq("id", agencyId).select("id")
+            : await query.eq("stripe_customer_id", stripeCustomerId).select("id");
 
           if (error) {
             console.error("[Stripe Webhook] Failed to provision subscription:", error.message);
+          } else if (!provisioned || provisioned.length === 0) {
+            // Loud on purpose: a paid checkout that provisions nothing is a
+            // revenue-affecting failure, and Supabase reports no error for an
+            // update that matches zero rows.
+            console.error(
+              `[Stripe Webhook] ⚠️ Provisioned NO agency for subscription ${stripeSubscriptionId} — ` +
+              `agency_id=${agencyId ?? "none"} customer=${stripeCustomerId}. Payment succeeded but the account was not upgraded.`
+            );
           } else {
-            logger.info('[Stripe Webhook]', `Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for customer ${stripeCustomerId}`);
+            logger.info('[Stripe Webhook]', `Provisioned subscription ${stripeSubscriptionId} (tier: ${tier}) for agency ${provisioned[0].id}`);
           }
         }
         break;
@@ -166,15 +430,22 @@ export async function POST(req: Request) {
         const priceId = sub.items.data[0]?.price.id;
         const tier = tierFromPriceId(priceId);
 
-        const { error } = await db
-          .from("agencies")
-          .update({
-            stripe_subscription_id:  sub.id,
-            subscription_tier:       tier ?? undefined,
-            subscription_status:     sub.status as string,
-            subscription_period_end: new Date(sub.billing_cycle_anchor * 1000).toISOString(),
-          })
-          .eq("stripe_customer_id", sub.customer as string);
+        // subscription_data.metadata.agency_id is set at checkout so this can
+        // resolve the agency even before stripe_customer_id has been stored.
+        const subAgencyId = sub.metadata?.agency_id;
+
+        const syncFields = {
+          stripe_customer_id:      sub.customer as string,
+          stripe_subscription_id:  sub.id,
+          subscription_tier:       tier ?? undefined,
+          subscription_status:     sub.status as string,
+          subscription_period_end: new Date(sub.billing_cycle_anchor * 1000).toISOString(),
+        };
+
+        const syncQuery = db.from("agencies").update(syncFields);
+        const { error } = subAgencyId
+          ? await syncQuery.eq("id", subAgencyId)
+          : await syncQuery.eq("stripe_customer_id", sub.customer as string);
 
         if (error) {
           console.error("[Stripe Webhook] Failed to sync subscription:", error.message);
@@ -190,13 +461,13 @@ export async function POST(req: Request) {
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
 
-        const { error } = await db
-          .from("agencies")
-          .update({
-            subscription_status: "canceled",
-            subscription_tier:   "none",
-          })
-          .eq("stripe_customer_id", sub.customer as string);
+        const cancelQuery = db.from("agencies").update({
+          subscription_status: "canceled",
+          subscription_tier:   "none",
+        });
+        const { error } = sub.metadata?.agency_id
+          ? await cancelQuery.eq("id", sub.metadata.agency_id)
+          : await cancelQuery.eq("stripe_customer_id", sub.customer as string);
 
         if (error) {
           console.error("[Stripe Webhook] Failed to cancel subscription:", error.message);

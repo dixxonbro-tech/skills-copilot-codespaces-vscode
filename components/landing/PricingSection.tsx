@@ -3,9 +3,9 @@
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Check, ArrowRight } from 'lucide-react';
-import { PLANS } from '@/lib/plans';
+import { PLANS, annualSavingsPct } from '@/lib/plans';
 
-// Visual styles per plan — matches PLANS array order (free, professional, enterprise)
+// Visual styles per plan — matches PLANS array order (SP1, A1)
 const PLAN_STYLES = [
   {
     card: 'border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.1]',
@@ -14,10 +14,6 @@ const PLAN_STYLES = [
   {
     card: 'border-2 border-indigo-500/40 bg-gradient-to-b from-indigo-500/[0.08] to-transparent shadow-xl shadow-indigo-500/10',
     btn:  'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-[0.98]',
-  },
-  {
-    card: 'border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.1]',
-    btn:  'border border-white/[0.12] text-white/80 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.18]',
   },
 ];
 
@@ -48,12 +44,12 @@ export default function PricingSection() {
             <span className="text-white/40"> pricing.</span>
           </h2>
           <p className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-white/40 max-w-xl mx-auto">
-            No hidden fees. No per-event charges. Scale as you grow.
+            No hidden fees. No per-event charges. Choose your billing date.
           </p>
         </motion.div>
 
         {/* Plans — Horizontal scroll snap on mobile */}
-        <div className="flex md:grid md:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto overflow-x-auto snap-x snap-mandatory md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-auto scrollbar-hide">
+        <div className="flex md:grid md:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto overflow-x-auto snap-x snap-mandatory md:overflow-visible pb-4 md:pb-0 -mx-4 px-4 md:mx-auto scrollbar-hide">
           {PLANS.map((plan, i) => {
             const styles = PLAN_STYLES[i];
             return (
@@ -77,9 +73,14 @@ export default function PricingSection() {
                   <p className="text-[12px] sm:text-[13px] text-white/35">{plan.description}</p>
                 </div>
 
-                <div className="flex items-baseline gap-1 mb-6 sm:mb-8">
-                  <span className="text-3xl sm:text-4xl font-bold text-white">{plan.price}</span>
-                  <span className="text-[13px] sm:text-[14px] text-white/35">{plan.period}</span>
+                <div className="mb-6 sm:mb-8">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl sm:text-4xl font-bold text-white">{plan.monthly.label}</span>
+                    <span className="text-[13px] sm:text-[14px] text-white/35">{plan.monthly.period}</span>
+                  </div>
+                  <p className="mt-1.5 text-[12px] sm:text-[13px] text-white/35">
+                    or {plan.annual.label}/year — save {annualSavingsPct(plan.code)}%
+                  </p>
                 </div>
 
                 <Link

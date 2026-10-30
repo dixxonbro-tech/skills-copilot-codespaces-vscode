@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Plus, Edit2, Trash2, CheckCircle2, X, UserCheck, Eye, Edit3, Loader2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { PlanGate } from '@/components/billing/PlanGate';
 import { supabase } from '@/lib/supabase';
 
 type Permission = 'event_editor' | 'assistant' | 'view_only';
@@ -29,7 +30,19 @@ const PERM_CONFIG: Record<Permission, { label: string; desc: string; color: stri
 
 // MOCK_STAFF removed
 
+/**
+ * The Event Staff Manager is an A1 capability. SP1 customers see the upgrade
+ * prompt; the roster UI is not rendered at all for them.
+ */
 export default function StaffManagementPage() {
+  return (
+    <PlanGate feature="event_staff_manager">
+      <StaffManager />
+    </PlanGate>
+  );
+}
+
+function StaffManager() {
   const { addToast } = useAppStore();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -68,9 +81,14 @@ export default function StaffManagementPage() {
     if (!inviteEmail.trim()) return;
     setInviting(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
       const res = await fetch('/api/staff/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ email: inviteEmail, role: inviteRole, permission: invitePerm }),
       });
       const data = await res.json();

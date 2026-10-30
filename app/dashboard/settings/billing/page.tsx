@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   CreditCard, Download, CheckCircle2, Crown, ExternalLink,
   AlertTriangle, Loader2, Zap, RefreshCw, X, ChevronRight,
-  ShieldCheck, Star, Building2,
+  ShieldCheck, Building2,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { getSupabase } from '@/lib/supabase';
@@ -60,32 +60,37 @@ const PLANS: Array<{
   popular?: boolean;
 }> = [
   {
-    key: 'starter',
-    name: 'Starter',
-    price: 49,
+    key: 'sp1',
+    name: 'Single Planner Plan',
+    price: 19,
     icon: Zap,
     color: 'emerald',
-    description: 'For independent planners just getting started.',
-    features: ['5 active events', '1 coordinator', 'Basic templates', 'Guest manager', 'Email support'],
+    description: 'Full platform access for one planner.',
+    features: [
+      'Full feature access',
+      'One mastermind account role seat',
+      'Unlimited events',
+      'Financial ledger & invoicing',
+      'Vendor management suite',
+      'Choose your billing date (1st–28th)',
+    ],
   },
   {
-    key: 'professional',
-    name: 'Professional',
-    price: 149,
-    icon: Star,
-    color: 'indigo',
-    description: 'For growing agencies needing collaboration and financials.',
-    features: ['Unlimited events', '10 coordinators', 'Full template editor', 'CRM + Budget Planner', 'DJ Booth', 'Priority support'],
-    popular: true,
-  },
-  {
-    key: 'enterprise',
-    name: 'Enterprise',
-    price: 399,
+    key: 'a1',
+    name: 'Agency Plan',
+    price: 49,
     icon: Building2,
-    color: 'purple',
-    description: 'For large event companies with multiple teams.',
-    features: ['Everything in Professional', 'White-label branding', 'Custom domain', 'Dedicated account manager', 'API access', 'SLA guarantee'],
+    color: 'indigo',
+    description: 'For agencies running events with staff on payroll.',
+    features: [
+      'Everything in SP1',
+      'Up to 100 event staff on payroll',
+      'Event Staff Manager & payroll',
+      'Day-of execution briefs',
+      'Vendor payout splits',
+      'Priority support',
+    ],
+    popular: true,
   },
 ] as const;
 

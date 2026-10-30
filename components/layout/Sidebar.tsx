@@ -12,6 +12,9 @@ import {
   MessageSquare, Radio, UserCheck, X, FolderOpen, Globe,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
+import { useEntitlements } from '@/lib/useEntitlements';
+import { PlanLockBadge } from '@/components/billing/PlanGate';
+import type { PlanFeature } from '@/lib/plans';
 import ProfileSheet from './ProfileSheet';
 import { getSupabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,6 +26,8 @@ interface NavItem {
   roles: UserRole[];
   badge?: string;
   badgeColor?: string;
+  /** Plan-gated capability; shows a lock badge when not included. */
+  feature?: PlanFeature;
 }
 
 const navItems: NavItem[] = [
@@ -35,7 +40,7 @@ const navItems: NavItem[] = [
   { name: 'DJ Booth',         href: '/dashboard/dj-booth',                  icon: Radio,           roles: ['Mastermind', 'DJ'], badge: 'LIVE', badgeColor: 'rose' },
   { name: 'Vendors',          href: '/dashboard/vendors',                   icon: Users,           roles: ['Mastermind', 'Coordinator'] },
   { name: 'VC Admin',         href: '/dashboard/vc-admin',                  icon: Globe,           roles: ['Mastermind'], badge: 'NEW', badgeColor: 'emerald' },
-  { name: 'Staff Management', href: '/dashboard/settings/staff-management', icon: ShieldCheck,     roles: ['Mastermind'] },
+  { name: 'Staff Management', href: '/dashboard/settings/staff-management', icon: ShieldCheck,     roles: ['Mastermind'], feature: 'event_staff_manager' },
   { name: 'Financials',       href: '/dashboard/financials',                icon: CreditCard,      roles: ['Mastermind'] },
   { name: 'Payments',         href: '/dashboard/payments',                  icon: DollarSign,      roles: ['Mastermind', 'Coordinator'] },
   { name: 'Documents',        href: '/dashboard/documents',                 icon: FolderOpen,      roles: ['Mastermind', 'Coordinator', 'Client', 'Vendor'] },
@@ -69,6 +74,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
   const pathname = usePathname();
   const router = useRouter();
   const { role, pendingChangesCount, isOnline, addToast } = useAppStore();
+  const { has } = useEntitlements();
   const rc = roleColors[role];
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -182,6 +188,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
             >
               <item.icon className={`w-4 h-4 shrink-0 transition-all ${active ? 'text-indigo-400' : 'text-zinc-500 group-hover:text-zinc-300'}`} />
               <span className="flex-1 truncate">{item.name}</span>
+              {item.feature && !has(item.feature) && <PlanLockBadge />}
               {item.badge && (
                 <span className={`text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
                   item.badgeColor === 'indigo'  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' :

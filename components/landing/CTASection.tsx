@@ -57,7 +57,7 @@ export default function CTASection() {
           </div>
 
           <p className="mt-5 sm:mt-6 text-[12px] sm:text-[13px] text-white/25">
-            Free 14-day trial · No credit card required · Cancel anytime
+            Plans from $19/month · Pick your billing date · Cancel anytime
           </p>
 
           <div className="mt-6 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-[13px] text-white/30">

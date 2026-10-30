@@ -497,32 +497,36 @@ export default function SystemSettingsPage() {
                 <CreditCardIcon className="w-5 h-5 text-emerald-400" />
                 Billing & Subscription
               </h2>
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-xl mb-4">
+              {/* Plan details are live on the billing page, which reads the real
+                  subscription from Stripe. Hard-coded figures here were showing
+                  a plan and renewal date that did not exist. */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-xl mb-4">
                 <div>
-                  <p className="text-sm font-bold text-white">Professional Plan</p>
-                  <p className="text-xs text-zinc-400 mt-0.5">$29/month · Renews Jun 1, 2026</p>
+                  <p className="text-sm font-bold text-white">Manage your plan</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    View your current plan, invoices, payment method, and billing date.
+                  </p>
                 </div>
-                <div className="flex gap-2">
-                  <button className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all">
-                    Upgrade to Enterprise
-                  </button>
-                  <button className="px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white rounded-lg text-xs font-bold transition-all">
-                    Manage
-                  </button>
-                </div>
+                <Link
+                  href="/dashboard/settings/billing"
+                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 shrink-0"
+                >
+                  Billing &amp; Plans <ArrowUpRight className="w-3 h-3" />
+                </Link>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
-                  <p className="text-lg font-black text-white">$29</p>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Monthly Cost</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5">
+                  <p className="text-sm font-bold text-white">Single Planner — SP1</p>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    $19/month or $119/year · full feature access, one mastermind seat
+                  </p>
                 </div>
-                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
-                  <p className="text-lg font-black text-emerald-400">Active</p>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Status</p>
-                </div>
-                <div className="p-4 bg-black/40 rounded-xl border border-white/5 text-center">
-                  <p className="text-lg font-black text-white">Jun 1</p>
-                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Next Billing</p>
+                <div className="p-4 bg-black/40 rounded-xl border border-white/5">
+                  <p className="text-sm font-bold text-white">Agency — A1</p>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    $49/month or $249/year · adds up to 100 event staff on payroll
+                  </p>
                 </div>
               </div>
             </div>

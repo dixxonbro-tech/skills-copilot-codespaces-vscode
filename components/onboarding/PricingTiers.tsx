@@ -3,8 +3,15 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Loader2, Sparkles, Zap, Building2 } from 'lucide-react';
-import { PLANS, type PlanId } from '@/lib/plans';
+import { Check, Loader2, Sparkles, Zap, CalendarDays } from 'lucide-react';
+import {
+  PLANS,
+  BILLING_DAY_MIN,
+  BILLING_DAY_MAX,
+  annualSavingsPct,
+  type PlanId,
+  type BillingInterval,
+} from '@/lib/plans';
 
 // Icon map — parallel to PLANS array order
 const PLAN_ICONS = [
@@ -17,37 +24,54 @@ const PLAN_STYLES = [
   { border: 'border-indigo-500/40',  bg: 'bg-indigo-950/20',  ctaStyle: 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25' },
 ];
 
+const BILLING_DAYS = Array.from(
+  { length: BILLING_DAY_MAX - BILLING_DAY_MIN + 1 },
+  (_, i) => BILLING_DAY_MIN + i
+);
+
+function ordinal(n: number) {
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th'
+    : n % 10 === 1 ? 'st'
+    : n % 10 === 2 ? 'nd'
+    : n % 10 === 3 ? 'rd'
+    : 'th';
+  return `${n}${suffix}`;
+}
+
 interface PricingTiersProps {
-  /** Called with the plan ID when user selects a tier. Parent handles Stripe / free flow. */
-  onSelect?: (planId: string) => void;
+  /** Called with the plan ID and billing choice. Parent handles the Stripe flow. */
+  onSelect?: (planId: string, options: { interval: BillingInterval; billingDay: number | null }) => void;
   /** Pre-highlight a plan by ID (from ?plan= query param) */
   initialPlanId?: PlanId | string;
 }
 
 export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersProps) {
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
+  const [interval, setInterval] = useState<BillingInterval>('monthly');
+  // Default to today's date so the recurring day matches the signup day unless
+  // the customer picks another one. Days 29–31 fall back to the 28th, since
+  // later anchors would drift in February.
+  const [billingDay, setBillingDay] = useState<number>(() =>
+    Math.min(new Date().getDate(), BILLING_DAY_MAX)
+  );
 
   const handleSelect = async (planId: string) => {
     if (loadingTier) return;
     setLoadingTier(planId);
 
+    const selectedDay = interval === 'monthly' ? billingDay : null;
+
     // Delegate to parent (onboarding page handles the business logic)
     if (onSelect) {
-      onSelect(planId);
+      onSelect(planId, { interval, billingDay: selectedDay });
       return;
     }
 
     try {
-      const plan = PLANS.find((p) => p.id === planId);
-      const stripeId = plan?.stripeId;
-      if (!stripeId) {
-        setLoadingTier(null);
-        return;
-      }
       const res = await fetch('/api/checkout_sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: stripeId }),
+        body: JSON.stringify({ plan: planId, interval, billingDay: selectedDay }),
       });
       const data = await res.json();
       if (data.url) {
@@ -64,6 +88,63 @@ export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersPr
 
   return (
     <div className="w-full max-w-5xl mx-auto">
+      {/* Billing interval toggle */}
+      <div className="flex justify-center mb-6">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/10">
+          {(['monthly', 'annual'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setInterval(option)}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+                interval === option
+                  ? 'bg-white text-zinc-900'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              {option === 'monthly' ? 'Monthly' : 'Annual'}
+              {option === 'annual' && (
+                <span className={`ml-1.5 text-[10px] font-black uppercase tracking-wider ${
+                  interval === 'annual' ? 'text-indigo-600' : 'text-indigo-400'
+                }`}>
+                  Save {annualSavingsPct('A1')}%
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Recurring billing date — monthly only */}
+      {interval === 'monthly' ? (
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-8 text-sm">
+          <CalendarDays className="w-4 h-4 text-zinc-500" />
+          <label htmlFor="billing-day" className="text-zinc-400">
+            Bill me on the
+          </label>
+          <select
+            id="billing-day"
+            value={billingDay}
+            onChange={(e) => setBillingDay(Number(e.target.value))}
+            className="bg-white/[0.06] border border-white/10 rounded-lg px-2.5 py-1.5 text-white font-semibold focus:outline-none focus:border-indigo-500/60"
+          >
+            {BILLING_DAYS.map((day) => (
+              <option key={day} value={day} className="bg-zinc-900">
+                {ordinal(day)}
+              </option>
+            ))}
+          </select>
+          <span className="text-zinc-400">of each month.</span>
+          <span className="text-zinc-500 text-xs w-full text-center mt-1">
+            You pay for your first month today, then on the {ordinal(billingDay)} from then on.
+          </span>
+        </div>
+      ) : (
+        <p className="text-center text-zinc-500 text-xs mb-8">
+          Billed once today, then every year on this date.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {PLANS.map((plan, index) => {
           const { icon: Icon, iconColor, iconBg } = PLAN_ICONS[index];
@@ -86,7 +167,7 @@ export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersPr
                 <div className="absolute -top-3.5 left-0 right-0 flex justify-center">
                   <span className="bg-indigo-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5">
                     <LogoIcon className="w-3 h-3" />
-                    {plan.id === initialPlanId && plan.id !== 'preferred' ? 'Selected' : (plan.badge ?? 'Most Popular')}
+                    {plan.id === initialPlanId ? 'Selected' : (plan.badge ?? 'Most Popular')}
                   </span>
                 </div>
               )}
@@ -104,12 +185,12 @@ export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersPr
 
               {/* Price */}
               <div className="mb-6 flex items-baseline gap-1">
-                <span className="text-4xl font-black text-white">{plan.price}</span>
-                {plan.priceNum ? (
-                  <span className="text-zinc-500 text-sm font-medium">/mo</span>
-                ) : (
-                  <span className="text-zinc-500 text-sm font-medium">forever</span>
-                )}
+                <span className="text-4xl font-black text-white">
+                  {interval === 'annual' ? plan.annual.label : plan.monthly.label}
+                </span>
+                <span className="text-zinc-500 text-sm font-medium">
+                  {interval === 'annual' ? '/year' : '/month'}
+                </span>
               </div>
 
               {/* Features */}

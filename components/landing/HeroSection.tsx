@@ -102,11 +102,11 @@ export default function HeroSection() {
           >
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
-              Free 14-day trial
+              Plans from $19/month
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
-              No credit card required
+              Cancel anytime
             </span>
             <span className="flex items-center gap-1.5 hidden xs:flex">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />

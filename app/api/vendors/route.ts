@@ -1,6 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { z } from 'zod';
+import { requireFeature } from '@/lib/entitlements';
+
+/**
+ * A payout split is only meaningful under A1. Vendor management itself is in
+ * both plans, so we gate the single field rather than the whole resource, and
+ * only when a real value is supplied — clearing a split must always be allowed
+ * so a downgraded customer can undo what they configured on A1.
+ */
+function setsVendorSplit(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim() !== '';
+}
 
 const vendorSchema = z.object({
   name: z.string().min(1, "Name is required").max(255),
@@ -74,6 +85,11 @@ export async function POST(req: Request) {
 
   const admin = getSupabaseAdmin();
 
+  if (setsVendorSplit(parsed.data.vendor_split)) {
+    const denied = await requireFeature(admin, user.id, 'vendor_payout_splits');
+    if (denied) return denied;
+  }
+
   const { data, error } = await admin
     .from('vendors')
     .insert({ ...parsed.data, owner_id: user.id })
@@ -104,6 +120,12 @@ export async function PATCH(req: Request) {
   const { id, ...updates } = parsed.data;
 
   const admin = getSupabaseAdmin();
+
+  if (setsVendorSplit(updates.vendor_split)) {
+    const denied = await requireFeature(admin, user.id, 'vendor_payout_splits');
+    if (denied) return denied;
+  }
+
   const { data, error } = await admin
     .from('vendors')
     .update({ ...updates, updated_at: new Date().toISOString() })

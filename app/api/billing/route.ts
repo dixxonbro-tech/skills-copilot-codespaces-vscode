@@ -10,28 +10,37 @@ import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { z } from 'zod';
+import {
+  getPlan,
+  planFromPriceId,
+  priceIdFor,
+  isValidBillingDay,
+  BILLING_DAY_MIN,
+  BILLING_DAY_MAX,
+  type PlanId,
+  type BillingInterval,
+} from '@/lib/plans';
+import { createPlanCheckoutSession } from '@/lib/planCheckout';
 
 const billingSchema = z.object({
   action: z.enum(['portal', 'checkout', 'cancel', 'resume']),
-  planKey: z.enum(['starter', 'professional', 'enterprise']).optional(),
+  // Accepts current ids (sp1, a1) and the legacy keys older clients still send.
+  planKey: z
+    .enum(['sp1', 'a1', 'starter', 'professional', 'enterprise', 'Z1', 'Z3'])
+    .optional(),
+  interval: z.enum(['monthly', 'annual']).optional(),
+  billingDay: z.number().int().optional(),
 }).strict();
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 
-// ── Price ID → tier mapping (real Stripe price IDs) ──────────────────────────
-export const PRICE_MAP = {
-  starter:      { priceId: 'price_1TNNibQLq1KxvQLQSXXPAfDO', name: 'Starter',      amount: 4900  },
-  professional: { priceId: 'price_1TNNipQLq1KxvQLQ2zfxrnLs', name: 'Professional', amount: 14900 },
-  enterprise:   { priceId: 'price_1TNNj0QLq1KxvQLQJDMwTrOL', name: 'Enterprise',   amount: 39900 },
-} as const;
-
-export type PlanKey = keyof typeof PRICE_MAP;
-
-function tierFromPriceId(priceId: string): PlanKey | null {
-  for (const [key, val] of Object.entries(PRICE_MAP)) {
-    if (val.priceId === priceId) return key as PlanKey;
-  }
-  return null;
+/**
+ * Plan definitions and Stripe Price IDs come from lib/plans.ts. This route used
+ * to hard-code price IDs belonging to a different Stripe account, which meant
+ * every checkout started here failed with "no such price".
+ */
+function tierFromPriceId(priceId: string): PlanId | null {
+  return planFromPriceId(priceId)?.plan.id ?? null;
 }
 
 async function getAuthedUser(req: Request) {
@@ -128,7 +137,7 @@ export async function POST(req: Request) {
   const admin = getSupabaseAdmin();
   const { data: agency } = await admin
     .from('agencies')
-    .select('stripe_customer_id, stripe_subscription_id')
+    .select('id, stripe_customer_id, stripe_subscription_id')
     .eq('owner_id', user.id)
     .single();
 
@@ -144,7 +153,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
   }
 
-  const { action, planKey } = parsed.data as { action: 'portal' | 'checkout' | 'cancel' | 'resume'; planKey?: PlanKey };
+  const { action, planKey, interval: intervalInput, billingDay } = parsed.data;
+  const interval: BillingInterval = intervalInput === 'annual' ? 'annual' : 'monthly';
   const stripe = getStripeServer();
 
   try {
@@ -162,10 +172,26 @@ export async function POST(req: Request) {
 
     // ── New checkout (upgrade / subscribe) ────────────────────────────────
     if (action === 'checkout') {
-      if (!planKey || !PRICE_MAP[planKey]) {
+      if (!planKey) {
         return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
       }
-      const priceId = PRICE_MAP[planKey].priceId;
+      const plan = getPlan(planKey);
+      const priceId = priceIdFor(plan.code, interval);
+
+      if (!priceId) {
+        console.error(`[POST /api/billing] No Stripe Price ID configured for ${plan.code}/${interval}`);
+        return NextResponse.json(
+          { error: 'This plan is not available for purchase yet' },
+          { status: 503 }
+        );
+      }
+
+      if (billingDay !== undefined && !isValidBillingDay(billingDay)) {
+        return NextResponse.json(
+          { error: `billingDay must be an integer between ${BILLING_DAY_MIN} and ${BILLING_DAY_MAX}` },
+          { status: 400 }
+        );
+      }
 
       // If already a customer, use subscription update flow
       if (agency?.stripe_subscription_id) {
@@ -174,29 +200,48 @@ export async function POST(req: Request) {
         await stripe.subscriptions.update(agency.stripe_subscription_id, {
           items: [{ id: itemId, price: priceId }],
           proration_behavior: 'create_prorations',
+          metadata: { agency_id: agency.id, plan_code: plan.code, interval },
         });
-        return NextResponse.json({ success: true, message: 'Plan updated' });
+
+        // Keep our record in step with Stripe. The subscription.updated webhook
+        // does this too, but writing now avoids a stale billing page.
+        await admin
+          .from('agencies')
+          .update({ subscription_tier: plan.code })
+          .eq('id', agency.id);
+
+        return NextResponse.json({ success: true, message: 'Plan updated', plan: plan.code, interval });
       }
 
-      // Brand new subscriber — create checkout session
-      const sessionParams: Parameters<typeof stripe.checkout.sessions.create>[0] = {
-        payment_method_types: ['card'],
-        line_items: [{ price: priceId, quantity: 1 }],
-        mode: 'subscription',
-        success_url: `${APP_URL}/dashboard/settings/billing?success=1`,
-        cancel_url: `${APP_URL}/dashboard/settings/billing`,
-        allow_promotion_codes: true,
-        billing_address_collection: 'required',
-      };
-      if (agency?.stripe_customer_id) {
-        sessionParams.customer = agency.stripe_customer_id;
-      } else {
+      // Brand new subscriber — create a checkout session. Monthly purchases
+      // with a chosen billing day go through the prepay flow (see
+      // lib/planCheckout.ts for why a single session cannot do it).
+      let customerEmail: string | null = null;
+      if (!agency?.stripe_customer_id) {
         const { data: profile } = await admin.from('profiles').select('email').eq('id', user.id).single();
-        if (profile?.email) sessionParams.customer_email = profile.email;
+        customerEmail = profile?.email ?? null;
       }
 
-      const session = await stripe.checkout.sessions.create(sessionParams);
-      return NextResponse.json({ url: session.url });
+      if (!agency?.id) {
+        return NextResponse.json(
+          { error: 'No agency found for this account' },
+          { status: 400 }
+        );
+      }
+
+      const session = await createPlanCheckoutSession(stripe, {
+        plan,
+        interval,
+        priceId,
+        agencyId: agency.id,
+        customerId: agency.stripe_customer_id,
+        customerEmail,
+        billingDay: billingDay ?? null,
+        successUrl: `${APP_URL}/dashboard/settings/billing?success=1`,
+        cancelUrl: `${APP_URL}/dashboard/settings/billing`,
+      });
+
+      return NextResponse.json({ url: session.url, plan: plan.code, interval });
     }
 
     // ── Cancel at period end ──────────────────────────────────────────────

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Save, User, Mail, Phone, MapPin, Briefcase, DollarSign } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { useEntitlements } from '@/lib/useEntitlements';
+import { PlanLockBadge } from '@/components/billing/PlanGate';
 
 interface EditableFields {
   id: string;
@@ -24,6 +26,8 @@ interface Props {
 
 export default function EditVendorSlideOver({ open, vendor, onClose, onSaved }: Props) {
   const { addToast } = useAppStore();
+  const { has } = useEntitlements();
+  const canSplit = has('vendor_payout_splits');
   const [form, setForm] = useState<EditableFields>({ id: '', name: '', role: '', email: '' });
 
   useEffect(() => {
@@ -97,7 +101,27 @@ export default function EditVendorSlideOver({ open, vendor, onClose, onSaved }: 
               {field('email',       'Email',           Mail,       'contact@vendor.com', 'email')}
               {field('phone',       'Phone',           Phone,      '555-0201', 'tel')}
               {field('location',    'Location',        MapPin,     'New York, NY')}
-              {field('vendorSplit', 'Vendor Split ($)', DollarSign, 'e.g. 2500 or 15%')}
+              {canSplit ? (
+                field('vendorSplit', 'Vendor Split ($)', DollarSign, 'e.g. 2500 or 15%')
+              ) : (
+                /* Payout splits are an A1 capability. Shown but disabled so the
+                   feature is discoverable; the API rejects it regardless. */
+                <div>
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-zinc-500">
+                    Vendor Split ($) <PlanLockBadge />
+                  </label>
+                  <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
+                    <DollarSign className="h-4 w-4 shrink-0 text-zinc-600" aria-hidden="true" />
+                    <input
+                      disabled
+                      value=""
+                      placeholder="Upgrade to A1 to set payout splits"
+                      aria-label="Vendor Split (requires the A1 plan)"
+                      className="w-full cursor-not-allowed bg-transparent text-sm text-zinc-500 placeholder:text-zinc-600 outline-none"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer */}
