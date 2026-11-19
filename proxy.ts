@@ -75,6 +75,12 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── 5. Main app — Supabase session refresh + dashboard auth guard ─────────
+
+  // DEV BYPASS: skip server-side auth guard entirely
+  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
+    return NextResponse.next({ request: { headers: request.headers } });
+  }
+
   const supabaseUrl     = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseAnonKey) {
