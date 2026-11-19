@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
+import { IS_DEMO, DEMO_ACTIVITY } from '@/lib/demo-data';
 
 export interface ActivityItem {
   id: string;
@@ -37,10 +38,12 @@ function timeAgo(dateStr: string): string {
  * Falls back to mock data if the table doesn't exist.
  */
 export function useActivityFeed(limit = 10) {
-  const [items, setItems]     = useState<ActivityItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems]     = useState<ActivityItem[]>(IS_DEMO ? DEMO_ACTIVITY.slice(0, limit) : []);
+  const [loading, setLoading] = useState(!IS_DEMO);
 
   const fetchActivity = useCallback(async () => {
+    // ── Demo mode: return static fixtures, skip Supabase ──
+    if (IS_DEMO) { setItems(DEMO_ACTIVITY.slice(0, limit)); setLoading(false); return; }
     try {
       const { data, error } = await supabase
         .from('activity_log')
@@ -76,8 +79,9 @@ export function useActivityFeed(limit = 10) {
     return () => clearInterval(id);
   }, [fetchActivity]);
 
-  // Real-time subscription for instant updates
+  // Real-time subscription for instant updates (skipped in demo mode)
   useEffect(() => {
+    if (IS_DEMO) return;
     const channel = supabase
       .channel('activity_log_feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, (payload) => {

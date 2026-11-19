@@ -22,6 +22,7 @@ import { useTaskHydration } from '@/hooks/useTaskHydration';
 import { supabase } from '@/lib/supabase';
 import { UpQueErrorBoundary } from '@/components/ui/ErrorBoundary';
 import GuidedTour, { useGuidedTour } from '@/components/onboarding/GuidedTour';
+import DemoBanner from '@/components/ui/DemoBanner';
 
 // Add debouncer for notifications syncing
 export function useDebounce<T>(value: T, delay: number): T {
@@ -56,6 +57,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // the Zustand store. Without this, the store defaults to 'Mastermind' for
   // all users and staff members would see the wrong dashboard view.
   useEffect(() => {
+    // DEV BYPASS: skip Supabase auth entirely when dev mode is enabled
+    if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
+      setUserId('dev-user-00000000-0000-0000-0000-000000000000');
+      setRole('Mastermind' as import('@/lib/store').UserRole);
+      setLiteMode(false);
+      console.info('[Dashboard] Dev bypass active — skipping auth, using Mastermind role');
+      return;
+    }
+
     const hydrateFromSupabase = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -197,7 +207,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-[#0a0a0a] text-zinc-100">
+    <div className="flex flex-col min-h-screen bg-[#0a0a0a] text-zinc-100">
+      {/* Demo sandbox banner — only visible on user.upque.app */}
+      <DemoBanner />
+      <div className="flex flex-1 min-h-0">
       <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} onNavClick={handleSidebarNavClick} />
       <div className="flex-1 flex flex-col min-w-0 relative">
 
@@ -426,6 +439,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* iQue Automation Settings Panel (Mastermind only) */}
         {role === 'Mastermind' && <AutomationSettingsPanel />}
       </div>
+      </div>{/* end flex-1 inner row */}
       <ToastContainer />
       <PWAInstallBanner />
       {/* Mobile Bottom Navigation */}

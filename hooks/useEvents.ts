@@ -41,7 +41,8 @@ function toUI(e: any): UIEvent {
   };
 }
 
-// ── Mock fallback removed ────────────────────────────────────────────────────────
+// ── Demo bypass ──────────────────────────────────────────────────────────────
+import { IS_DEMO, DEMO_EVENTS } from '@/lib/demo-data';
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
@@ -56,11 +57,13 @@ interface UseEventsReturn {
 }
 
 export function useEvents(): UseEventsReturn {
-  const [events, setEvents] = useState<UIEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<UIEvent[]>(IS_DEMO ? DEMO_EVENTS : []);
+  const [loading, setLoading] = useState(!IS_DEMO);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    // ── Demo mode: return static fixtures, skip API calls ──
+    if (IS_DEMO) { setEvents(DEMO_EVENTS); setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -93,8 +96,9 @@ export function useEvents(): UseEventsReturn {
   useEffect(() => { load(); }, [load]);
 
   const updateStage = useCallback(async (id: string, stage: EventPipelineStage) => {
-    // Optimistic update
+    // Optimistic update (works in demo too for interactivity)
     setEvents(prev => prev.map(e => e.id === id ? { ...e, stage } : e));
+    if (IS_DEMO) return;
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
