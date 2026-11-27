@@ -9,6 +9,7 @@ import OfflineBanner from '@/components/ui/OfflineBanner';
 import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu, DollarSign, Users, ClipboardList, Package, Settings } from 'lucide-react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
@@ -21,7 +22,7 @@ import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPa
 import { useTaskHydration } from '@/hooks/useTaskHydration';
 import { supabase } from '@/lib/supabase';
 import { UpQueErrorBoundary } from '@/components/ui/ErrorBoundary';
-import GuidedTour, { useGuidedTour } from '@/components/onboarding/GuidedTour';
+import GuidedTour from '@/components/onboarding/GuidedTour';
 import DemoBanner from '@/components/ui/DemoBanner';
 
 // Add debouncer for notifications syncing
@@ -38,7 +39,6 @@ export function useDebounce<T>(value: T, delay: number): T {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
-  const { startTour } = useGuidedTour();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -393,15 +393,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <RoleViewSelector />
             </div>
 
-            {/* Take a Tour button */}
-            <button
-              onClick={startTour}
-              title="Take a guided tour"
+            {/* Help & Support button */}
+            <Link
+              href="/dashboard/support"
+              title="How-to guides & support"
+              aria-label="How-to guides and support"
               className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-indigo-500/10 hover:border-indigo-500/30 text-zinc-500 hover:text-indigo-400 transition-all text-xs font-bold"
             >
               <span>?</span>
-              <span className="hidden lg:inline">Tour</span>
-            </button>
+              <span className="hidden lg:inline">Help</span>
+            </Link>
           </div>
         </header>
 
