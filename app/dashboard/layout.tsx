@@ -410,7 +410,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <OfflineBanner />
 
         {/* Main content — extra bottom padding on mobile for bottom nav */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-24 lg:pb-8">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-[calc(3rem+env(safe-area-inset-bottom))] md:pb-[calc(2.75rem+env(safe-area-inset-bottom))] lg:pb-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={usePathname()}

@@ -110,10 +110,10 @@ export default function IQueChat() {
       {/* Floating Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] transition-all z-50 hover:scale-105"
+        className="fixed bottom-16 right-4 lg:bottom-6 lg:right-6 w-14 h-14 rounded-full overflow-hidden bg-[#0d0d0f] ring-2 ring-indigo-500/60 flex items-center justify-center text-white shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_30px_rgba(99,102,241,0.6)] transition-all z-50 hover:scale-105"
         aria-label="Open iQue"
       >
-        <LogoIcon className="w-7 h-7" />
+        <LogoIcon className="w-full h-full object-cover" />
       </button>
 
       {/* Chat Panel */}
@@ -124,13 +124,13 @@ export default function IQueChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-24 right-6 w-[420px] h-[600px] bg-[#0a0a0a] border border-indigo-500/30 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden"
+            className="fixed bottom-32 right-4 lg:bottom-24 lg:right-6 w-[min(420px,calc(100vw-2rem))] h-[min(600px,calc(100dvh-10rem))] bg-[#0a0a0a] border border-indigo-500/30 rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="h-16 border-b border-white/10 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 flex items-center justify-between px-4 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                  <LogoIcon className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-indigo-500/40 bg-[#0d0d0f] flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                  <LogoIcon className="w-full h-full object-cover" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white">iQue</h3>

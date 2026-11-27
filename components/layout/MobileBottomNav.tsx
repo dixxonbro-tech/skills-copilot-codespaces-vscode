@@ -187,7 +187,7 @@ function TabItem({ tab, active, onLongPress }: TabItemProps) {
   return (
     <Link
       href={tab.href}
-      className="flex-1 flex flex-col items-center justify-center gap-1 py-2 relative min-h-[56px]"
+      className="flex-1 min-w-0 flex flex-col md:flex-row items-center justify-center gap-0.5 md:gap-2 px-1 py-1 relative"
       onPointerDown={handlePressStart}
       onPointerUp={handlePressEnd}
       onPointerLeave={handlePressEnd}
@@ -209,11 +209,11 @@ function TabItem({ tab, active, onLongPress }: TabItemProps) {
             animate={{ rotate: [0, 15, -15, 0] }}
             transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
           >
-            <Icon className="w-5 h-5 text-purple-400" />
+            <Icon className="w-4 h-4 md:w-[18px] md:h-[18px] text-purple-400" />
           </motion.div>
         ) : (
           <Icon
-            className={`w-5 h-5 transition-colors ${
+            className={`w-4 h-4 md:w-[18px] md:h-[18px] transition-colors ${
               active
                 ? tab.id === 'iQue' ? 'text-purple-400' : 'text-indigo-400'
                 : 'text-zinc-600'
@@ -223,7 +223,7 @@ function TabItem({ tab, active, onLongPress }: TabItemProps) {
       </motion.div>
 
       <span
-        className={`text-[10px] font-semibold transition-colors ${
+        className={`text-[10px] md:text-xs leading-tight whitespace-nowrap font-semibold transition-colors ${
           active
             ? tab.id === 'iQue' ? 'text-purple-400' : 'text-indigo-400'
             : 'text-zinc-600'
@@ -262,7 +262,7 @@ export default function MobileBottomNav() {
         role="navigation"
         aria-label="Main navigation"
       >
-        <div className="flex items-stretch h-[58px]">
+        <div className="flex items-stretch h-12 md:h-11 md:max-w-2xl md:mx-auto">
           {tabs.map(tab => (
             <TabItem
               key={tab.id}
