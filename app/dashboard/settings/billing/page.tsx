@@ -304,7 +304,7 @@ export default function BillingPage() {
             <h2 className="text-xs font-black text-zinc-500 uppercase tracking-widest mb-4">
               {sub ? 'Change Plan' : 'Choose a Plan'}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
               {PLANS.map((plan, i) => {
                 const isCurrent = currentPlanKey === plan.key;
                 const isUpgrade = sub ? plan.price > (sub.amount / 100) : true;

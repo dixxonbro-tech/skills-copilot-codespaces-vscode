@@ -145,7 +145,7 @@ export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersPr
         </p>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
         {PLANS.map((plan, index) => {
           const { icon: Icon, iconColor, iconBg } = PLAN_ICONS[index];
           const { border, bg, ctaStyle } = PLAN_STYLES[index];
