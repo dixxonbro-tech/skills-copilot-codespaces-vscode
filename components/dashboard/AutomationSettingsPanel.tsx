@@ -74,9 +74,12 @@ function SectionRow({ section }: { section: AutomationSectionConfig }) {
         : 'border-white/5 bg-black/20 opacity-60'
     }`}>
       {/* Section header */}
-      <button
+      <div
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-3 p-4 text-left group"
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(!expanded); } }}
+        className="w-full flex items-center gap-3 p-4 text-left group cursor-pointer"
       >
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${colors.bg}`}>
           <Icon className={`w-4 h-4 ${colors.accent}`} />
@@ -100,7 +103,7 @@ function SectionRow({ section }: { section: AutomationSectionConfig }) {
         <motion.div animate={{ rotate: expanded ? 90 : 0 }} transition={{ duration: 0.18 }}>
           <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
         </motion.div>
-      </button>
+      </div>
 
       {/* Automation items */}
       <AnimatePresence>

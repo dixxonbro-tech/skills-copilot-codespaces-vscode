@@ -9,7 +9,7 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { BrandName } from '@/components/ui/BrandName';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getOAuthCallbackUrl, getPasswordResetUrl } from '@/lib/authUrls';
+import { DevDemoLoginButton } from '@/components/auth/DevDemoLoginButton';
 
 type Role = 'planner' | 'client';
 type Stage = 'role-select' | 'form';
@@ -31,8 +32,8 @@ export default function LoginPageClient() {
   const roleParam = searchParams.get('role');
   const nextParam  = searchParams.get('next') ?? '';
 
-  const [stage, setStage] = useState<Stage>('role-select');
-  const [role, setRole] = useState<Role>('planner');
+  const [stage, setStage] = useState<Stage>(roleParam === 'client' ? 'form' : 'role-select');
+  const [role, setRole] = useState<Role>(roleParam === 'client' ? 'client' : 'planner');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,13 +43,6 @@ export default function LoginPageClient() {
   const [resetSent, setResetSent] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
 
-  // Pre-select role from URL param
-  useEffect(() => {
-    if (roleParam === 'client') {
-      setRole('client');
-      setStage('form');
-    }
-  }, [roleParam]);
 
   const handleRoleSelect = (selected: Role) => {
     setRole(selected);
@@ -235,6 +229,11 @@ export default function LoginPageClient() {
                 </motion.button>
               </div>
 
+              {/* Dev Demo Quick Access */}
+              <div className="mt-6 pt-6 border-t border-white/[0.08]">
+                <DevDemoLoginButton nextUrl={nextParam} />
+              </div>
+
               <p className="mt-8 text-center text-[13px] text-white/25">
                 New to upQue?{' '}
                 <Link href="/onboarding" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
@@ -357,6 +356,11 @@ export default function LoginPageClient() {
                   <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
               </form>
+
+              {/* Dev Demo Quick Access */}
+              <div className="mt-5 pt-5 border-t border-white/[0.08]">
+                <DevDemoLoginButton nextUrl={nextParam} />
+              </div>
 
               {role === 'planner' && (
                 <p className="mt-6 text-center text-[13px] text-white/25">

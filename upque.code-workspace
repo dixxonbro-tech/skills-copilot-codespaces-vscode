@@ -4,5 +4,12 @@
 			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+		"workbench.preferredHighContrastLightColorTheme": "Default Dark+",
+		"workbench.preferredHighContrastColorTheme": "Visual Studio Dark",
+		"workbench.preferredDarkColorTheme": "Visual Studio Dark",
+		"workbench.colorTheme": "Visual Studio Dark",
+		"workbench.preferredLightColorTheme": "Visual Studio Dark",
+		"window.autoDetectColorScheme": true
+	}
 }
