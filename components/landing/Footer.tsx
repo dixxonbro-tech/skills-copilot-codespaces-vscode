@@ -1,9 +1,6 @@
-'use client';
-
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { BrandName } from '@/components/ui/BrandName';
 import Link from 'next/link';
-;
 
 const footerLinks = {
   Product: [
@@ -34,35 +31,34 @@ const footerLinks = {
 
 export default function Footer() {
   return (
-    <footer className="relative border-t border-white/[0.06] bg-[#09090b]/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-20">
-        {/* Top: Logo + Link Columns */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 sm:gap-10 md:gap-8">
+    <footer className="relative border-t border-white/[0.06] bg-[#0a0a0f]/90">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-6 sm:gap-8">
           {/* Brand column */}
-          <div className="col-span-2">
-            <Link href="/" className="flex items-center gap-2 sm:gap-2.5 mb-4">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <LogoIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+          <div className="col-span-2 sm:col-span-4 md:col-span-2">
+            <Link href="/" className="inline-flex items-center gap-2 mb-2.5">
+              <div className="w-7 h-7 rounded-lg overflow-hidden bg-[#0d0d0f] ring-1 ring-indigo-500/50 flex items-center justify-center shadow-md shadow-indigo-500/15">
+                <LogoIcon className="w-full h-full object-cover" />
               </div>
               <BrandName className="text-base sm:text-lg text-white" />
             </Link>
-            <p className="text-[12px] sm:text-[13px] leading-relaxed text-white/30 max-w-xs">
+            <p className="text-[12px] leading-relaxed text-zinc-400 max-w-xs">
               The all-in-one production orchestration engine for event agencies.
               Plan, coordinate, and execute flawlessly.
             </p>
-            <div className="mt-4 flex items-center gap-4">
+            <div className="mt-3 flex items-center gap-3">
               <Link
                 href="/login"
                 id="footer-planner-login"
-                className="text-[12px] text-violet-400/50 hover:text-violet-400/80 transition-colors"
+                className="text-[12px] text-indigo-400/80 hover:text-indigo-300 transition-colors"
               >
                 Planner Login
               </Link>
-              <span className="text-white/10 text-[10px]">|</span>
+              <span className="text-white/15 text-[10px]">|</span>
               <Link
                 href="/login/client"
                 id="footer-client-portal"
-                className="text-[12px] text-rose-400/50 hover:text-rose-400/80 transition-colors"
+                className="text-[12px] text-violet-400/80 hover:text-violet-300 transition-colors"
               >
                 Client Portal
               </Link>
@@ -72,15 +68,15 @@ export default function Footer() {
           {/* Link columns */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-widest text-white/40 mb-3 sm:mb-4">
+              <h4 className="text-[11px] font-semibold uppercase tracking-widest text-zinc-400 mb-2.5">
                 {category}
               </h4>
-              <ul className="space-y-2 sm:space-y-2.5">
+              <ul className="space-y-1.5">
                 {links.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-[12px] sm:text-[13px] text-white/30 hover:text-white/60 transition-colors"
+                      className="text-[12px] text-zinc-500 hover:text-zinc-200 transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -92,24 +88,23 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 sm:mt-16 pt-5 sm:pt-6 border-t border-white/[0.04] flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-[11px] sm:text-[12px] text-white/20">
+        <div className="mt-7 sm:mt-9 pt-4 border-t border-white/[0.05] flex flex-row items-center justify-between gap-4">
+          <p className="text-[11px] text-zinc-500">
             © {new Date().getFullYear()} upQue. All rights reserved.
           </p>
-          <div className="flex items-center gap-5 sm:gap-6">
-            <a href="https://twitter.com/upque" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <a href="https://twitter.com/upque" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-zinc-300 transition-colors text-[11px]">
               Twitter
             </a>
-            <a href="https://linkedin.com/company/upque" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
+            <a href="https://linkedin.com/company/upque" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-zinc-300 transition-colors text-[11px]">
               LinkedIn
             </a>
-            <a href="https://instagram.com/upque" target="_blank" rel="noopener noreferrer" className="text-white/20 hover:text-white/40 transition-colors text-[11px] sm:text-[12px]">
+            <a href="https://instagram.com/upque" target="_blank" rel="noopener noreferrer" className="text-zinc-500 hover:text-zinc-300 transition-colors text-[11px]">
               Instagram
             </a>
           </div>
         </div>
 
-        {/* Safe area spacer for mobile */}
         <div className="h-[env(safe-area-inset-bottom,0px)]" />
       </div>
     </footer>

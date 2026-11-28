@@ -11,124 +11,99 @@ const features = [
     icon: LayoutDashboard,
     title: 'Multi-Tenant Dashboards',
     description: 'Role-based views for Masterminds, Coordinators, Clients, and Vendors — all under one roof.',
-    gradient: 'from-indigo-500 to-blue-500',
-    glow: 'bg-indigo-500/20',
+    accent: 'text-indigo-400 bg-indigo-500/12 border-indigo-500/25',
   },
   {
     icon: DollarSign,
     title: 'Financial Command Center',
     description: 'Track revenue, expenses, vendor payments, and profit margins with real-time ledger analytics.',
-    gradient: 'from-emerald-500 to-teal-500',
-    glow: 'bg-emerald-500/20',
+    accent: 'text-emerald-400 bg-emerald-500/12 border-emerald-500/25',
   },
   {
     icon: Users,
     title: 'Vendor Ecosystem',
     description: 'Manage vendor contracts, ratings, availability, and communication from a single pipeline.',
-    gradient: 'from-purple-500 to-pink-500',
-    glow: 'bg-purple-500/20',
+    accent: 'text-violet-400 bg-violet-500/12 border-violet-500/25',
   },
   {
     icon: FileText,
     title: 'Document Vault',
     description: 'Store, organize, and share contracts, BEOs, permits, and mood boards securely.',
-    gradient: 'from-amber-500 to-orange-500',
-    glow: 'bg-amber-500/20',
+    accent: 'text-amber-400 bg-amber-500/12 border-amber-500/25',
   },
   {
     icon: CalendarDays,
     title: 'Smart Timeline Engine',
     description: 'AI-generated run-of-show timelines that adapt in real time as plans change.',
-    gradient: 'from-cyan-500 to-blue-500',
-    glow: 'bg-cyan-500/20',
+    accent: 'text-cyan-400 bg-cyan-500/12 border-cyan-500/25',
   },
   {
     icon: Palette,
     title: 'Client Mood Board',
     description: 'Drag-and-drop creative canvas for clients to curate their event vision collaboratively.',
-    gradient: 'from-pink-500 to-rose-500',
-    glow: 'bg-pink-500/20',
+    accent: 'text-pink-400 bg-pink-500/12 border-pink-500/25',
   },
   {
     icon: ClipboardList,
     title: 'Task Orchestration',
     description: 'Kanban boards, checklists, assignments, and deadline tracking across your entire team.',
-    gradient: 'from-violet-500 to-purple-500',
-    glow: 'bg-violet-500/20',
+    accent: 'text-purple-400 bg-purple-500/12 border-purple-500/25',
   },
   {
     icon: Wifi,
     title: 'Offline-First Architecture',
     description: 'Full functionality without internet. Changes sync seamlessly when connectivity returns.',
-    gradient: 'from-sky-500 to-indigo-500',
-    glow: 'bg-sky-500/20',
+    accent: 'text-sky-400 bg-sky-500/12 border-sky-500/25',
   },
 ];
 
-const cardVariants = {
-  offscreen: { opacity: 0, y: 30 },
-  onscreen: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] as const },
-  }),
-};
-
 export default function FeaturesGrid() {
   return (
-    <section id="features" className="relative py-16 sm:py-24 md:py-32">
-      {/* Background orb */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] sm:w-[800px] h-[300px] sm:h-[600px] bg-indigo-500/[0.05] blur-[120px] sm:blur-[200px] rounded-full pointer-events-none" />
-
+    <section id="features" className="relative py-10 sm:py-14 md:py-18">
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10 sm:mb-16 md:mb-20"
+          transition={{ duration: 0.45 }}
+          className="text-center mb-7 sm:mb-10"
         >
-          <p className="text-[12px] sm:text-[13px] font-semibold uppercase tracking-widest text-indigo-400 mb-3">
+          <p className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-widest text-indigo-400 mb-2">
             Features
           </p>
-          <h2 className="text-[26px] sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-            Everything your agency needs.
-            <br className="hidden md:block" />
-            <span className="text-white/40"> Nothing it doesn&apos;t.</span>
+          <h2 className="text-[24px] sm:text-3xl md:text-4xl font-bold tracking-tight text-white">
+            Everything your agency needs.{' '}
+            <span className="text-zinc-500">Nothing it doesn&apos;t.</span>
           </h2>
-          <p className="mt-3 sm:mt-4 text-[15px] sm:text-lg text-white/40 max-w-2xl mx-auto">
+          <p className="mt-2.5 text-[14px] sm:text-[15px] text-zinc-400 max-w-2xl mx-auto">
             From planning to post-event analytics, upQue gives your team a competitive edge
             with purpose-built tools for every stage of production.
           </p>
         </motion.div>
 
-        {/* Features Grid — 2 columns on mobile, 4 on desktop */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Features Grid — 2 cols mobile, 2/4 cols tablet/desktop */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
           {features.map((feat, i) => (
             <motion.div
               key={feat.title}
-              custom={i}
-              initial="offscreen"
-              whileInView="onscreen"
-              viewport={{ once: true, amount: 0.3 }}
-              variants={cardVariants}
-              className="group relative rounded-xl sm:rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 sm:p-6 hover:bg-white/[0.04] hover:border-white/[0.1] transition-all duration-300"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.4, delay: i * 0.04 }}
+              className="group relative rounded-xl sm:rounded-2xl border border-white/[0.06] bg-[#0c0c12]/80 p-3.5 sm:p-5 hover:bg-white/[0.04] hover:border-indigo-500/30 transition-all duration-200"
             >
-              {/* Hover glow — disabled on mobile for GPU savings */}
-              <div className={`absolute -inset-px rounded-2xl ${feat.glow} blur-xl opacity-0 group-hover:opacity-30 transition-opacity duration-500 hidden sm:block`} />
-
-              <div className="relative">
-                <div className={`inline-flex w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br ${feat.gradient} items-center justify-center mb-3 sm:mb-4 shadow-lg`}>
-                  <feat.icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+              <div className="flex items-center gap-2.5 mb-2 sm:mb-2.5">
+                <div className={`inline-flex w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl border items-center justify-center shrink-0 ${feat.accent}`}>
+                  <feat.icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                 </div>
-                <h3 className="text-[13px] sm:text-[15px] font-semibold text-white mb-1.5 sm:mb-2">
+                <h3 className="text-[12.5px] sm:text-[14px] font-semibold text-white leading-snug">
                   {feat.title}
                 </h3>
-                <p className="text-[11px] sm:text-[13px] leading-relaxed text-white/40">
-                  {feat.description}
-                </p>
               </div>
+              <p className="text-[11px] sm:text-[12.5px] leading-relaxed text-zinc-400">
+                {feat.description}
+              </p>
             </motion.div>
           ))}
         </div>

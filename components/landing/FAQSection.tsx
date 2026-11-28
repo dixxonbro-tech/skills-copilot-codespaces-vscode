@@ -33,32 +33,32 @@ const faqs = [
 
 function FAQItem({ faq, isOpen, toggle }: { faq: typeof faqs[0]; isOpen: boolean; toggle: () => void }) {
   return (
-    <div className="border-b border-white/[0.06] last:border-0">
+    <div className="rounded-xl border border-white/[0.06] bg-[#0c0c12]/80 px-4 hover:border-indigo-500/25 transition-colors">
       <button
         onClick={toggle}
-        className="flex items-center justify-between w-full py-4 sm:py-5 text-left group"
+        className="flex items-center justify-between w-full py-3.5 text-left group"
       >
-        <span className={`text-[14px] sm:text-[15px] font-medium transition-colors pr-4 ${isOpen ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>
+        <span className={`text-[13.5px] sm:text-[14px] font-medium transition-colors pr-3 ${isOpen ? 'text-white' : 'text-zinc-300 group-hover:text-white'}`}>
           {faq.question}
         </span>
-        <div className={`flex-shrink-0 w-6 h-6 rounded-full border border-white/10 flex items-center justify-center transition-colors ${isOpen ? 'bg-indigo-500/20 border-indigo-500/30' : ''}`}>
+        <div className={`shrink-0 w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${isOpen ? 'bg-indigo-500/20 border-indigo-500/40' : 'border-white/10'}`}>
           {isOpen ? (
             <Minus className="w-3 h-3 text-indigo-400" />
           ) : (
-            <Plus className="w-3 h-3 text-white/40" />
+            <Plus className="w-3 h-3 text-zinc-400" />
           )}
         </div>
       </button>
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <p className="pb-4 sm:pb-5 text-[13px] sm:text-[14px] leading-relaxed text-white/40 max-w-2xl">
+            <p className="pb-3.5 text-[12.5px] sm:text-[13px] leading-relaxed text-zinc-400">
               {faq.answer}
             </p>
           </motion.div>
@@ -72,33 +72,26 @@ export default function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="relative py-16 sm:py-24 md:py-32">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="faq" className="relative py-10 sm:py-14 md:py-16 border-t border-white/[0.04]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10 sm:mb-14"
+          transition={{ duration: 0.45 }}
+          className="text-center mb-6 sm:mb-8"
         >
-          <p className="text-[12px] sm:text-[13px] font-semibold uppercase tracking-widest text-cyan-400 mb-3">
+          <p className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-widest text-indigo-400 mb-2">
             FAQ
           </p>
-          <h2 className="text-[26px] sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-            Questions?
-            <span className="text-white/40"> Answers.</span>
+          <h2 className="text-[24px] sm:text-3xl md:text-4xl font-bold tracking-tight text-white">
+            Questions? <span className="text-zinc-500">Answers.</span>
           </h2>
         </motion.div>
 
-        {/* Accordion */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="rounded-xl sm:rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 sm:px-6 md:px-8"
-        >
+        {/* 2-column grid on md+ cuts vertical FAQ scroll height in half */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 items-start">
           {faqs.map((faq, i) => (
             <FAQItem
               key={i}
@@ -107,7 +100,7 @@ export default function FAQSection() {
               toggle={() => setOpenIndex(openIndex === i ? null : i)}
             />
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

@@ -1,28 +1,22 @@
-'use client';
-
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import PricingSection from '@/components/landing/PricingSection';
 
 /**
- * Section order (optimized for conversion):
+ * Section order (optimized for conversion & reduced scroll fatigue):
  *   Hero → Logo Cloud → Features → How It Works → Pricing → Testimonials → FAQ → CTA → Footer
  *
- * Changes vs original:
- *  - Pricing moved up (was 7th, now 5th) — visible without excessive scrolling
- *  - StatsSection removed — placeholder marketing stats hurt trust for a new product
- *  - All dynamic imports now have a fallback div to prevent silent cascade failures
+ * Server Component root reduces client hydration payload; below-fold sections
+ * remain code-split with compact intrinsic fallback heights.
  */
-
-// Below-fold sections — dynamically imported to split the JS bundle and improve LCP
-const LogoCloud    = dynamic(() => import('@/components/landing/LogoCloud'),    { ssr: true, loading: () => <div className="h-20" /> });
-const FeaturesGrid = dynamic(() => import('@/components/landing/FeaturesGrid'), { ssr: true, loading: () => <div className="h-48" /> });
-const HowItWorks   = dynamic(() => import('@/components/landing/HowItWorks'),   { ssr: true, loading: () => <div className="h-48" /> });
-const Testimonials = dynamic(() => import('@/components/landing/Testimonials'), { ssr: true, loading: () => <div className="h-48" /> });
-const FAQSection   = dynamic(() => import('@/components/landing/FAQSection'),   { ssr: true, loading: () => <div className="h-48" /> });
-const CTASection   = dynamic(() => import('@/components/landing/CTASection'),   { ssr: true, loading: () => <div className="h-32" /> });
-const Footer       = dynamic(() => import('@/components/landing/Footer'),       { ssr: true, loading: () => <div className="h-32" /> });
+const LogoCloud    = dynamic(() => import('@/components/landing/LogoCloud'),    { loading: () => <div className="h-14" /> });
+const FeaturesGrid = dynamic(() => import('@/components/landing/FeaturesGrid'), { loading: () => <div className="h-36" /> });
+const HowItWorks   = dynamic(() => import('@/components/landing/HowItWorks'),   { loading: () => <div className="h-36" /> });
+const Testimonials = dynamic(() => import('@/components/landing/Testimonials'), { loading: () => <div className="h-36" /> });
+const FAQSection   = dynamic(() => import('@/components/landing/FAQSection'),   { loading: () => <div className="h-36" /> });
+const CTASection   = dynamic(() => import('@/components/landing/CTASection'),   { loading: () => <div className="h-28" /> });
+const Footer       = dynamic(() => import('@/components/landing/Footer'),       { loading: () => <div className="h-28" /> });
 
 export default function Home() {
   return (

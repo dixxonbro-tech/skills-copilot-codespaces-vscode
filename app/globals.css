@@ -266,5 +266,5 @@ html {
 /* Improves initial paint time for SEO Core Web Vitals */
 section:not(:first-of-type) {
   content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+  contain-intrinsic-size: auto 380px;
 }
