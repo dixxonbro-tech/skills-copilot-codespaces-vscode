@@ -1,27 +1,27 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Bell, Mail, MessageSquare, Zap, Calendar, CreditCard, Users, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Bell, MessageSquare, Zap, Calendar, CreditCard, Users, CheckCircle2, AlertTriangle, Save, Eye } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
 interface NotifPref {
   id: string;
   label: string;
   description: string;
+  group: string;
   icon: React.ElementType;
   channels: { email: boolean; sms: boolean; inApp: boolean };
 }
 
 const DEFAULT_PREFS: NotifPref[] = [
-  { id: 'rsvp_update',    label: 'RSVP Updates',          description: 'When a guest confirms, declines, or joins the waitlist', icon: Users,       channels: { email: true,  sms: false, inApp: true  } },
-  { id: 'deposit_paid',   label: 'Deposit Confirmed',      description: 'When a Stripe payment is received for an event deposit', icon: CreditCard,  channels: { email: true,  sms: true,  inApp: true  } },
-  { id: 'task_due',       label: 'Task Reminders',         description: '24h before a task is due or overdue',                   icon: CheckCircle2,channels: { email: true,  sms: false, inApp: true  } },
-  { id: 'event_today',    label: 'Day-of Event Briefing',  description: 'Auto-briefing sent at 7am on the event date',           icon: Calendar,    channels: { email: true,  sms: true,  inApp: false } },
-  { id: 'collab_message', label: 'Collaboration Messages', description: 'New messages in any Collab Station',                    icon: MessageSquare,channels: { email: false, sms: false, inApp: true  } },
-  { id: 'vendor_update',  label: 'Vendor Updates',         description: 'Contract status changes or vendor replies',              icon: Zap,         channels: { email: true,  sms: false, inApp: true  } },
-  { id: 'new_lead',       label: 'New CRM Lead',           description: 'Incoming inquiry from booking widget or calendar',       icon: Bell,        channels: { email: true,  sms: true,  inApp: true  } },
-  { id: 'system',         label: 'System & Security',      description: 'Login from new device, password changes',                icon: AlertTriangle,channels: { email: true, sms: true,  inApp: true  } },
+  { id: 'rsvp_update',    group: 'Events & Day-Of', label: 'RSVP Updates',           description: 'Guest confirms, declines, or joins waitlist',      icon: Users,        channels: { email: true,  sms: false, inApp: true  } },
+  { id: 'event_today',    group: 'Events & Day-Of', label: 'Day-of Event Briefing',   description: 'Auto-briefing sent at 7am on event date',          icon: Calendar,     channels: { email: true,  sms: true,  inApp: false } },
+  { id: 'task_due',       group: 'Events & Day-Of', label: 'Task Reminders',          description: '24h before a task is due or overdue',              icon: CheckCircle2, channels: { email: true,  sms: false, inApp: true  } },
+  { id: 'collab_message', group: 'Team & Vendors',  label: 'Collaboration Messages',  description: 'New messages in any Collab Station',               icon: MessageSquare,channels: { email: false, sms: false, inApp: true  } },
+  { id: 'vendor_update',  group: 'Team & Vendors',  label: 'Vendor Updates',          description: 'Contract status changes or vendor replies',        icon: Zap,          channels: { email: true,  sms: false, inApp: true  } },
+  { id: 'deposit_paid',   group: 'Finance & Leads', label: 'Deposit Confirmed',       description: 'Stripe payment received for an event deposit',     icon: CreditCard,   channels: { email: true,  sms: true,  inApp: true  } },
+  { id: 'new_lead',       group: 'Finance & Leads', label: 'New CRM Lead',            description: 'Incoming inquiry from booking widget or calendar', icon: Bell,         channels: { email: true,  sms: true,  inApp: true  } },
+  { id: 'system',         group: 'Security',        label: 'System & Security',       description: 'Login from new device or password change',         icon: AlertTriangle,channels: { email: true,  sms: true,  inApp: true  } },
 ];
 
 type Channel = 'email' | 'sms' | 'inApp';
@@ -32,7 +32,13 @@ export default function NotificationsPage() {
     if (typeof window === 'undefined') return DEFAULT_PREFS;
     try {
       const stored = localStorage.getItem('upque_notif_prefs');
-      if (stored) return JSON.parse(stored) as NotifPref[];
+      if (stored) {
+        const parsed = JSON.parse(stored) as Partial<NotifPref>[];
+        return DEFAULT_PREFS.map(d => {
+          const match = parsed.find(p => p.id === d.id);
+          return match?.channels ? { ...d, channels: match.channels } : d;
+        });
+      }
     } catch {}
     return DEFAULT_PREFS;
   });
@@ -52,71 +58,105 @@ export default function NotificationsPage() {
     try { localStorage.setItem('upque_notif_prefs', JSON.stringify(prefs)); } catch {}
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-    addToast('✅ Notification preferences saved.', 'success');
+    addToast('✅ Notification matrix saved.', 'success');
   };
 
-  const CHANNELS: { key: Channel; label: string; icon: React.ElementType }[] = [
-    { key: 'email', label: 'Email', icon: Mail },
-    { key: 'sms',   label: 'SMS',   icon: MessageSquare },
-    { key: 'inApp', label: 'In-App', icon: Bell },
+  const CHANNELS: { key: Channel; label: string; color: string }[] = [
+    { key: 'email', label: 'Email',  color: 'text-indigo-400' },
+    { key: 'sms',   label: 'SMS',    color: 'text-emerald-400' },
+    { key: 'inApp', label: 'In-App', color: 'text-purple-400' },
   ];
 
+  const groups = [...new Set(DEFAULT_PREFS.map(p => p.group))];
+
   return (
-    <div className="max-w-3xl mx-auto space-y-8 pb-20">
-      <div>
-        <h1 className="text-2xl font-black text-white">Notification Preferences</h1>
-        <p className="text-sm text-zinc-500 mt-1">Control what you get notified about and how.</p>
-      </div>
-
-      {/* Channel legend */}
-      <div className="flex items-center gap-6 p-4 rounded-xl bg-white/3 border border-white/10">
-        {CHANNELS.map(({ key, label, icon: Icon }) => (
-          <div key={key} className="flex items-center gap-2">
-            <Icon className="w-4 h-4 text-zinc-400" />
-            <span className="text-xs font-bold text-zinc-400">{label}</span>
+    <div className="max-w-5xl mx-auto space-y-3">
+      {/* Compact Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
+        <div>
+          <h1 className="text-xl font-black text-white leading-tight">Notification Preferences</h1>
+          <p className="text-xs text-zinc-500">Control what you get notified about across Email, SMS, and In-App channels.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-3 text-[11px] text-zinc-500 bg-white/[0.02] border border-white/[0.07] px-3 py-1.5 rounded-xl">
+            <span className="flex items-center gap-1"><Eye className="w-3 h-3 text-emerald-400" /> Active</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-white/5 border border-white/10 inline-flex items-center justify-center"><span className="w-1 h-1 rounded-full bg-zinc-600" /></span> Muted</span>
           </div>
-        ))}
-        <p className="ml-auto text-[11px] text-zinc-600">Toggle each channel per notification type below</p>
+          <button
+            onClick={handleSave}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+              saved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20'
+            }`}
+          >
+            <Save className="w-3.5 h-3.5" />
+            {saved ? 'Saved!' : 'Save Preferences'}
+          </button>
+        </div>
       </div>
 
-      {/* Prefs table */}
-      <div className="rounded-xl border border-white/10 overflow-hidden divide-y divide-white/5">
-        {prefs.map((pref, i) => {
-          const Icon = pref.icon;
-          return (
-            <motion.div key={pref.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-              className="flex flex-col sm:flex-row items-start sm:items-center gap-3 px-4 sm:px-5 py-4 hover:bg-white/3 transition-colors">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                  <Icon className="w-4 h-4 text-zinc-400" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-white">{pref.label}</p>
-                  <p className="text-xs text-zinc-500 mt-0.5">{pref.description}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 ml-0 sm:ml-6 shrink-0 self-end sm:self-auto">
-                {CHANNELS.map(({ key, label }) => (
-                  <div key={key} className="flex flex-col items-center gap-1">
-                    <span className="text-[9px] text-zinc-600 uppercase tracking-widest font-bold">{label}</span>
-                    <button
-                      onClick={() => toggle(pref.id, key)}
-                      className={`w-10 h-5 rounded-full transition-all relative ${pref.channels[key] ? 'bg-indigo-600' : 'bg-white/10'}`}
-                    >
-                      <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${pref.channels[key] ? 'left-5' : 'left-0.5'}`} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          );
-        })}
+      {/* Role-Permissions-style Channel Matrix Table */}
+      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0b10]">
+        <table className="w-full min-w-[500px]">
+          <thead className="border-b border-white/10 bg-white/[0.03]">
+            <tr>
+              <th className="px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-widest text-zinc-500">Notification Trigger</th>
+              {CHANNELS.map(ch => (
+                <th key={ch.key} className={`px-4 py-2.5 text-center text-[10px] font-black uppercase tracking-widest w-24 ${ch.color}`}>
+                  {ch.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map(group => (
+              <>
+                <tr key={`grp-${group}`} className="border-t border-white/5 bg-white/[0.02]">
+                  <td colSpan={4} className="px-4 py-1 text-[9.5px] font-black uppercase tracking-widest text-zinc-500">
+                    {group}
+                  </td>
+                </tr>
+                {prefs.filter(p => p.group === group).map(pref => {
+                  const Icon = pref.icon;
+                  return (
+                    <tr key={pref.id} className="border-t border-white/5 hover:bg-white/[0.02] transition-colors">
+                      <td className="px-4 py-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                            <Icon className="w-3.5 h-3.5 text-zinc-400" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-zinc-200">{pref.label}</p>
+                            <p className="text-[10.5px] text-zinc-500">{pref.description}</p>
+                          </div>
+                        </div>
+                      </td>
+                      {CHANNELS.map(ch => {
+                        const enabled = pref.channels[ch.key];
+                        return (
+                          <td key={ch.key} className="px-4 py-2 text-center">
+                            <button
+                              onClick={() => toggle(pref.id, ch.key)}
+                              className={`w-6 h-6 rounded-md border flex items-center justify-center mx-auto transition-all ${
+                                enabled
+                                  ? 'bg-emerald-500/20 border-emerald-500/30 hover:bg-emerald-500/30'
+                                  : 'bg-white/5 border-white/10 hover:bg-white/10'
+                              }`}
+                            >
+                              {enabled
+                                ? <Eye className="w-3 h-3 text-emerald-400" />
+                                : <div className="w-1.5 h-1.5 rounded-full bg-zinc-700" />}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </>
+            ))}
+          </tbody>
+        </table>
       </div>
-
-      <button onClick={handleSave}
-        className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25'}`}>
-        {saved ? '✅ Saved!' : 'Save Preferences'}
-      </button>
     </div>
   );
 }

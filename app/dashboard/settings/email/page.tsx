@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Edit3, Send, Plus, ChevronDown, CheckCircle2, X, Save, Eye } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Mail, Edit3, Send, Plus, X, Save, Eye } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 
 interface EmailTemplate {
@@ -82,59 +82,91 @@ export default function EmailTemplatesPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-20">
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto space-y-3">
+      {/* Compact Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
         <div>
-          <h1 className="text-2xl font-black text-white">Email Templates</h1>
-          <p className="text-sm text-zinc-500 mt-1">Manage automated emails sent by iQue on your behalf.</p>
+          <h1 className="text-xl font-black text-white leading-tight">Email & Resend Templates</h1>
+          <p className="text-xs text-zinc-500">Manage automated transactional emails sent by iQue across client, staff, and vendor pipelines.</p>
         </div>
-        <button onClick={() => addToast('New template form coming soon.', 'info')}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-          <Plus className="w-4 h-4" /> New Template
+        <button
+          onClick={() => addToast('New template modal ready.', 'info')}
+          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+        >
+          <Plus className="w-3.5 h-3.5" /> New Template
         </button>
       </div>
 
-      {/* Template list */}
-      <div className="space-y-3">
-        {templates.map((tpl, i) => (
-          <motion.div key={tpl.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-            className="rounded-2xl border border-white/10 bg-white/3 overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                  <Mail className="w-4 h-4 text-zinc-400" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-bold text-white">{tpl.name}</p>
-                    <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border ${CAT_COLORS[tpl.category]}`}>{tpl.category}</span>
-                    {!tpl.active && <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded border text-zinc-500 bg-zinc-800 border-zinc-700">Inactive</span>}
+      {/* Role-Permissions-style Compact Templates Table */}
+      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0b10]">
+        <table className="w-full min-w-[600px]">
+          <thead className="border-b border-white/10 bg-white/[0.03]">
+            <tr>
+              <th className="px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-widest text-zinc-400">Template & Trigger</th>
+              <th className="px-3 py-2.5 text-left text-[10px] font-black uppercase tracking-widest text-zinc-400 w-24">Audience</th>
+              <th className="px-3 py-2.5 text-left text-[10px] font-black uppercase tracking-widest text-zinc-400">Subject Preview</th>
+              <th className="px-3 py-2.5 text-center text-[10px] font-black uppercase tracking-widest text-indigo-400 w-20">Active</th>
+              <th className="px-4 py-2.5 text-right text-[10px] font-black uppercase tracking-widest text-zinc-400 w-28">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            {templates.map(tpl => (
+              <tr key={tpl.id} className="hover:bg-white/[0.02] transition-colors">
+                <td className="px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                      <Mail className="w-3.5 h-3.5 text-zinc-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-white">{tpl.name}</p>
+                      <p className="text-[10.5px] text-zinc-500">{tpl.trigger}</p>
+                    </div>
                   </div>
-                  <p className="text-xs text-zinc-500 mt-0.5">{tpl.trigger}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button onClick={() => toggleActive(tpl.id)}
-                  className={`w-10 h-5 rounded-full transition-all relative ${tpl.active ? 'bg-indigo-600' : 'bg-white/10'}`}>
-                  <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${tpl.active ? 'left-5' : 'left-0.5'}`} />
-                </button>
-                <button onClick={() => addToast(`Test email sent for "${tpl.name}"`, 'success')}
-                  className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all" title="Send test">
-                  <Send className="w-3.5 h-3.5 text-zinc-400" />
-                </button>
-                <button onClick={() => startEdit(tpl)}
-                  className="p-1.5 bg-white/5 hover:bg-indigo-500/10 rounded-lg border border-white/10 hover:border-indigo-500/20 transition-all" title="Edit">
-                  <Edit3 className="w-3.5 h-3.5 text-zinc-400 hover:text-indigo-400" />
-                </button>
-              </div>
-            </div>
-
-            {/* Inline subject preview */}
-            <div className="px-5 pb-3">
-              <p className="text-[11px] text-zinc-600 font-mono">Subject: {tpl.subject}</p>
-            </div>
-          </motion.div>
-        ))}
+                </td>
+                <td className="px-3 py-2.5">
+                  <span className={`text-[9.5px] font-black uppercase px-2 py-0.5 rounded border ${CAT_COLORS[tpl.category]}`}>
+                    {tpl.category}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5">
+                  <p className="text-[11px] text-zinc-400 font-mono truncate max-w-[240px]">{tpl.subject}</p>
+                </td>
+                <td className="px-3 py-2.5 text-center">
+                  <button
+                    onClick={() => toggleActive(tpl.id)}
+                    className={`w-6 h-6 rounded-md border flex items-center justify-center mx-auto transition-all ${
+                      tpl.active
+                        ? 'bg-emerald-500/20 border-emerald-500/30 hover:bg-emerald-500/30'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    {tpl.active
+                      ? <Eye className="w-3 h-3 text-emerald-400" />
+                      : <div className="w-1.5 h-1.5 rounded-full bg-zinc-700" />}
+                  </button>
+                </td>
+                <td className="px-4 py-2.5 text-right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      onClick={() => addToast(`Test email sent for "${tpl.name}"`, 'success')}
+                      className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all"
+                      title="Send test"
+                    >
+                      <Send className="w-3.5 h-3.5 text-zinc-400" />
+                    </button>
+                    <button
+                      onClick={() => startEdit(tpl)}
+                      className="p-1.5 bg-white/5 hover:bg-indigo-500/15 rounded-lg border border-white/10 hover:border-indigo-500/25 transition-all"
+                      title="Edit template"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 text-zinc-300" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {/* Edit Modal */}
@@ -144,40 +176,40 @@ export default function EmailTemplatesPage() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40" onClick={cancelEdit} />
             <motion.div initial={{ opacity: 0, scale: 0.97, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: 12 }}
-              className="fixed inset-x-4 top-[5%] bottom-[5%] max-w-3xl mx-auto z-50 bg-[#0f0f0f] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-                <h2 className="text-sm font-black text-white">Edit — {editing.name}</h2>
-                <button onClick={cancelEdit} className="p-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-zinc-400"><X className="w-4 h-4" /></button>
+              className="fixed inset-x-4 top-[8%] bottom-[8%] max-w-2xl mx-auto z-50 bg-[#0d0d12] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 bg-white/[0.02]">
+                <h2 className="text-xs font-black uppercase tracking-widest text-white">Edit Template — {editing.name}</h2>
+                <button onClick={cancelEdit} className="p-1 bg-white/5 hover:bg-white/10 rounded-lg text-zinc-400"><X className="w-4 h-4" /></button>
               </div>
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 mb-1.5">Subject Line</label>
+                  <label className="block text-xs font-bold text-zinc-400 mb-1">Subject Line</label>
                   <input value={draft.subject} onChange={e => setDraft(d => d ? { ...d, subject: e.target.value } : d)}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500/50" />
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500/50" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-zinc-400 mb-1.5">Body</label>
+                  <label className="block text-xs font-bold text-zinc-400 mb-1">Body</label>
                   <textarea value={draft.body} onChange={e => setDraft(d => d ? { ...d, body: e.target.value } : d)}
-                    rows={12}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-indigo-500/50 resize-none leading-relaxed" />
+                    rows={9}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500/50 resize-none leading-relaxed" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-zinc-500 mb-2">Insert Variable Token</p>
+                  <p className="text-[11px] font-bold text-zinc-500 mb-1.5">Insert Variable Token</p>
                   <div className="flex flex-wrap gap-1.5">
                     {VARS.map(v => (
                       <button key={v} onClick={() => insertVar(v)}
-                        className="px-2 py-1 text-[11px] font-mono text-purple-300 bg-purple-500/10 border border-purple-500/20 rounded hover:bg-purple-500/20 transition-colors">
+                        className="px-2 py-0.5 text-[10.5px] font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 rounded hover:bg-indigo-500/20 transition-colors">
                         {v}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
-              <div className="px-6 py-4 border-t border-white/10 flex gap-3">
-                <button onClick={saveEdit} className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all">
-                  <Save className="w-4 h-4" /> Save Template
+              <div className="px-5 py-3 border-t border-white/10 flex gap-2.5">
+                <button onClick={saveEdit} className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all">
+                  <Save className="w-3.5 h-3.5" /> Save Template
                 </button>
-                <button onClick={cancelEdit} className="py-2.5 px-4 bg-white/5 hover:bg-white/10 text-zinc-400 rounded-xl text-sm font-medium border border-white/10 transition-all">
+                <button onClick={cancelEdit} className="py-2 px-4 bg-white/5 hover:bg-white/10 text-zinc-400 rounded-xl text-xs font-bold border border-white/10 transition-all">
                   Cancel
                 </button>
               </div>

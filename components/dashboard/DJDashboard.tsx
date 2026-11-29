@@ -1,14 +1,11 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import {
   Music, Radio, Clock, CheckCircle2, MessageSquare,
-  Activity, FileText, ArrowRight, ChevronRight
+  Activity, ArrowRight,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
-
-// DJ Dashboard — shown when role = 'DJ'
 
 const TODAY_EVENT = {
   name: 'Smith-Johnson Wedding',
@@ -19,12 +16,12 @@ const TODAY_EVENT = {
 };
 
 const NEXT_CUES = [
-  { time: '3:30 PM', label: 'Sound Check Complete',  done: true  },
-  { time: '4:00 PM', label: 'Processional Music',    done: false, live: true  },
-  { time: '4:45 PM', label: 'Recessional Cue',       done: false, live: false },
-  { time: '5:00 PM', label: 'Cocktail Hour Music',   done: false, live: false },
-  { time: '6:30 PM', label: 'Grand Entrance Cue',    done: false, live: false },
-  { time: '8:00 PM', label: 'First Dance Cue',       done: false, live: false },
+  { time: '3:30 PM', label: 'Sound Check Complete', done: true  },
+  { time: '4:00 PM', label: 'Processional Music',   done: false, live: true  },
+  { time: '4:45 PM', label: 'Recessional Cue',      done: false, live: false },
+  { time: '5:00 PM', label: 'Cocktail Hour Music',  done: false, live: false },
+  { time: '6:30 PM', label: 'Grand Entrance Cue',   done: false, live: false },
+  { time: '8:00 PM', label: 'First Dance Cue',      done: false, live: false },
 ];
 
 const COORDINATOR_MSGS = [
@@ -33,125 +30,131 @@ const COORDINATOR_MSGS = [
 ];
 
 export default function DJDashboard() {
-  const { activeEventId, addToast } = useAppStore();
+  const { addToast } = useAppStore();
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Event header */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-        className="p-5 rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full space-y-3">
+      {/* Compact Event Header */}
+      <div className="px-4 py-3 rounded-2xl border border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Today's Event</p>
-          <h1 className="text-xl font-black text-white">{TODAY_EVENT.name}</h1>
-          <p className="text-zinc-400 text-sm mt-0.5">{TODAY_EVENT.venue} · Call time {TODAY_EVENT.callTime}</p>
+          <p className="text-[9.5px] font-black text-indigo-400 uppercase tracking-widest">Today&apos;s Live Assignment</p>
+          <h1 className="text-base sm:text-lg font-black text-white leading-tight">{TODAY_EVENT.name}</h1>
+          <p className="text-zinc-400 text-xs">{TODAY_EVENT.venue} · Call {TODAY_EVENT.callTime}</p>
         </div>
-        <div className="flex gap-3">
-          <Link href="/dashboard/dj-booth"
-            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-indigo-500/20">
-            <Music className="w-4 h-4" /> DJ Booth
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/dj-booth"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs transition-all"
+          >
+            <Music className="w-3.5 h-3.5" /> DJ Booth
           </Link>
-          <Link href="/dashboard/events/1/timeline"
-            className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 rounded-xl font-bold text-sm transition-all">
-            <Radio className="w-4 h-4" /> Live Timeline
+          <Link
+            href="/dashboard/events/1/timeline"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 rounded-xl font-bold text-xs transition-all"
+          >
+            <Radio className="w-3.5 h-3.5" /> Live Timeline
           </Link>
         </div>
-      </motion.div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Cue Sheet */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="lg:col-span-2 p-6 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Clock className="w-5 h-5 text-indigo-400" />
-              My Cue Sheet
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+        {/* Cue Sheet Table (2/3 width) */}
+        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0b0b10] overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-white/10 bg-white/[0.03] flex items-center justify-between">
+            <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-indigo-400" /> Live Cue Sheet
             </h2>
-            <Link href="/dashboard/events/1/timeline"
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1">
+            <Link href="/dashboard/events/1/timeline" className="text-[11px] text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1">
               Full Timeline <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-white/5">
             {NEXT_CUES.map((cue, i) => (
-              <div key={i} className={`flex items-center justify-between p-3.5 rounded-xl border transition-all ${
-                cue.live    ? 'border-green-500/30 bg-green-500/5' :
-                cue.done    ? 'border-white/5 bg-black/20 opacity-40' :
-                'border-white/10 bg-black/30'
-              }`}>
-                <div className="flex items-center gap-3">
-                  {cue.done
-                    ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    : cue.live
-                    ? <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse shrink-0" />
-                    : <div className="w-3 h-3 rounded-full border border-zinc-600 shrink-0" />}
-                  <span className={`text-sm font-semibold ${
-                    cue.done ? 'line-through text-zinc-500' :
-                    cue.live ? 'text-green-300' : 'text-zinc-200'
-                  }`}>{cue.label}</span>
+              <div
+                key={i}
+                className={`flex items-center justify-between px-4 py-2 ${
+                  cue.live ? 'bg-emerald-500/8' : cue.done ? 'opacity-45' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  {cue.done ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  ) : cue.live ? (
+                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  ) : (
+                    <div className="w-2.5 h-2.5 rounded-full border border-zinc-600 shrink-0" />
+                  )}
+                  <span className={`text-xs font-semibold ${cue.done ? 'line-through text-zinc-500' : cue.live ? 'text-emerald-300' : 'text-zinc-200'}`}>
+                    {cue.label}
+                  </span>
                   {cue.live && (
-                    <span className="text-[9px] font-black uppercase bg-green-500 text-black px-1.5 py-0.5 rounded-full animate-pulse">LIVE</span>
+                    <span className="text-[8.5px] font-black uppercase bg-emerald-500 text-black px-1.5 py-0.5 rounded-full">
+                      LIVE
+                    </span>
                   )}
                 </div>
-                <span className={`text-[10px] font-bold tabular-nums ${cue.live ? 'text-green-400' : 'text-zinc-500'}`}>{cue.time}</span>
+                <span className={`text-[11px] font-mono font-bold ${cue.live ? 'text-emerald-400' : 'text-zinc-500'}`}>{cue.time}</span>
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
 
-        {/* Coordinator Chat preview */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-          className="space-y-4">
-          <div className="p-5 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-              <MessageSquare className="w-4 h-4 text-indigo-400" />
-              Coordinator Chat
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ml-auto" />
+        {/* Coordinator Comms & Hardware Status */}
+        <div className="space-y-3">
+          <div className="p-3.5 border border-white/10 rounded-2xl bg-[#0b0b10]">
+            <h2 className="text-xs font-bold text-white flex items-center gap-1.5 mb-2.5">
+              <MessageSquare className="w-3.5 h-3.5 text-indigo-400" /> Coordinator Comms
+              <span className="w-2 h-2 rounded-full bg-emerald-500 ml-auto" />
             </h2>
-            <div className="space-y-3 mb-4">
+            <div className="space-y-1.5 mb-2.5">
               {COORDINATOR_MSGS.map((msg, i) => (
-                <div key={i} className={`p-2.5 rounded-xl text-xs ${
-                  msg.from === 'You'
-                    ? 'bg-indigo-500/10 border border-indigo-500/20 text-indigo-200 ml-4'
-                    : 'bg-white/5 border border-white/10 text-zinc-300'
-                }`}>
+                <div
+                  key={i}
+                  className={`p-2 rounded-xl text-[11px] ${
+                    msg.from === 'You'
+                      ? 'bg-indigo-500/10 border border-indigo-500/20 text-indigo-200 ml-4'
+                      : 'bg-white/5 border border-white/10 text-zinc-300'
+                  }`}
+                >
                   <p>{msg.text}</p>
-                  <p className="text-[9px] text-zinc-600 mt-1">{msg.time} · {msg.from}</p>
+                  <p className="text-[9px] text-zinc-500 mt-0.5">{msg.time} · {msg.from}</p>
                 </div>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input placeholder="Quick reply…"
-                className="flex-1 bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50" />
+            <div className="flex gap-1.5">
+              <input
+                placeholder="Quick reply…"
+                className="flex-1 bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none"
+              />
               <button
                 onClick={() => addToast('Message sent.', 'info')}
-                className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all">
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold"
+              >
                 Send
               </button>
             </div>
           </div>
 
-          <div className="p-5 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-            <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-3">
-              <Activity className="w-4 h-4 text-indigo-400" />
-              System Status
+          <div className="p-3.5 border border-white/10 rounded-2xl bg-[#0b0b10]">
+            <h2 className="text-xs font-bold text-white flex items-center gap-1.5 mb-2">
+              <Activity className="w-3.5 h-3.5 text-indigo-400" /> Audio Rig Status
             </h2>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {[
-                { label: 'Serato DJ Pro',   ok: true },
-                { label: 'AudioBox USB 96', ok: true },
-                { label: 'Venue Wi-Fi',     ok: false },
+                { label: 'Serato DJ Pro Bridge', ok: true },
+                { label: 'AudioBox USB 96 Master', ok: true },
+                { label: 'Venue Wi-Fi (Offline Buffer)', ok: false },
               ].map(item => (
                 <div key={item.label} className="flex items-center justify-between text-xs">
                   <span className="text-zinc-400">{item.label}</span>
-                  <div className={`flex items-center gap-1 font-bold ${item.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
-                    <div className={`w-1.5 h-1.5 rounded-full ${item.ok ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
-                    {item.ok ? 'Connected' : 'Weak Signal'}
-                  </div>
+                  <span className={`font-bold ${item.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {item.ok ? 'Connected' : 'Cached'}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

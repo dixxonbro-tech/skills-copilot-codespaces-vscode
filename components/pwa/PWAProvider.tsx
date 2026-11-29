@@ -11,7 +11,18 @@ export function useServiceWorker() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-    // Register the service worker
+    // In development, unregister any existing service worker so dev chunks & HMR are never cached
+    if (process.env.NODE_ENV === 'development') {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+      if ('caches' in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+      return;
+    }
+
+    // Register the service worker in production
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
@@ -74,13 +85,9 @@ export function useServiceWorker() {
 // ── Push Notification Permission ─────────────────────────────────────────────
 
 export function usePushNotifications() {
-  const [permission, setPermission] = useState<NotificationPermission>('default');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setPermission(Notification.permission);
-    }
-  }, []);
+  const [permission, setPermission] = useState<NotificationPermission>(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
+  );
 
   const requestPermission = useCallback(async () => {
     if (!('Notification' in window)) return 'denied' as const;
@@ -125,12 +132,12 @@ interface BeforeInstallPromptEvent extends Event {
 export function PWAInstallBanner() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const [installed, setInstalled] = useState(false);
+  const [installed, setInstalled] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
+  );
 
   useEffect(() => {
-    // Check if already installed (standalone mode)
     if (window.matchMedia('(display-mode: standalone)').matches) {
-      setInstalled(true);
       return;
     }
 

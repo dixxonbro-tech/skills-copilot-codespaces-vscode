@@ -32,14 +32,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Next.js static chunks — immutable, cache forever
-        source: "/_next/static/(.*)",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
-      {
         // Public icons and images — 24h cache with stale-while-revalidate
+        // Note: /_next/static/* is managed natively by Next.js (immutable in prod, no-store in dev)
         source: "/(icons|images)/(.*)",
         headers: [
           { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },

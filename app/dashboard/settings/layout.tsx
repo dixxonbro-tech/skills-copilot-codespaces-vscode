@@ -1,25 +1,24 @@
 'use client';
 
 /**
- * Mastermind Settings — sidebar-driven layout shell.
- * Wraps all /dashboard/settings/* pages with a persistent
- * left nav organized into logical groups.
+ * Mastermind Settings — compact sidebar + mobile/tablet quick-nav layout shell.
+ * Wraps all /dashboard/settings/* pages with a persistent left nav on desktop
+ * and a sleek horizontal pill bar on mobile & tablet.
  */
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   User, Lock, Bell, Building, Globe, CreditCard,
   Users, Shield, Zap, Database, Webhook, Mail,
   CalendarSync, Bot, ChevronRight, LogOut, ArrowLeft, Calendar, X,
+  Palette, AlertTriangle, SlidersHorizontal,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { PlanLockBadge } from '@/components/billing/PlanGate';
 import { useEntitlements } from '@/lib/useEntitlements';
-import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 
-// Mirror of the MOCK_EVENTS from the event workspace layout
 const SETTINGS_EVENT_LOOKUP: Record<string, { name: string; date: string }> = {
   '1': { name: 'Smith-Johnson Wedding',  date: 'Oct 15, 2026' },
   '2': { name: 'TechCorp Annual Summit', date: 'Nov 02, 2026' },
@@ -29,46 +28,56 @@ const SETTINGS_EVENT_LOOKUP: Record<string, { name: string; date: string }> = {
 
 const SETTINGS_NAV = [
   {
+    group: 'Overview',
+    items: [
+      { label: 'System Overview',   href: '/dashboard/settings',                 icon: SlidersHorizontal, desc: 'All settings & quick controls' },
+    ],
+  },
+  {
     group: 'Your Account',
     items: [
-      { label: 'Profile & Avatar',  href: '/dashboard/settings/profile',      icon: User,         desc: 'Photo, nickname, contact'         },
-      { label: 'Security & Login',  href: '/dashboard/settings/security',     icon: Lock,         desc: 'Password, 2FA, active sessions'   },
-      { label: 'Notifications',     href: '/dashboard/settings/notifications', icon: Bell,         desc: 'Email, SMS, push preferences'     },
+      { label: 'Profile & Avatar',  href: '/dashboard/settings/profile',         icon: User,         desc: 'Photo, nickname, contact'       },
+      { label: 'Security & Login',  href: '/dashboard/settings/security',        icon: Lock,         desc: 'Password, 2FA, sessions'        },
+      { label: 'Notifications',     href: '/dashboard/settings/notifications',   icon: Bell,         desc: 'Email, SMS, in-app alerts'      },
     ],
   },
   {
     group: 'Your Company',
     items: [
-      { label: 'Agency Profile',    href: '/dashboard/settings',              icon: Building,     desc: 'Name, logo, address, contact, email'  },
-      { label: 'Booking Widget',    href: '/dashboard/settings/booking-widget',icon: Globe,        desc: 'Embed code, availability rules'   },
-      { label: 'Billing & Plan',    href: '/dashboard/settings/billing',      icon: CreditCard,   desc: 'Subscription, invoices, upgrade'  },
+      { label: 'Business Info',     href: '/dashboard/settings/business',        icon: Building,     desc: 'Entity, address, tax & defaults'},
+      { label: 'Brand Settings',    href: '/dashboard/settings/branding',        icon: Palette,      desc: 'Logo, colors, portal theme'     },
+      { label: 'Booking Widget',    href: '/dashboard/settings/booking-widget',  icon: Globe,        desc: 'Embed code, availability'       },
+      { label: 'Billing & Plan',    href: '/dashboard/settings/billing',         icon: CreditCard,   desc: 'Subscription, invoices'         },
     ],
   },
   {
     group: 'Team',
     items: [
-      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management', icon: Users,    desc: 'Employees, hire dates, roles',    feature: 'event_staff_manager' as const },
-      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',  icon: Shield,       desc: 'Access control per role',         feature: 'staff_permissions' as const },
+      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management',icon: Users,        desc: 'Employees, hire dates, roles',  feature: 'event_staff_manager' as const },
+      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',     icon: Shield,       desc: 'Access control matrix',         feature: 'staff_permissions' as const },
     ],
   },
   {
     group: 'Integrations',
     items: [
-      { label: 'Payout Methods',    href: '/dashboard/settings/stripe',       icon: CreditCard,   desc: 'Stripe Connect or PayPal'             },
-      { label: 'Calendar Sync',     href: '/dashboard/settings/calendar-sync',icon: CalendarSync, desc: 'Google, Apple, iCal'              },
-      { label: 'Email & Resend',    href: '/dashboard/settings/email',        icon: Mail,         desc: 'Sender domain, templates'         },
-      { label: 'Webhooks & API',    href: '/dashboard/settings/webhooks',     icon: Webhook,      desc: 'Endpoints, secret keys'           },
+      { label: 'Payout Methods',    href: '/dashboard/settings/stripe',          icon: CreditCard,   desc: 'Stripe Connect & PayPal'        },
+      { label: 'Calendar Sync',     href: '/dashboard/settings/calendar-sync',   icon: CalendarSync, desc: 'Google, Outlook, Apple, iCal'   },
+      { label: 'Email & Resend',    href: '/dashboard/settings/email',           icon: Mail,         desc: 'Automated templates & tokens'   },
+      { label: 'Webhooks & API',    href: '/dashboard/settings/webhooks',        icon: Webhook,      desc: 'Endpoints & signing secrets'    },
     ],
   },
   {
     group: 'Platform',
     items: [
-      { label: 'iQue Config',    href: '/dashboard/settings/iQue-config',  icon: Bot,          desc: 'Automation rules, model settings' },
-      { label: 'Data & Privacy',    href: '/dashboard/settings/data',         icon: Database,     desc: 'Export, GDPR, delete account'     },
-      { label: 'Offline & Sync',    href: '/dashboard/settings/sync',         icon: Zap,          desc: 'Cache mode, sync status'          },
+      { label: 'iQue Config',       href: '/dashboard/settings/queo-config',     icon: Bot,          desc: 'Voice, tone & automations'      },
+      { label: 'Offline & Sync',    href: '/dashboard/settings/sync',            icon: Zap,          desc: 'Connected services & status'    },
+      { label: 'Data & Privacy',    href: '/dashboard/settings/data',            icon: Database,     desc: 'Exports, GDPR, consent'         },
+      { label: 'Danger Zone',       href: '/dashboard/settings/danger',          icon: AlertTriangle,desc: 'Resets, transfers & deletion'   },
     ],
   },
 ] as const;
+
+const ALL_NAV_ITEMS = SETTINGS_NAV.flatMap((g) => g.items);
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -77,6 +86,11 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const { has } = useEntitlements();
 
   const activeEvent = activeEventId ? SETTINGS_EVENT_LOOKUP[activeEventId] : null;
+
+  const isItemActive = (href: string) =>
+    href === '/dashboard/settings'
+      ? pathname === '/dashboard/settings'
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   const handleLogout = async () => {
     try {
@@ -89,18 +103,40 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   };
 
   return (
-    <div className="flex gap-0 -mx-8 -my-8 min-h-screen">
+    <div className="flex flex-col lg:flex-row gap-0 -mx-4 md:-mx-6 lg:-mx-8 -my-4 md:-my-6 lg:-my-8 min-h-[calc(100dvh-4rem)]">
+      {/* ── Mobile & Tablet Sticky Sub-Nav Bar (visible < lg) ───────────── */}
+      <div className="lg:hidden sticky top-16 z-30 bg-[#09090c]/95 backdrop-blur-xl border-b border-white/10 px-3 py-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+          {ALL_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = isItemActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 border transition-all ${
+                  active
+                    ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-300'
+                    : 'bg-white/[0.03] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-indigo-400' : 'text-zinc-500'}`} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
 
-      {/* ── Settings sidebar ──────────────────────────────────────────── */}
-      <aside className="w-64 shrink-0 border-r border-white/10 bg-[#09090c] hidden lg:flex flex-col sticky top-0 h-screen overflow-y-auto">
-        {/* Event context banner — shown when navigated from an event workspace */}
+      {/* ── Desktop Settings Sidebar (fitted to screen) ─────────────────── */}
+      <aside className="w-56 shrink-0 border-r border-white/10 bg-[#09090c] hidden lg:flex flex-col sticky top-16 h-[calc(100dvh-4rem)]">
         {activeEvent && (
-          <div className="mx-3 mt-4 p-3 rounded-xl border border-indigo-500/25 bg-indigo-500/8 space-y-2">
+          <div className="mx-2.5 mt-2.5 p-2.5 rounded-xl border border-indigo-500/25 bg-indigo-500/8 space-y-1.5">
             <div className="flex items-start justify-between gap-1">
               <div className="min-w-0">
-                <p className="text-[9px] font-black text-indigo-400/70 uppercase tracking-widest">Event Context</p>
-                <p className="text-xs font-bold text-indigo-200 truncate mt-0.5">{activeEvent.name}</p>
-                <p className="text-[10px] text-indigo-400/50 flex items-center gap-1 mt-0.5">
+                <p className="text-[8px] font-black text-indigo-400/70 uppercase tracking-widest">Event Context</p>
+                <p className="text-[11px] font-bold text-indigo-200 truncate">{activeEvent.name}</p>
+                <p className="text-[9px] text-indigo-400/60 flex items-center gap-1">
                   <Calendar className="w-2.5 h-2.5" />{activeEvent.date}
                 </p>
               </div>
@@ -108,49 +144,63 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 <X className="w-3 h-3" />
               </button>
             </div>
-            <Link href={`/dashboard/events/${activeEventId}`}
-              className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors">
-              <ArrowLeft className="w-3 h-3" /> Back to Event Workspace
+            <Link
+              href={`/dashboard/events/${activeEventId}`}
+              className="flex items-center gap-1 text-[10px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+            >
+              <ArrowLeft className="w-2.5 h-2.5" /> Back to Event
             </Link>
           </div>
         )}
 
-        <div className="px-5 pt-6 pb-4 border-b border-white/10">
-          <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-1">Mastermind</p>
-          <h2 className="text-lg font-black text-white">Settings</h2>
+        <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <div>
+            <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest leading-none">Mastermind</p>
+            <h2 className="text-sm font-black text-white mt-0.5">Settings</h2>
+          </div>
+          <span className="text-[9px] font-mono text-zinc-600 bg-white/[0.03] border border-white/[0.07] px-1.5 py-0.5 rounded">
+            v2.4
+          </span>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-6">
+        <nav className="flex-1 px-2 py-2.5 space-y-3 overflow-y-auto">
           {SETTINGS_NAV.map(({ group, items }) => (
             <div key={group}>
-              <p className="text-[9px] font-black text-zinc-600 uppercase tracking-widest px-3 mb-1.5">{group}</p>
+              <p className="text-[8.5px] font-black text-zinc-600 uppercase tracking-widest px-2.5 mb-1">{group}</p>
               <div className="space-y-0.5">
                 {items.map((item) => {
-                  const { label, href, icon: Icon, desc } = item;
-                  // A1-only sections stay visible but carry a lock badge, so the
-                  // capability is discoverable rather than silently missing.
+                  const { label, href, icon: Icon } = item;
                   const feature = 'feature' in item ? item.feature : undefined;
                   const locked = feature ? !has(feature) : false;
-                  const active = pathname === href || (href !== '/dashboard/settings' && pathname.startsWith(href));
+                  const active = isItemActive(href);
+                  const isDanger = href.endsWith('/danger');
                   return (
                     <Link
                       key={href}
                       href={href}
-                      className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${
+                      title={item.desc}
+                      className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-all ${
                         active
-                          ? 'bg-indigo-500/10 border border-indigo-500/20 text-indigo-300'
-                          : 'border border-transparent text-zinc-500 hover:bg-white/5 hover:text-zinc-200 hover:border-white/10'
+                          ? isDanger
+                            ? 'bg-red-500/15 border border-red-500/30 text-red-300'
+                            : 'bg-indigo-500/12 border border-indigo-500/25 text-indigo-300'
+                          : isDanger
+                            ? 'border border-transparent text-zinc-500 hover:bg-red-500/8 hover:text-red-300'
+                            : 'border border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-400' : 'text-zinc-600 group-hover:text-zinc-400'}`} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold truncate flex items-center gap-1.5">
-                          <span className="truncate">{label}</span>
-                          {locked && <PlanLockBadge />}
-                        </p>
-                        <p className={`text-[9px] truncate ${active ? 'text-indigo-400/60' : 'text-zinc-700 group-hover:text-zinc-600'}`}>{desc}</p>
-                      </div>
-                      {active && <ChevronRight className="w-3 h-3 text-indigo-500 shrink-0" />}
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          active
+                            ? isDanger ? 'text-red-400' : 'text-indigo-400'
+                            : isDanger ? 'text-red-500/60 group-hover:text-red-400' : 'text-zinc-500 group-hover:text-zinc-300'
+                        }`}
+                      />
+                      <span className="flex-1 text-[11.5px] font-semibold truncate flex items-center gap-1.5">
+                        <span className="truncate">{label}</span>
+                        {locked && <PlanLockBadge />}
+                      </span>
+                      {active && <ChevronRight className="w-3 h-3 text-indigo-400 shrink-0" />}
                     </Link>
                   );
                 })}
@@ -159,21 +209,20 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
           ))}
         </nav>
 
-        {/* Danger zone / logout */}
-        <div className="p-4 border-t border-white/10">
+        <div className="p-2.5 border-t border-white/10">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/5 hover:bg-red-500/10 border border-red-500/10 hover:border-red-500/20 text-red-500 hover:text-red-400 text-xs font-bold transition-all"
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-red-500/5 hover:bg-red-500/10 border border-red-500/15 hover:border-red-500/25 text-red-400 text-[11px] font-bold transition-all"
           >
-            <LogOut className="w-3.5 h-3.5" /> Sign out
+            <LogOut className="w-3 h-3" /> Sign out
           </button>
         </div>
       </aside>
 
-      {/* ── Content area ─────────────────────────────────────────────── */}
-      <main className="flex-1 px-4 lg:px-10 py-6 lg:py-8 min-w-0">
+      {/* ── Content Area ────────────────────────────────────────────────── */}
+      <div className="flex-1 px-3 sm:px-5 lg:px-6 py-3 sm:py-4 lg:py-5 min-w-0">
         {children}
-      </main>
+      </div>
     </div>
   );
 }

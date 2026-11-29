@@ -15,7 +15,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 
-import IQueChat from '@/components/dashboard/QueoChat';
+import IQue from '@/components/dashboard/iQue';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import TaskModal from '@/components/tasks/TaskModal';
 import AutomationSettingsPanel from '@/components/dashboard/AutomationSettingsPanel';
@@ -24,6 +24,8 @@ import { supabase } from '@/lib/supabase';
 import { UpQueErrorBoundary } from '@/components/ui/ErrorBoundary';
 import GuidedTour from '@/components/onboarding/GuidedTour';
 import DemoBanner from '@/components/ui/DemoBanner';
+import { useViewportMode } from '@/components/layout/ViewportModeProvider';
+import { Monitor, Smartphone, Tablet } from 'lucide-react';
 
 // Add debouncer for notifications syncing
 export function useDebounce<T>(value: T, delay: number): T {
@@ -39,6 +41,7 @@ export function useDebounce<T>(value: T, delay: number): T {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
+  const { mode: viewportMode, isManualOverride, setMode: setViewportMode, taskbarHidden } = useViewportMode();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -214,37 +217,65 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Sidebar mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} onNavClick={handleSidebarNavClick} />
       <div className="flex-1 flex flex-col min-w-0 relative">
 
-        {/* Top Header */}
-        <header className="h-16 border-b border-white/10 flex items-center px-4 md:px-6 lg:px-8 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-50 gap-3">
+        {/* Top Header — slim command bar matching landing page demo */}
+        <header className="h-12 border-b border-white/[0.07] flex items-center px-3 md:px-5 bg-[#0a0a0e]/85 backdrop-blur-md sticky top-0 z-50 gap-2.5">
           {/* Hamburger — mobile only */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all shrink-0"
+            className="lg:hidden p-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all shrink-0"
             aria-label="Open navigation"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
 
-          {/* Logo wordmark — mobile only (sidebar hidden) */}
-          <span className="lg:hidden font-bold text-white text-base tracking-tight">upQue</span>
+          {/* Logo wordmark / greeting — matches demo top bar */}
+          <span className="lg:hidden font-bold text-white text-sm tracking-tight">upQue</span>
+          <span className="hidden lg:inline-flex items-center gap-2 text-xs font-bold text-white">
+            Welcome back, Alex!
+          </span>
 
           <div className="flex-1" />
-          <div className="flex items-center gap-2 md:gap-4">
-          <div className="hidden md:flex items-center gap-3">
-            {/* Global Back Button */}
+          <div className="flex items-center gap-1.5 md:gap-2.5">
+            {/* Global Viewport Auto-Detect Badge & Mode Switcher */}
             <button
-              onClick={() => router.back()}
-              title="Go back"
-              className="p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all"
+              type="button"
+              onClick={() => {
+                const next =
+                  viewportMode === 'desktop' ? 'tablet' : viewportMode === 'tablet' ? 'mobile' : 'desktop';
+                setViewportMode(next);
+              }}
+              onDoubleClick={() => setViewportMode('auto')}
+              title={`Browser layout: ${viewportMode.toUpperCase()} (${isManualOverride ? 'Manual — double-click for Auto' : 'Auto-detected'}). Click to switch view mode.`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-indigo-500/35 text-[10px] font-bold text-zinc-300 hover:text-white transition-all"
             >
-              <ArrowLeft className="w-4 h-4" />
+              {viewportMode === 'desktop' ? (
+                <Monitor className="w-3 h-3 text-indigo-400" />
+              ) : viewportMode === 'tablet' ? (
+                <Tablet className="w-3 h-3 text-purple-400" />
+              ) : (
+                <Smartphone className="w-3 h-3 text-emerald-400" />
+              )}
+              <span className="hidden sm:inline capitalize">{viewportMode}</span>
+              <span className="text-[8.5px] text-zinc-500 hidden xl:inline">
+                {viewportMode === 'desktop' ? '11×8.5' : 'Auto'}
+              </span>
             </button>
 
-            {/* Global Search — command palette */}
-            <div data-tour="global-search">
-              <GlobalSearch />
+            <div className="hidden md:flex items-center gap-2">
+              {/* Global Back Button */}
+              <button
+                onClick={() => router.back()}
+                title="Go back"
+                className="p-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-400 hover:text-white transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Global Search — command palette */}
+              <div data-tour="global-search">
+                <GlobalSearch />
+              </div>
             </div>
-          </div>
 
             {/* Quick Actions */}
             <div className="flex items-center gap-1.5 md:gap-2">
@@ -409,8 +440,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Offline banner — slides in below header when disconnected */}
         <OfflineBanner />
 
-        {/* Main content — extra bottom padding on mobile for bottom nav */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-[calc(3rem+env(safe-area-inset-bottom))] md:pb-[calc(2.75rem+env(safe-area-inset-bottom))] lg:pb-8">
+        {/* Main content — compact landscape padding; adapts bottom clearance when taskbar is hidden */}
+        <main
+          className={`flex-1 p-3 md:p-4 lg:p-4 overflow-y-auto transition-[padding] duration-200 ${
+            taskbarHidden
+              ? 'pb-4'
+              : 'pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pb-12'
+          }`}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={usePathname()}
@@ -426,9 +463,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </AnimatePresence>
         </main>
         
-        {/* Floating AI Chat */}
+        {/* Floating iQue AI Event Expert */}
         <div data-tour="queo-ai-button">
-          <IQueChat />
+          <IQue />
         </div>
 
         {/* Guided Tour */}

@@ -243,11 +243,55 @@
   }
 }
 
-/* ── Smooth scroll for anchor links ──────────────────────────────── */
+/* ── Smooth scroll & Mobile-First Proportional Viewport Scaling ──── */
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Mobile-first default baseline */
+  font-size: 15px;
+}
+
+/* Tablet mode — balanced intermediate density */
+html[data-viewport="tablet"] {
+  font-size: 14px;
+}
+
+/*
+ * Desktop 8.5×11 Landscape Command-Center Mode:
+ * Scales all rem-based Tailwind typography, padding, cards, sidebars, and gaps
+ * down proportionally (~12.25px–13px root rem) so desktop browsers (including
+ * Windows laptops at 125%–175% display scale) display a full 11×8.5 landscape
+ * canvas instead of feeling overly zoomed-in.
+ */
+html[data-viewport="desktop"] {
+  font-size: clamp(11.5px, 0.68vw + 3.5px, 13px);
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  html:not([data-viewport="mobile"]):not([data-viewport="tablet"]) {
+    font-size: clamp(11.5px, 0.68vw + 3.5px, 13px);
+  }
+}
+
+/* Site-wide desktop landscape tightening so every page fits more in one view */
+html[data-viewport="desktop"] main .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.9rem;
+}
+html[data-viewport="desktop"] main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem;
+}
+html[data-viewport="desktop"] main .p-6 {
+  padding: 1rem;
+}
+html[data-viewport="desktop"] main .p-8 {
+  padding: 1.25rem;
+}
+html[data-viewport="desktop"] main .max-w-4xl,
+html[data-viewport="desktop"] main .max-w-5xl,
+html[data-viewport="desktop"] main .max-w-6xl,
+html[data-viewport="desktop"] main .max-w-7xl {
+  max-width: 100%;
 }
 
 /* ── Reduce motion for users who prefer it ───────────────────────── */

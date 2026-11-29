@@ -1,5 +1,5 @@
 // upQue Service Worker — Offline-first caching + push notifications
-const CACHE_NAME = 'upque-v1';
+const CACHE_NAME = 'upque-v2';
 const PRECACHE_URLS = [
   '/dashboard',
   '/offline',
@@ -25,9 +25,9 @@ self.addEventListener('activate', (event) => {
 
 // Fetch — network-first with cache fallback
 self.addEventListener('fetch', (event) => {
-  // Skip non-GET and API requests
+  // Skip non-GET, API requests, and Next.js build/HMR chunks
   if (event.request.method !== 'GET') return;
-  if (event.request.url.includes('/api/')) return;
+  if (event.request.url.includes('/api/') || event.request.url.includes('/_next/')) return;
 
   event.respondWith(
     fetch(event.request)

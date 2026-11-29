@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { ViewportModeProvider } from "@/components/layout/ViewportModeProvider";
 
 
 const inter = Inter({
@@ -92,6 +93,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-viewport="mobile"
+      data-taskbar-hidden="false"
+      suppressHydrationWarning
       className={`dark ${inter.variable} h-full antialiased`}
     >
       <head>
@@ -105,9 +109,18 @@ export default function RootLayout({
         {/* Preconnect to Stripe JS */}
         <link rel="preconnect" href="https://js.stripe.com" />
         <link rel="dns-prefetch" href="https://js.stripe.com" />
+        {process.env.NODE_ENV === "development" && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){try{var k='__upque_dev_cache_bust_v3';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var p=[];if('serviceWorker' in navigator){p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}if('caches' in window){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(c){return caches.delete(c)}))}))}window.addEventListener('load',function(){var els=document.querySelectorAll('script[src*="/_next/static/"],link[href*="/_next/static/"]');Promise.all(p.concat(Array.from(els).map(function(el){var u=el.src||el.href;return u?fetch(u,{cache:'reload'}).catch(function(){}):Promise.resolve()}))).then(function(){location.reload()})})}catch(e){}})();`,
+            }}
+          />
+        )}
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        {children}
+        <ViewportModeProvider>
+          {children}
+        </ViewportModeProvider>
       </body>
     </html>
   );
