@@ -32,6 +32,18 @@ export async function GET(request: NextRequest) {
   // 'next' can come from the redirectTo query param we embed during signInWithOAuth
   const next = searchParams.get('next') ?? '/dashboard';
 
+  // In Student Pack (Appwrite + MongoDB) or Dev Bypass mode, Appwrite manages OAuth2 sessions
+  // natively on the client/redirect target without needing a Supabase PKCE exchange.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (
+    process.env.NEXT_PUBLIC_BACKEND_MODE === 'student-pack' ||
+    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' ||
+    !supabaseUrl ||
+    supabaseUrl.includes('placeholder')
+  ) {
+    return NextResponse.redirect(`${origin}${next}`);
+  }
+
   if (code) {
     const cookieStore = await cookies();
 

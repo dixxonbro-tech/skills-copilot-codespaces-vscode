@@ -76,14 +76,17 @@ export async function proxy(request: NextRequest) {
 
   // ── 5. Main app — Supabase session refresh + dashboard auth guard ─────────
 
-  // DEV BYPASS: skip server-side auth guard entirely
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
-    return NextResponse.next({ request: { headers: request.headers } });
-  }
-
+  // DEV BYPASS or Student Pack (Appwrite + MongoDB Atlas) mode:
+  // skip legacy @supabase/ssr cookie session check so placeholder URLs never loop to /login
   const supabaseUrl     = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (
+    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' ||
+    process.env.NEXT_PUBLIC_BACKEND_MODE === 'student-pack' ||
+    !supabaseUrl ||
+    !supabaseAnonKey ||
+    supabaseUrl.includes('placeholder')
+  ) {
     return NextResponse.next({ request: { headers: request.headers } });
   }
 

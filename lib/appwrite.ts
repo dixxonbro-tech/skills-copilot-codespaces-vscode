@@ -1,12 +1,4 @@
 import { Client, Account, Storage, Databases, Teams, ID, OAuthProvider, ImageGravity, ImageFormat } from 'appwrite';
-import {
-  Client as ServerClient,
-  Users as ServerUsers,
-  Storage as ServerStorage,
-  Databases as ServerDatabases,
-  Teams as ServerTeams,
-  Account as ServerAccount,
-} from 'node-appwrite';
 
 /**
  * upQue — Appwrite Pro (GitHub Student Developer Pack / Education Plan)
@@ -57,29 +49,59 @@ export function getAppwriteBrowser() {
   };
 }
 
+export interface NormalizedAppwriteUser {
+  id: string;
+  email: string;
+  role: 'authenticated';
+  aud: 'authenticated';
+  app_metadata: { labels?: string[]; provider: string };
+  user_metadata: { full_name?: string; [key: string]: unknown };
+  created_at: string;
+}
+
 /**
- * Server-side Appwrite Admin SDK (uses APPWRITE_API_KEY).
- * Call only from Next.js API routes or Server Actions.
+ * Universal server/edge-safe Appwrite JWT verifier using the Appwrite Account REST API.
+ * Avoids bundling `node-appwrite` in client components.
  */
-export function getAppwriteAdmin(jwt?: string) {
-  const client = new ServerClient()
-    .setEndpoint(APPWRITE_CONFIG.endpoint)
-    .setProject(APPWRITE_CONFIG.projectId || 'upque-dev');
+export async function verifyAppwriteJwt(jwtToken: string): Promise<NormalizedAppwriteUser | null> {
+  if (!jwtToken || !isAppwriteConfigured()) return null;
 
-  if (jwt) {
-    client.setJWT(jwt);
-  } else if (process.env.APPWRITE_API_KEY) {
-    client.setKey(process.env.APPWRITE_API_KEY);
+  try {
+    const res = await fetch(`${APPWRITE_CONFIG.endpoint}/account`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Appwrite-Project': APPWRITE_CONFIG.projectId,
+        'X-Appwrite-JWT': jwtToken,
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) return null;
+
+    const user = (await res.json()) as {
+      $id: string;
+      email: string;
+      name?: string;
+      labels?: string[];
+      prefs?: Record<string, unknown>;
+      $createdAt: string;
+    };
+
+    if (!user?.$id) return null;
+
+    return {
+      id: user.$id,
+      email: user.email,
+      role: 'authenticated',
+      aud: 'authenticated',
+      app_metadata: { labels: user.labels, provider: 'appwrite' },
+      user_metadata: { full_name: user.name, ...(user.prefs ?? {}) },
+      created_at: user.$createdAt,
+    };
+  } catch {
+    return null;
   }
-
-  return {
-    client,
-    account: new ServerAccount(client),
-    users: new ServerUsers(client),
-    storage: new ServerStorage(client),
-    databases: new ServerDatabases(client),
-    teams: new ServerTeams(client),
-  };
 }
 
 /**

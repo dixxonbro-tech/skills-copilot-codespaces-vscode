@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["mongodb", "node-appwrite"],
   // Security & performance headers
   async headers() {
     return [
@@ -17,7 +18,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; frame-src 'self' https://*.stripe.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com;"
+            value: "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; frame-src 'self' https://*.stripe.com; connect-src 'self' https://cloud.appwrite.io https://*.cloud.appwrite.io wss://cloud.appwrite.io wss://*.cloud.appwrite.io https://*.supabase.co wss://*.supabase.co https://api.stripe.com;"
           },
           {
             key: "Strict-Transport-Security",
@@ -42,9 +43,17 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // Allow images from Supabase storage and other expected origins
+  // Allow images from Appwrite Cloud, Supabase storage and other expected origins
   images: {
     remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "cloud.appwrite.io",
+      },
+      {
+        protocol: "https",
+        hostname: "**.cloud.appwrite.io",
+      },
       {
         protocol: "https",
         hostname: "**.supabase.co",

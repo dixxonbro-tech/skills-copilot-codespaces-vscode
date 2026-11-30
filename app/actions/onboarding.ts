@@ -18,8 +18,8 @@
  * ============================================================================
  */
 
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import '@/lib/mongodb';
+import { getSupabaseAdmin } from '@/lib/supabase';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -59,44 +59,8 @@ const PREFERENCES_MAP: Record<WorkspaceType, DashboardPreferences> = {
   },
 };
 
-async function createClient() {
-  const cookieStore = await cookies();
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          // Intentionally blank. 
-          // Do not mutate cookies here to prevent the server action from 
-          // accidentally clearing the client-side session if states get out of sync.
-        },
-        remove(name: string, options: CookieOptions) {
-          // Intentionally blank.
-        },
-      },
-    }
-  );
-}
-
-/**
- * Call this function from your Client Component when the user clicks
- * "I am a Solo Planner" or "We are an Agency".
- *
- * Key behaviour:
- *  - solo_planner → saves prefs + redirects directly to /dashboard (skips remaining steps)
- *  - agency       → saves prefs + returns { success: true } so the client can advance to
- *                   the next onboarding step (profile → pricing → company → importing)
- *
- * CRITICAL: redirect() throws a special NEXT_REDIRECT error that MUST be called
- * OUTSIDE the try/catch block, otherwise catch intercepts it and the redirect fails.
- */
 export async function completeOnboarding(workspaceType: WorkspaceType, accessToken?: string, staffRole?: string) {
-  const supabase = await createClient();
+  const supabase = getSupabaseAdmin();
   let shouldRedirect = false;
 
   try {
@@ -136,7 +100,8 @@ export async function completeOnboarding(workspaceType: WorkspaceType, accessTok
     const profileRole = workspaceType === 'staff' ? (staffRole || 'Coordinator') : 'Mastermind'; // Solo planners are also Mastermind of their own workspace
     const { error: updateError } = await supabase
       .from('profiles')
-      .update({
+      .upsert({
+        id: user.id,
         role: profileRole,
         workspace_type: workspaceType,
         dashboard_preferences: preferences,

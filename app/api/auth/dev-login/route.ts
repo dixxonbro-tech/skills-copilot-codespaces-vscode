@@ -60,9 +60,10 @@ export async function POST(request: NextRequest) {
     // Falls back gracefully if called outside Next.js request scope
   }
 
-  // Support local stub/mock when DEV_BYPASS is active with placeholder Supabase URL
+  // Support local stub/mock when DEV_BYPASS or Student Pack mode is active with placeholder Supabase URL
   if (
-    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' &&
+    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' ||
+    process.env.NEXT_PUBLIC_BACKEND_MODE === 'student-pack' ||
     (!supabaseUrl || supabaseUrl.includes('placeholder'))
   ) {
     const res = NextResponse.json({

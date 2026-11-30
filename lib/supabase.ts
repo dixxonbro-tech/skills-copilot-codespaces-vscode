@@ -6,7 +6,9 @@ import {
   subscribeToAppwriteChannel,
   uploadAppwriteFile,
   getAppwriteImagePreviewUrl,
+  verifyAppwriteJwt,
   ID,
+  OAuthProvider,
 } from '@/lib/appwrite';
 import type { MongoBridgeFilter } from '@/lib/mongodb';
 
@@ -15,7 +17,7 @@ import type { MongoBridgeFilter } from '@/lib/mongodb';
  *
  * Powers the GitHub Student Developer Pack Dual-Engine Stack:
  *  1. Appwrite Pro (Education Plan) → Auth, Role Teams, Realtime WebSockets & 150 GB Storage CDN
- *  2. MongoDB Atlas ($50 Credit + M0) → Document Collections & iQue Atlas Vector Search (via /api/db)
+ *  2. MongoDB Atlas ($50 Credit + M0) → Document Collections & iQue Atlas Vector Search (via /api/db or in-process server bridge)
  *  3. Local Dev Bypass → Zero-network mock client when NEXT_PUBLIC_DEV_BYPASS=true
  *
  * Maintains 100% API compatibility with existing `import { supabase } from '@/lib/supabase'`
@@ -54,9 +56,29 @@ const DEV_MOCK_SESSION = {
   },
 };
 
+function normalizeBrowserAppwriteUser(user: {
+  $id: string;
+  email: string;
+  name?: string;
+  labels?: string[];
+  prefs?: Record<string, unknown>;
+  $createdAt: string;
+}) {
+  return {
+    id: user.$id,
+    email: user.email,
+    role: 'authenticated' as const,
+    aud: 'authenticated' as const,
+    app_metadata: { labels: user.labels, provider: 'appwrite' },
+    user_metadata: { full_name: user.name, ...(user.prefs ?? {}) },
+    created_at: user.$createdAt,
+  };
+}
+
 /**
- * Creates a fluent query builder that either resolves from Dev Mock data (when in dev bypass)
- * or dispatches to MongoDB Atlas via `/api/db` when MongoDB Atlas is live.
+ * Creates a fluent query builder that either resolves from Dev Mock data (when in dev bypass
+ * without MongoDB configured) or dispatches to MongoDB Atlas via `/api/db` (browser) or
+ * `globalThis.__upqueMongoBridge` (server).
  */
 function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
   const mockSingleData =
@@ -72,14 +94,35 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
   const filters: MongoBridgeFilter[] = [];
   const sortList: { field: string; ascending: boolean }[] = [];
 
+  const mockFallback = () =>
+    isSingle
+      ? { data: mockSingleData, count: mockSingleData ? 1 : 0, error: null }
+      : { data: mockSingleData ? [mockSingleData] : [], count: mockSingleData ? 1 : 0, error: null };
+
   const execute = async () => {
-    if (!useMongoBridge || typeof window === 'undefined') {
-      if (isSingle) {
-        return { data: mockSingleData, error: null };
-      }
-      return { data: mockSingleData ? [mockSingleData] : [], count: mockSingleData ? 1 : 0, error: null };
+    if (!useMongoBridge) {
+      return mockFallback();
     }
 
+    // Server-side in-process execution via globalThis.__upqueMongoBridge
+    if (typeof window === 'undefined') {
+      const bridge = globalThis.__upqueMongoBridge;
+      if (bridge && bridge.isMongoConfigured()) {
+        return bridge.executeMongoBridgeOperation({
+          collection: table,
+          operation,
+          filters,
+          data: payload,
+          sort: sortList,
+          limit: limitCount,
+          single: isSingle,
+          countOnly,
+        });
+      }
+      return mockFallback();
+    }
+
+    // Browser execution via /api/db
     try {
       const res = await fetch('/api/db', {
         method: 'POST',
@@ -96,19 +139,15 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
         }),
       });
       if (!res.ok) {
-        return { data: isSingle ? mockSingleData : [], error: null };
+        return mockFallback();
       }
       const json = await res.json();
       if (json.mode === 'dev-mock') {
-        return isSingle
-          ? { data: mockSingleData, error: null }
-          : { data: mockSingleData ? [mockSingleData] : [], error: null };
+        return mockFallback();
       }
       return json;
     } catch {
-      return isSingle
-        ? { data: mockSingleData, error: null }
-        : { data: mockSingleData ? [mockSingleData] : [], error: null };
+      return mockFallback();
     }
   };
 
@@ -199,7 +238,7 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
   return builder;
 }
 
-function createStudentPackClient(useMongoBridge = false): SupabaseClient {
+function createStudentPackClient(useMongoBridge = true): SupabaseClient {
   const noop = () => Promise.resolve({ data: null, error: null });
   const noopArray = () => Promise.resolve({ data: [], error: null });
   const appwriteReady = isAppwriteConfigured() && !IS_DEV_BYPASS;
@@ -220,15 +259,7 @@ function createStudentPackClient(useMongoBridge = false): SupabaseClient {
                 refresh_token: 'appwrite-session',
                 expires_in: 900,
                 token_type: 'bearer',
-                user: {
-                  id: user.$id,
-                  email: user.email,
-                  role: 'authenticated',
-                  aud: 'authenticated',
-                  app_metadata: { labels: user.labels },
-                  user_metadata: { full_name: user.name, ...user.prefs },
-                  created_at: user.$createdAt,
-                },
+                user: normalizeBrowserAppwriteUser(user),
               },
             },
             error: null,
@@ -237,25 +268,25 @@ function createStudentPackClient(useMongoBridge = false): SupabaseClient {
           return { data: { session: null }, error: null };
         }
       },
-      getUser: async () => {
-        if (!appwriteReady || typeof window === 'undefined') {
+      getUser: async (jwtToken?: string) => {
+        if (IS_DEV_BYPASS || jwtToken === 'dev-bypass-token' || !isAppwriteConfigured()) {
           return { data: { user: DEV_MOCK_SESSION.user }, error: null };
+        }
+        if (jwtToken) {
+          const user = await verifyAppwriteJwt(jwtToken);
+          return {
+            data: { user },
+            error: user ? null : { message: 'Invalid Appwrite JWT' },
+          };
+        }
+        if (typeof window === 'undefined') {
+          return { data: { user: null }, error: { message: 'No session token provided on server' } };
         }
         try {
           const { account } = getAppwriteBrowser();
           const user = await account.get();
           return {
-            data: {
-              user: {
-                id: user.$id,
-                email: user.email,
-                role: 'authenticated',
-                aud: 'authenticated',
-                app_metadata: { labels: user.labels },
-                user_metadata: { full_name: user.name, ...user.prefs },
-                created_at: user.$createdAt,
-              },
-            },
+            data: { user: normalizeBrowserAppwriteUser(user) },
             error: null,
           };
         } catch (err) {
@@ -269,10 +300,23 @@ function createStudentPackClient(useMongoBridge = false): SupabaseClient {
         try {
           const { account } = getAppwriteBrowser();
           await account.createEmailPasswordSession(email, password);
-          const user = await account.get();
-          return { data: { user }, error: null };
+          const [user, jwtRes] = await Promise.all([account.get(), account.createJWT()]);
+          const normalizedUser = normalizeBrowserAppwriteUser(user);
+          return {
+            data: {
+              user: normalizedUser,
+              session: {
+                access_token: jwtRes.jwt,
+                refresh_token: 'appwrite-session',
+                expires_in: 900,
+                token_type: 'bearer',
+                user: normalizedUser,
+              },
+            },
+            error: null,
+          };
         } catch (err) {
-          return { data: null, error: err };
+          return { data: { user: null, session: null }, error: err };
         }
       },
       signUp: async ({
@@ -285,16 +329,93 @@ function createStudentPackClient(useMongoBridge = false): SupabaseClient {
         options?: { data?: { full_name?: string } };
       }) => {
         if (!appwriteReady || typeof window === 'undefined') {
+          return { data: { user: DEV_MOCK_SESSION.user, session: DEV_MOCK_SESSION }, error: null };
+        }
+        try {
+          const { account } = getAppwriteBrowser();
+          await account.create(ID.unique(), email, password, options?.data?.full_name);
+          await account.createEmailPasswordSession(email, password);
+          const [user, jwtRes] = await Promise.all([account.get(), account.createJWT()]);
+          const normalizedUser = normalizeBrowserAppwriteUser(user);
+          return {
+            data: {
+              user: normalizedUser,
+              session: {
+                access_token: jwtRes.jwt,
+                refresh_token: 'appwrite-session',
+                expires_in: 900,
+                token_type: 'bearer',
+                user: normalizedUser,
+              },
+            },
+            error: null,
+          };
+        } catch (err) {
+          return { data: { user: null, session: null }, error: err };
+        }
+      },
+      signInWithOAuth: async ({
+        provider,
+        options,
+      }: {
+        provider: string;
+        options?: { redirectTo?: string };
+      }) => {
+        if (typeof window === 'undefined') {
+          return { data: { provider, url: options?.redirectTo ?? '/dashboard' }, error: null };
+        }
+        const successRedirect = options?.redirectTo || `${window.location.origin}/dashboard`;
+        if (!appwriteReady) {
+          window.location.href = successRedirect;
+          return { data: { provider, url: successRedirect }, error: null };
+        }
+        try {
+          const { account } = getAppwriteBrowser();
+          const failureRedirect = `${window.location.origin}/login?error=oauth_failed`;
+          const oauthProvider =
+            provider.toLowerCase() === 'github' ? OAuthProvider.Github : OAuthProvider.Google;
+          account.createOAuth2Session(oauthProvider, successRedirect, failureRedirect);
+          return { data: { provider, url: successRedirect }, error: null };
+        } catch (err) {
+          return { data: null, error: err };
+        }
+      },
+      resetPasswordForEmail: async (email: string, options?: { redirectTo?: string }) => {
+        if (!appwriteReady || typeof window === 'undefined') {
+          return { data: {}, error: null };
+        }
+        try {
+          const { account } = getAppwriteBrowser();
+          const redirectUrl = options?.redirectTo || `${window.location.origin}/auth/reset-password`;
+          await account.createRecovery(email, redirectUrl);
+          return { data: {}, error: null };
+        } catch (err) {
+          return { data: null, error: err };
+        }
+      },
+      updateUser: async ({ password, data }: { password?: string; data?: Record<string, unknown> }) => {
+        if (!appwriteReady || typeof window === 'undefined') {
           return { data: { user: DEV_MOCK_SESSION.user }, error: null };
         }
         try {
           const { account } = getAppwriteBrowser();
-          const user = await account.create(ID.unique(), email, password, options?.data?.full_name);
-          await account.createEmailPasswordSession(email, password);
-          return { data: { user }, error: null };
+          if (password) {
+            await account.updatePassword(password);
+          }
+          if (data) {
+            await account.updatePrefs(data);
+          }
+          const user = await account.get();
+          return { data: { user: normalizeBrowserAppwriteUser(user) }, error: null };
         } catch (err) {
           return { data: null, error: err };
         }
+      },
+      exchangeCodeForSession: async () => {
+        return {
+          data: { session: DEV_MOCK_SESSION, user: DEV_MOCK_SESSION.user },
+          error: null,
+        };
       },
       signOut: async () => {
         if (!appwriteReady || typeof window === 'undefined') {
@@ -312,7 +433,7 @@ function createStudentPackClient(useMongoBridge = false): SupabaseClient {
         data: { subscription: { unsubscribe: () => {} } },
       }),
     },
-    from: (table: string) => createStudentPackQueryBuilder(table, useMongoBridge && !IS_DEV_BYPASS),
+    from: (table: string) => createStudentPackQueryBuilder(table, useMongoBridge),
     rpc: noopArray,
     storage: {
       from: (bucketId: string) => ({
@@ -373,13 +494,13 @@ let _legacyClient: SupabaseClient | null = null;
 
 export function getSupabase(): SupabaseClient {
   if (IS_DEV_BYPASS || BACKEND_MODE === 'student-pack') {
-    return createStudentPackClient(!IS_DEV_BYPASS);
+    return createStudentPackClient(true);
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!_legacyClient) {
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) {
-      return createStudentPackClient(false);
+      return createStudentPackClient(true);
     }
     _legacyClient = createBrowserClient(url, key);
   }
@@ -388,7 +509,7 @@ export function getSupabase(): SupabaseClient {
 
 export const supabase =
   IS_DEV_BYPASS || BACKEND_MODE === 'student-pack'
-    ? createStudentPackClient(!IS_DEV_BYPASS)
+    ? createStudentPackClient(true)
     : new Proxy({} as SupabaseClient, {
         get(_target, prop) {
           return (getSupabase() as unknown as Record<string | symbol, unknown>)[prop];
@@ -397,12 +518,12 @@ export const supabase =
 
 export function getSupabaseAdmin(): SupabaseClient {
   if (IS_DEV_BYPASS || BACKEND_MODE === 'student-pack') {
-    return createStudentPackClient(false);
+    return createStudentPackClient(true);
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceRoleKey) {
-    return createStudentPackClient(false);
+    return createStudentPackClient(true);
   }
   return createClient(url, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },

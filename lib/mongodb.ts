@@ -1,4 +1,4 @@
-import { MongoClient, type Db, type Collection, type Document, type Filter, type Sort } from 'mongodb';
+import { MongoClient, ObjectId, type Db, type Collection, type Document, type Filter, type Sort } from 'mongodb';
 
 /**
  * upQue — MongoDB Atlas ($50 Student Pack Credit + Free Cluster + Atlas Vector Search)
@@ -45,6 +45,12 @@ export function isMongoConfigured(): boolean {
 
 declare global {
   var __upqueMongoClientPromise: Promise<MongoClient> | undefined;
+  var __upqueMongoBridge:
+    | {
+        isMongoConfigured: () => boolean;
+        executeMongoBridgeOperation: typeof executeMongoBridgeOperation;
+      }
+    | undefined;
 }
 
 /**
@@ -103,7 +109,17 @@ export function buildMongoFilter(filters: MongoBridgeFilter[] = []): Filter<Docu
   for (const f of filters) {
     switch (f.op) {
       case 'eq':
-        query[f.field] = f.value;
+        if (f.field === 'id' && typeof f.value === 'string' && ObjectId.isValid(f.value)) {
+          const orCondition = { $or: [{ id: f.value }, { _id: new ObjectId(f.value) }] };
+          if (query.$or) {
+            const existingAnd = Array.isArray(query.$and) ? query.$and : [];
+            query.$and = [...existingAnd, orCondition];
+          } else {
+            query.$or = orCondition.$or;
+          }
+        } else {
+          query[f.field] = f.value;
+        }
         break;
       case 'neq':
         query[f.field] = { $ne: f.value };
@@ -342,3 +358,8 @@ export async function storeIQueAtlasMemory(doc: Omit<IQueMemoryDocument, 'create
     // non-blocking
   }
 }
+
+globalThis.__upqueMongoBridge = {
+  isMongoConfigured,
+  executeMongoBridgeOperation,
+};
