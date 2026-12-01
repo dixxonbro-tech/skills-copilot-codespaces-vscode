@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { pingAppwriteOnce } from '@/lib/appwrite';
 
 export type ViewportMode = 'mobile' | 'tablet' | 'desktop';
 
@@ -95,6 +96,7 @@ export function ViewportModeProvider({ children }: { children: React.ReactNode }
     setModeState(detected);
     setTaskbarHiddenState(savedTaskbar);
     applyDOMAttributes(detected, savedTaskbar);
+    void pingAppwriteOnce();
 
     const handleResize = () => {
       const currentOverride = (() => {

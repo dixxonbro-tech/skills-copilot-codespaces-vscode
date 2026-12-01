@@ -11,8 +11,9 @@ import { Client, Account, Storage, Databases, Teams, ID, OAuthProvider, ImageGra
  */
 
 export const APPWRITE_CONFIG = {
-  endpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1',
-  projectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '',
+  endpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || 'https://sfo.cloud.appwrite.io/v1',
+  projectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '6b0eb30e000cc6aacdce',
+  projectName: 'upQue',
   bucketId: process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || 'upque-assets',
   databaseId: process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'upque-realtime',
   cuesCollectionId: process.env.NEXT_PUBLIC_APPWRITE_CUES_COLLECTION_ID || 'cues',
@@ -23,26 +24,43 @@ export function isAppwriteConfigured(): boolean {
   return Boolean(pid && pid !== 'placeholder' && !pid.includes('placeholder'));
 }
 
-let _browserClient: Client | null = null;
+export const client = new Client()
+  .setEndpoint(APPWRITE_CONFIG.endpoint)
+  .setProject(APPWRITE_CONFIG.projectId);
+
+let _pingedOnce = false;
+
+/**
+ * Runs client.ping() once on app startup to confirm the Appwrite setup.
+ */
+export async function pingAppwriteOnce(): Promise<string | null> {
+  if (_pingedOnce || typeof window === 'undefined' || !isAppwriteConfigured()) {
+    return null;
+  }
+  _pingedOnce = true;
+  try {
+    return await client.ping();
+  } catch {
+    return null;
+  }
+}
+
 let _browserAccount: Account | null = null;
 let _browserStorage: Storage | null = null;
 let _browserDatabases: Databases | null = null;
 let _browserTeams: Teams | null = null;
 
 export function getAppwriteBrowser() {
-  if (!_browserClient) {
-    _browserClient = new Client()
-      .setEndpoint(APPWRITE_CONFIG.endpoint)
-      .setProject(APPWRITE_CONFIG.projectId || 'upque-dev');
-    _browserAccount = new Account(_browserClient);
-    _browserStorage = new Storage(_browserClient);
-    _browserDatabases = new Databases(_browserClient);
-    _browserTeams = new Teams(_browserClient);
+  if (!_browserAccount) {
+    _browserAccount = new Account(client);
+    _browserStorage = new Storage(client);
+    _browserDatabases = new Databases(client);
+    _browserTeams = new Teams(client);
   }
 
   return {
-    client: _browserClient,
-    account: _browserAccount!,
+    client,
+    account: _browserAccount,
     storage: _browserStorage!,
     databases: _browserDatabases!,
     teams: _browserTeams!,
@@ -115,8 +133,8 @@ export function subscribeToAppwriteChannel<T = Record<string, unknown>>(
   if (typeof window === 'undefined' || !isAppwriteConfigured()) {
     return () => {};
   }
-  const { client } = getAppwriteBrowser();
-  return client.subscribe<T>(channels, (response) => {
+  const { client: browserClient } = getAppwriteBrowser();
+  return browserClient.subscribe<T>(channels, (response) => {
     onMessage({
       events: response.events,
       payload: response.payload,
