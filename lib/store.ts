@@ -109,6 +109,7 @@ export interface Task {
   dueDate: string;
   eventId?: string;
   isAiGenerated: boolean;
+  priority?: 'High' | 'Medium' | 'Low';
 }
 
 // ── State slices ──────────────────────────────────────────────────────────────

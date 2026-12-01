@@ -26,7 +26,20 @@ const SETTINGS_EVENT_LOOKUP: Record<string, { name: string; date: string }> = {
   '4': { name: 'Davis Anniversary Gala', date: 'Sep 05, 2026' },
 };
 
-const SETTINGS_NAV = [
+interface SettingsNavItem {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+  desc: string;
+  feature?: 'event_staff_manager' | 'staff_permissions';
+}
+
+interface SettingsNavGroup {
+  group: string;
+  items: SettingsNavItem[];
+}
+
+const SETTINGS_NAV: SettingsNavGroup[] = [
   {
     group: 'Overview',
     items: [
@@ -53,8 +66,8 @@ const SETTINGS_NAV = [
   {
     group: 'Team',
     items: [
-      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management',icon: Users,        desc: 'Employees, hire dates, roles',  feature: 'event_staff_manager' as const },
-      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',     icon: Shield,       desc: 'Access control matrix',         feature: 'staff_permissions' as const },
+      { label: 'Staff & HR',        href: '/dashboard/settings/staff-management',icon: Users,        desc: 'Employees, hire dates, roles',  feature: 'event_staff_manager' },
+      { label: 'Role Permissions',  href: '/dashboard/settings/permissions',     icon: Shield,       desc: 'Access control matrix',         feature: 'staff_permissions' },
     ],
   },
   {
@@ -75,9 +88,9 @@ const SETTINGS_NAV = [
       { label: 'Danger Zone',       href: '/dashboard/settings/danger',          icon: AlertTriangle,desc: 'Resets, transfers & deletion'   },
     ],
   },
-] as const;
+];
 
-const ALL_NAV_ITEMS = SETTINGS_NAV.flatMap((g) => g.items);
+const ALL_NAV_ITEMS: SettingsNavItem[] = SETTINGS_NAV.flatMap((g) => g.items);
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

@@ -28,7 +28,7 @@ import { useViewportMode } from '@/components/layout/ViewportModeProvider';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
 
 // Add debouncer for notifications syncing
-export function useDebounce<T>(value: T, delay: number): T {
+function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
   useEffect(() => {
     const handler = setTimeout(() => {

@@ -21,7 +21,7 @@ export type UpQueCollectionName =
   | 'ique_memory'
   | 'profiles';
 
-export interface IQueMemoryDocument extends Document {
+export interface IQueMemoryDocument {
   agency_id: string;
   user_id: string;
   role: 'user' | 'iQue' | 'knowledge';
@@ -174,7 +174,7 @@ export async function executeMongoBridgeOperation(params: {
         return { data: null, count, error: null };
       }
 
-      const sortSpec: Sort = {};
+      const sortSpec: Record<string, 1 | -1> = {};
       for (const s of params.sort ?? []) {
         sortSpec[s.field] = s.ascending ? 1 : -1;
       }
