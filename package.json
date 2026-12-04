@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
-    "@stripe/stripe-js": "^9.13.0",
+    "@stripe/stripe-js": "^10.4.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.112.3",
     "appwrite": "^29.5.0",
