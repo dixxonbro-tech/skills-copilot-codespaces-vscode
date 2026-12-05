@@ -3,8 +3,9 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, Send, Mail, Clock, Users, Bell, X, Sparkles, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -129,10 +130,95 @@ function NewRuleForm({ onSave, onCancel }: { onSave: (r: CommRule) => void; onCa
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
-export default function iQuePage() {
+export default function IQuePage() {
   const { addToast, openTaskModal } = useAppStore();
   const [rules, setRules]       = useState<CommRule[]>(INITIAL_RULES);
   const [showForm, setShowForm] = useState(false);
+  const [kbDocs, setKbDocs]     = useState<Array<{ id: string; title: string; category?: string; text: string }>>([]);
+  const [readiness, setReadiness] = useState<{
+    geminiConfigured: boolean;
+    mongoConfigured: boolean;
+    appwriteConfigured: boolean;
+    resendConfigured: boolean;
+    model: string;
+    embeddingModel: string;
+  } | null>(null);
+  const [showKbForm, setShowKbForm] = useState(false);
+  const [kbTitle, setKbTitle] = useState('');
+  const [kbCategory, setKbCategory] = useState<'platform' | 'guidelines' | 'faq' | 'playbook'>('guidelines');
+  const [kbContent, setKbContent] = useState('');
+  const [kbBusy, setKbBusy] = useState(false);
+
+  const loadKnowledge = useCallback(async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+      const res = await fetch('/api/ai/knowledge', { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      setReadiness(data.readiness ?? null);
+      setKbDocs(Array.isArray(data.documents) ? data.documents : []);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void loadKnowledge();
+    });
+  }, [loadKnowledge]);
+
+  const handleSeedDefaults = async () => {
+    setKbBusy(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+      const res = await fetch('/api/ai/knowledge', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'seed-defaults' }),
+      });
+      if (!res.ok) throw new Error('Seed failed');
+      const data = await res.json();
+      addToast(`✅ Seeded ${data.seeded ?? 4} Event Expert docs to MongoDB Atlas.`, 'success');
+      await loadKnowledge();
+    } catch {
+      addToast('Failed to seed knowledge base.', 'error');
+    } finally {
+      setKbBusy(false);
+    }
+  };
+
+  const handleSaveKbDoc = async () => {
+    if (!kbTitle.trim() || kbContent.trim().length < 10) {
+      addToast('Enter a title and at least 10 characters of content.', 'error');
+      return;
+    }
+    setKbBusy(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+      const res = await fetch('/api/ai/knowledge', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title: kbTitle, category: kbCategory, content: kbContent }),
+      });
+      if (!res.ok) throw new Error('Save failed');
+      setKbTitle('');
+      setKbContent('');
+      setShowKbForm(false);
+      addToast('✅ Knowledge doc saved to MongoDB Atlas.', 'success');
+      await loadKnowledge();
+    } catch {
+      addToast('Could not save knowledge document.', 'error');
+    } finally {
+      setKbBusy(false);
+    }
+  };
 
   const toggleRule = (id: string) => {
     setRules(prev => prev.map(r => r.id === id ? { ...r, active: !r.active } : r));
@@ -251,7 +337,7 @@ export default function iQuePage() {
                 </div>
                 {rule.active && (
                   <div className="mt-3 pt-3 border-t border-white/5">
-                    <p className="text-[11px] text-zinc-500 italic leading-relaxed truncate">"{rule.template.slice(0, 120)}{rule.template.length > 120 ? '…' : ''}"</p>
+                    <p className="text-[11px] text-zinc-500 italic leading-relaxed truncate">&ldquo;{rule.template.slice(0, 120)}{rule.template.length > 120 ? '…' : ''}&rdquo;</p>
                   </div>
                 )}
               </motion.div>
@@ -336,30 +422,95 @@ export default function iQuePage() {
         </div>
       </motion.div>
 
-      {/* Knowledge Base */}
+      {/* Knowledge Base & External Readiness */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-        className="p-8 border border-indigo-500/30 rounded-2xl bg-gradient-to-br from-indigo-500/5 to-purple-500/5 backdrop-blur-md relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-32 -mt-32" />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
+        className="p-6 border border-indigo-500/30 rounded-2xl bg-gradient-to-br from-indigo-500/5 to-purple-500/5 backdrop-blur-md relative overflow-hidden space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-              <Bot className="w-6 h-6 text-indigo-400" /> iQue Knowledge Base
+              <Bot className="w-6 h-6 text-indigo-400" /> iQue Knowledge Base & AI Stack
             </h2>
-            <p className="text-zinc-400 mt-1">Upload and manage the intelligence that drives your agency's AI core.</p>
+            <p className="text-zinc-400 text-sm mt-1">
+              Grounds iQue in upQue playbooks, company SOPs, and MongoDB Atlas Vector Search ({kbDocs.length} synced docs).
+            </p>
           </div>
-          <button onClick={() => addToast('Knowledge upload panel opened.', 'info')}
-            className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
-            <Plus className="w-5 h-5" /> Update Knowledge
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={handleSeedDefaults} disabled={kbBusy}
+              className="flex items-center gap-1.5 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 rounded-xl text-xs font-bold transition-all disabled:opacity-50">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-400" /> Seed Event Expert Playbooks
+            </button>
+            <button onClick={() => setShowKbForm(s => !s)}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-500/20">
+              <Plus className="w-4 h-4" /> Update Knowledge
+            </button>
+          </div>
         </div>
+
+        {/* External Integrations Readiness Strip */}
+        {readiness && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { label: 'Gemini LLM', val: readiness.geminiConfigured ? readiness.model : 'Needs GEMINI_API_KEY', ok: readiness.geminiConfigured },
+              { label: 'Atlas Vector RAG', val: readiness.mongoConfigured ? readiness.embeddingModel : 'Offline', ok: readiness.mongoConfigured },
+              { label: 'Appwrite Auth/CDN', val: readiness.appwriteConfigured ? 'Connected' : 'Pending', ok: readiness.appwriteConfigured },
+              { label: 'Resend Dispatch', val: readiness.resendConfigured ? 'Connected' : 'Needs RESEND_API_KEY', ok: readiness.resendConfigured },
+            ].map(item => (
+              <div key={item.label} className="px-3 py-2 rounded-xl border border-white/10 bg-black/40 flex flex-col gap-0.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{item.label}</span>
+                  <span className={`w-2 h-2 rounded-full ${item.ok ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                </div>
+                <span className={`text-xs font-semibold truncate ${item.ok ? 'text-emerald-300' : 'text-amber-300'}`}>{item.val}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Inline Add Knowledge Doc Form */}
+        {showKbForm && (
+          <div className="p-4 rounded-xl border border-indigo-500/30 bg-black/40 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input value={kbTitle} onChange={e => setKbTitle(e.target.value)} placeholder="Document title (e.g. Rain Plan SOP)"
+                className="sm:col-span-2 bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50" />
+              <select value={kbCategory} onChange={e => setKbCategory(e.target.value as 'platform' | 'guidelines' | 'faq' | 'playbook')}
+                className="bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500/50">
+                <option value="guidelines">Company Guidelines</option>
+                <option value="playbook">Event Playbook</option>
+                <option value="faq">FAQ Repository</option>
+                <option value="platform">Platform Rule</option>
+              </select>
+            </div>
+            <textarea value={kbContent} onChange={e => setKbContent(e.target.value)} rows={3}
+              placeholder="Paste pricing rules, venue load-in notes, contract policies, or vendor SOPs…"
+              className="w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50 resize-none" />
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setShowKbForm(false)} className="px-3 py-1.5 text-xs text-zinc-400 hover:text-white border border-white/10 rounded-lg">Cancel</button>
+              <button onClick={handleSaveKbDoc} disabled={kbBusy}
+                className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg disabled:opacity-50">
+                {kbBusy ? 'Saving…' : 'Save to Atlas'}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { icon: FileText, label: 'Company Guidelines',  sub: 'SOPs, brand tone, mission',           stat: '3 Documents · 2d ago',   color: 'text-indigo-300' },
-            { icon: MessageSquare, label: 'FAQ Repository', sub: 'Common questions & pricing logic',    stat: '124 Q&A Pairs · 1w ago',  color: 'text-purple-300' },
-            { icon: Cloud, label: 'External Context',       sub: 'Partner docs & industry resources',   stat: '2 Sources · Active Sync', color: 'text-amber-300'  },
+          {kbDocs.length > 0 ? kbDocs.slice(0, 6).map(doc => (
+            <div key={doc.id} className="p-4 bg-black/40 rounded-xl border border-white/5 space-y-1.5 hover:border-white/10 transition-all">
+              <div className="flex items-center justify-between gap-2 text-indigo-300">
+                <span className="text-xs font-bold uppercase tracking-wider truncate">{doc.title || 'Knowledge Doc'}</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 shrink-0">
+                  {doc.category || 'sop'}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">{doc.text}</p>
+            </div>
+          )) : [
+            { icon: FileText, label: 'Company Guidelines',  sub: 'SOPs, brand tone, mission',           stat: 'Ready to seed',   color: 'text-indigo-300' },
+            { icon: MessageSquare, label: 'FAQ Repository', sub: 'Common questions & pricing logic',    stat: 'Ready to seed',   color: 'text-purple-300' },
+            { icon: Cloud, label: 'External Context',       sub: 'upQue platform & Atlas Vector RAG',   stat: '4 Core Playbooks', color: 'text-amber-300'  },
           ].map(kb => (
             <div key={kb.label} className="p-4 bg-black/40 rounded-xl border border-white/5 space-y-2 hover:border-white/10 transition-all cursor-pointer"
-              onClick={() => addToast(`Opening ${kb.label}…`, 'info')}>
+              onClick={handleSeedDefaults}>
               <div className={`flex items-center gap-2 ${kb.color}`}>
                 <kb.icon className="w-4 h-4" />
                 <span className="text-sm font-bold uppercase tracking-wider">{kb.label}</span>

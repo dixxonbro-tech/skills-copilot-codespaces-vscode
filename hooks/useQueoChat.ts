@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
+import { supabase } from '@/lib/supabase';
 
 export interface ChatMessage {
   id: string;
@@ -20,6 +21,7 @@ export function useIQueChat(initialMessages?: ChatMessage[]) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const interactionIdRef = useRef<string | null>(null);
 
   const send = useCallback(async (text?: string) => {
     const msg = (text ?? input).trim();
@@ -39,13 +41,21 @@ export function useIQueChat(initialMessages?: ChatMessage[]) {
     setLoading(true);
 
     try {
-      // Build history (exclude last streaming placeholder)
       const history = [...messages, userMsg].map(m => ({ from: m.from, text: m.text }));
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
 
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, history }),
+        headers,
+        body: JSON.stringify({
+          message: msg,
+          history,
+          previousInteractionId: interactionIdRef.current,
+        }),
         signal: controller.signal,
       });
 
@@ -65,11 +75,16 @@ export function useIQueChat(initialMessages?: ChatMessage[]) {
           const data = line.slice(6);
           if (data === '[DONE]') break;
           try {
-            const { text } = JSON.parse(data);
-            accumulated += text;
-            setMessages(prev =>
-              prev.map(m => m.id === iQueId ? { ...m, text: accumulated } : m)
-            );
+            const parsedChunk = JSON.parse(data) as { text?: string; interactionId?: string };
+            if (parsedChunk.interactionId) {
+              interactionIdRef.current = parsedChunk.interactionId;
+            }
+            if (parsedChunk.text) {
+              accumulated += parsedChunk.text;
+              setMessages(prev =>
+                prev.map(m => m.id === iQueId ? { ...m, text: accumulated } : m)
+              );
+            }
           } catch {}
         }
       }
@@ -78,8 +93,8 @@ export function useIQueChat(initialMessages?: ChatMessage[]) {
       setMessages(prev =>
         prev.map(m => m.id === iQueId ? { ...m, streaming: false } : m)
       );
-    } catch (err: any) {
-      if (err.name === 'AbortError') return;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
       setMessages(prev =>
         prev.map(m => m.id === iQueId
           ? { ...m, text: "Sorry, I couldn't reach the AI service right now. Please try again.", streaming: false }

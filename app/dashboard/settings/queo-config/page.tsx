@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, Fragment } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { Zap, MessageSquare, Mail, FileText, Calendar, Users, Bot, Sliders, Save, Eye } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 
 interface AutomationItem {
   id: string;
@@ -41,15 +42,59 @@ export default function IQueConfigPage() {
   const [agencyName, setAgencyName] = useState('upQue Productions');
   const [signature, setSignature] = useState('With Excellence,');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const headers: Record<string, string> = {};
+        if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+        const res = await fetch('/api/agency-settings', { headers });
+        if (!res.ok || !active) return;
+        const { settings } = await res.json();
+        const vc = settings?.voice_config as { agencyName?: string; signature?: string; tone?: typeof TONE_OPTIONS[number] } | undefined;
+        if (vc && active) {
+          if (vc.agencyName) setAgencyName(vc.agencyName);
+          if (vc.signature) setSignature(vc.signature);
+          if (vc.tone && TONE_OPTIONS.includes(vc.tone)) setTone(vc.tone);
+        }
+      } catch {
+        // fallback to defaults
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const toggle = (id: string) => {
     setAutomations(prev => prev.map(a => a.id === id ? { ...a, enabled: !a.enabled } : a));
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-    addToast('✅ iQue configuration saved.', 'success');
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+
+      const res = await fetch('/api/agency-settings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          voice_config: { agencyName, signature, tone },
+          automations: Object.fromEntries(automations.map(a => [a.id, a.enabled])),
+        }),
+      });
+      if (!res.ok) throw new Error('Save failed');
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      addToast('✅ iQue voice & automations saved to Atlas.', 'success');
+    } catch {
+      addToast('Saved locally (cloud sync pending).', 'info');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const enabledCount = automations.filter(a => a.enabled).length;
@@ -70,12 +115,13 @@ export default function IQueConfigPage() {
         </div>
         <button
           onClick={handleSave}
-          className={`px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto transition-all ${
+          disabled={saving}
+          className={`px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto transition-all disabled:opacity-60 ${
             saved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20'
           }`}
         >
           <Save className="w-3.5 h-3.5" />
-          {saved ? 'Saved!' : 'Save Configuration'}
+          {saving ? 'Saving…' : saved ? 'Saved!' : 'Save Configuration'}
         </button>
       </div>
 

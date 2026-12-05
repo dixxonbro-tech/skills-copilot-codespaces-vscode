@@ -1,9 +1,18 @@
+import '@/lib/mongodb';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { z } from 'zod';
 
 const agencySettingsSchema = z.object({
   automations: z.record(z.string(), z.any()).optional().nullable(),
+  voice_config: z
+    .object({
+      agencyName: z.string().max(120),
+      signature: z.string().max(120),
+      tone: z.string().max(60),
+    })
+    .optional()
+    .nullable(),
 }).strict();
 
 /**
@@ -60,13 +69,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
   }
 
+  const upsertPayload: Record<string, unknown> = {
+    owner_id: user.id,
+    updated_at: new Date().toISOString(),
+  };
+  if (parsed.data.automations !== undefined) {
+    upsertPayload.iQue_automations = parsed.data.automations;
+  }
+  if (parsed.data.voice_config !== undefined) {
+    upsertPayload.voice_config = parsed.data.voice_config;
+  }
+
   const { error } = await admin
     .from('agency_settings')
-    .upsert({
-      owner_id: user.id,
-      iQue_automations: parsed.data.automations,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'owner_id' });
+    .upsert(upsertPayload, { onConflict: 'owner_id' });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

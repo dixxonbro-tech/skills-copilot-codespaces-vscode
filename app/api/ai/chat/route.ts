@@ -1,7 +1,22 @@
-import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
+import '@/lib/mongodb';
+import { GoogleGenAI } from '@google/genai';
 import { NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import { isMongoConfigured, getIQueAtlasContext, storeIQueAtlasMemory } from '@/lib/mongodb';
+import {
+  isMongoConfigured,
+  getMongoCollection,
+  getIQueAtlasContext,
+  storeIQueAtlasMemory,
+} from '@/lib/mongodb';
+import {
+  buildIQueSystemPrompt,
+  fetchIQServiceContext,
+  generateIQueEmbedding,
+  getIQueModelName,
+  getIQueReadiness,
+  isGeminiConfigured,
+  type IQueVoiceConfig,
+} from '@/lib/ique-knowledge';
 import { z } from 'zod';
 
 function getToken(req: Request) {
@@ -24,30 +39,34 @@ async function getUser(req: Request) {
 
 const chatSchema = z.object({
   message: z.string().min(1, 'Message required').max(2000),
-  history: z.array(z.object({
-    from: z.enum(['user', 'iQue']),
-    text: z.string()
-  })).max(50).optional().default([]),
+  history: z
+    .array(
+      z.object({
+        from: z.enum(['user', 'iQue']),
+        text: z.string(),
+      })
+    )
+    .max(50)
+    .optional()
+    .default([]),
+  pathname: z.string().max(200).optional(),
+  role: z.string().max(40).optional(),
+  previousInteractionId: z.string().max(200).optional().nullable(),
 });
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? '');
-
-const iQue_SYSTEM_PROMPT = `You are iQue, the intelligent AI assistant built into the upQue event management platform. You are sharp, professional, and concise — you speak like a seasoned event coordinator who also knows business strategy and technology.
-
-Your personality:
-- Warm but efficient. You get to the point.
-- You use light emojis occasionally but never overdo it.
-- You're an expert in event planning, vendor management, client communication, contracts, and business operations.
-- You refer to the platform features naturally: timeline, run-of-show, vendor roster, client portal, payment schedules, etc.
-
-Your capabilities in upQue:
-- Answer questions about active events, vendors, finances, and timelines
-- Help draft client emails, contracts, and event briefs
-- Suggest automation rules and best practices
-- Analyze margins, vendor performance, and pipeline stages
-- Guide users through the platform features
-
-Keep responses focused and actionable. If asked to draft something, produce the draft immediately. If asked a question, answer it directly. Never say you "cannot" do something unless it's truly outside your knowledge — always try to be helpful.`;
+async function loadAgencyVoiceConfig(userId: string): Promise<IQueVoiceConfig | null> {
+  if (!isMongoConfigured()) return null;
+  try {
+    const col = await getMongoCollection('agency_settings');
+    const doc = await col.findOne({ owner_id: userId });
+    if (doc && typeof doc.voice_config === 'object' && doc.voice_config !== null) {
+      return doc.voice_config as IQueVoiceConfig;
+    }
+  } catch {
+    // non-blocking
+  }
+  return null;
+}
 
 export async function POST(req: NextRequest) {
   const user = await getUser(req);
@@ -56,7 +75,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let body;
+    let body: unknown;
     try {
       body = await req.json();
     } catch {
@@ -65,22 +84,27 @@ export async function POST(req: NextRequest) {
 
     const parsed = chatSchema.safeParse(body);
     if (!parsed.success) {
-      return new Response(JSON.stringify({ error: 'Validation failed', details: parsed.error.format() }), { status: 400 });
+      return new Response(
+        JSON.stringify({ error: 'Validation failed', details: parsed.error.format() }),
+        { status: 400 }
+      );
     }
 
-    const { message, history } = parsed.data;
+    const { message, history, pathname, role, previousInteractionId } = parsed.data;
+    const readiness = getIQueReadiness();
 
-    // Retrieve MongoDB Atlas Vector Memory & live events context when configured
-    const atlasContext = isMongoConfigured()
-      ? await getIQueAtlasContext({ userId: user.id, queryText: message })
-      : '';
-
-    if (!process.env.GEMINI_API_KEY) {
-      // Graceful fallback when no key configured — return a demo response
+    if (!isGeminiConfigured()) {
       const encoder = new TextEncoder();
+      const activeDbNote = readiness.mongoConfigured
+        ? 'MongoDB Atlas is already connected'
+        : 'MongoDB Atlas is in dev mock mode';
+      const activeAuthNote = readiness.appwriteConfigured
+        ? 'and Appwrite Pro is connected'
+        : 'and Appwrite Pro is pending setup';
+
       const stream = new ReadableStream({
         start(controller) {
-          const demo = `I'm iQue, your AI event coordinator! 🎯 Your Appwrite Pro + MongoDB Atlas Vector Search pipeline is wired up — add your \`GEMINI_API_KEY\` (and \`MONGODB_URI\`) to \`.env.local\` to unlock live AI responses with long-term Atlas vector memory.`;
+          const demo = `I'm iQue, your AI Event Expert for upQue! 🎯 ${activeDbNote} ${activeAuthNote}, and your event playbooks + platform knowledge are loaded.\n\nTo activate live **${readiness.model}** responses & **${readiness.embeddingModel}** vector memory, paste your \`GEMINI_API_KEY\` from Google AI Studio into \`.env.local\` (and Vercel Env Vars). Once added, I can analyze live Atlas events, run Run-of-Show timelines, draft contracts, and remember context across your agency.`;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: demo })}\n\n`));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
@@ -91,59 +115,89 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const systemInstructionWithAtlas = atlasContext
-      ? `${iQue_SYSTEM_PROMPT}\n\n--- LIVE MONGODB ATLAS & VECTOR MEMORY CONTEXT ---\n${atlasContext}`
-      : iQue_SYSTEM_PROMPT;
+    // Generate embedding + load grounded MongoDB Atlas RAG context + iQ tenant context + voice config in parallel
+    const queryEmbedding = await generateIQueEmbedding(message);
+    const [atlasContext, iqRes, voiceConfig] = await Promise.all([
+      isMongoConfigured()
+        ? getIQueAtlasContext({ userId: user.id, queryText: message, queryEmbedding, limit: 6 })
+        : Promise.resolve(''),
+      fetchIQServiceContext(message),
+      loadAgencyVoiceConfig(user.id),
+    ]);
 
-    const model = genAI.getGenerativeModel({
-      model: 'gemini-2.0-flash',
-      systemInstruction: systemInstructionWithAtlas,
-      safetySettings: [
-        { category: HarmCategory.HARM_CATEGORY_HARASSMENT,        threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-        { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,       threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-        { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-        { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
-      ],
+    const systemInstruction = buildIQueSystemPrompt({
+      role,
+      pathname,
+      voiceConfig,
+      atlasContext,
+      iqContext: iqRes?.company_context,
     });
 
-    // Build chat history for multi-turn context
-    const chat = model.startChat({
-      history: history.map((msg: { from: string; text: string }) => ({
-        role: msg.from === 'user' ? 'user' : 'model',
-        parts: [{ text: msg.text }],
-      })),
+    // When continuing an existing Gemini Interaction chain, pass message directly;
+    // otherwise include recent client-side turns for immediate continuity.
+    const priorHistory = history.slice(-10, -1);
+    const formattedInput =
+      !previousInteractionId && priorHistory.length > 0
+        ? `Previous conversation:\n${priorHistory
+            .map((m) => `${m.from === 'user' ? 'Planner' : 'iQue'}: ${m.text}`)
+            .join('\n')}\n\nCurrent request:\n${message}`
+        : message;
+
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const stream = await ai.interactions.create({
+      model: getIQueModelName(),
+      input: formattedInput,
+      system_instruction: systemInstruction,
+      stream: true,
+      ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
     });
 
-    const result = await chat.sendMessageStream(message);
-
-    // Persist user prompt to MongoDB Atlas iQue memory (non-blocking)
+    // Store user turn with vector embedding (non-blocking)
     void storeIQueAtlasMemory({
       agency_id: 'default',
       user_id: user.id,
       role: 'user',
       text: message,
+      ...(queryEmbedding ? { embedding: queryEmbedding } : {}),
     });
 
     const encoder = new TextEncoder();
-    const stream = new ReadableStream({
+    const sseStream = new ReadableStream({
       async start(controller) {
         let fullReply = '';
+        let sentInteractionId: string | null = null;
         try {
-          for await (const chunk of result.stream) {
-            const text = chunk.text();
-            if (text) {
+          for await (const event of stream) {
+            const eventAny = event as {
+              event_type?: string;
+              interaction?: { id?: string };
+              delta?: { type?: string; text?: string };
+            };
+            const interactionId = eventAny.interaction?.id;
+            if (interactionId && interactionId !== sentInteractionId) {
+              sentInteractionId = interactionId;
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ interactionId })}\n\n`));
+            }
+
+            if (eventAny.event_type === 'step.delta' && eventAny.delta?.type === 'text' && eventAny.delta.text) {
+              const text = eventAny.delta.text;
               fullReply += text;
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
             }
           }
+
           if (fullReply) {
-            void storeIQueAtlasMemory({
-              agency_id: 'default',
-              user_id: user.id,
-              role: 'iQue',
-              text: fullReply,
-            });
+            void generateIQueEmbedding(fullReply).then((replyEmbedding) =>
+              storeIQueAtlasMemory({
+                agency_id: 'default',
+                user_id: user.id,
+                role: 'iQue',
+                text: fullReply,
+                ...(replyEmbedding ? { embedding: replyEmbedding } : {}),
+              })
+            );
           }
+
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
         } catch (err) {
@@ -152,11 +206,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return new Response(stream, {
+    return new Response(sseStream, {
       headers: {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
+        Connection: 'keep-alive',
       },
     });
   } catch (err) {

@@ -3,9 +3,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Sparkles, Plus, FileText, Loader2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useAppStore } from '@/lib/store';
 import { useViewportMode } from '@/components/layout/ViewportModeProvider';
+import { supabase } from '@/lib/supabase';
 
 interface ChatMessage {
   id: string;
@@ -15,13 +17,15 @@ interface ChatMessage {
 }
 
 export default function IQue() {
-  const { openTaskModal } = useAppStore();
+  const { openTaskModal, role } = useAppStore();
+  const pathname = usePathname();
   const { taskbarHidden } = useViewportMode();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const interactionIdRef = useRef<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -50,12 +54,23 @@ export default function IQue() {
     setLoading(true);
 
     try {
-      const history = messages.map(m => ({ from: m.from, text: m.text }));
+      const history = [...messages, userMsg].map(m => ({ from: m.from, text: m.text }));
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
 
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history }),
+        headers,
+        body: JSON.stringify({
+          message: text,
+          history,
+          pathname,
+          role,
+          previousInteractionId: interactionIdRef.current,
+        }),
       });
 
       if (!res.ok || !res.body) {
@@ -79,11 +94,16 @@ export default function IQue() {
           if (payload === '[DONE]') break;
 
           try {
-            const { text: delta } = JSON.parse(payload) as { text: string };
-            accumulated += delta;
-            setMessages(prev =>
-              prev.map(m => m.id === iQueId ? { ...m, text: accumulated, streaming: true } : m)
-            );
+            const parsedChunk = JSON.parse(payload) as { text?: string; interactionId?: string };
+            if (parsedChunk.interactionId) {
+              interactionIdRef.current = parsedChunk.interactionId;
+            }
+            if (parsedChunk.text) {
+              accumulated += parsedChunk.text;
+              setMessages(prev =>
+                prev.map(m => m.id === iQueId ? { ...m, text: accumulated, streaming: true } : m)
+              );
+            }
           } catch {
             // ignore parse errors on partial chunks
           }
@@ -99,7 +119,7 @@ export default function IQue() {
     } finally {
       setLoading(false);
     }
-  }, [message, messages, loading]);
+  }, [message, messages, loading, pathname, role]);
 
   const hasMessages = messages.length > 0;
 

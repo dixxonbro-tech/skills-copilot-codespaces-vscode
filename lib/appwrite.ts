@@ -39,7 +39,8 @@ export async function pingAppwriteOnce(): Promise<string | null> {
   }
   _pingedOnce = true;
   try {
-    return await client.ping();
+    const res = await client.ping();
+    return typeof res === 'string' ? res : JSON.stringify(res);
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import { MongoClient, ObjectId, type Db, type Collection, type Document, type Filter, type Sort } from 'mongodb';
+import { MongoClient, ObjectId, type Db, type Collection, type Document, type Filter } from 'mongodb';
 
 /**
  * upQue — MongoDB Atlas ($50 Student Pack Credit + Free Cluster + Atlas Vector Search)
@@ -22,9 +22,12 @@ export type UpQueCollectionName =
   | 'profiles';
 
 export interface IQueMemoryDocument {
+  id?: string;
   agency_id: string;
   user_id: string;
   role: 'user' | 'iQue' | 'knowledge';
+  title?: string;
+  category?: string;
   text: string;
   topic?: string;
   embedding?: number[];
@@ -302,21 +305,21 @@ export async function getIQueAtlasContext(params: {
       }
     }
 
-    // 2. Fallback to recent conversation/knowledge documents in MongoDB Atlas
+    // 2. Fallback to recent conversation & knowledge documents in MongoDB Atlas
     if (memories.length === 0) {
       memories = await memoryCol
-        .find({ user_id: params.userId })
+        .find({ $or: [{ user_id: params.userId }, { role: 'knowledge' }] })
         .sort({ created_at: -1 })
         .limit(maxItems)
         .toArray();
     }
 
-    // 3. Pull active upcoming events from MongoDB Atlas for grounded answers
-    const upcomingEvents = await eventsCol
-      .find({})
-      .sort({ date: 1 })
-      .limit(5)
-      .toArray();
+    // 3. Pull active upcoming events, open tasks & active vendors from MongoDB Atlas
+    const [upcomingEvents, openTasks, activeVendors] = await Promise.all([
+      eventsCol.find({}).sort({ date: 1 }).limit(5).toArray(),
+      db.collection('tasks').find({ status: { $ne: 'Done' } }).limit(5).toArray(),
+      db.collection('vendors').find({}).limit(5).toArray(),
+    ]);
 
     const sections: string[] = [];
 
@@ -330,11 +333,25 @@ export async function getIQueAtlasContext(params: {
       sections.push(`Live Events in MongoDB Atlas:\n${eventLines.join('\n')}`);
     }
 
+    if (openTasks.length > 0) {
+      const taskLines = openTasks.map(
+        (t) => `- [${String(t.status ?? 'Todo')}] ${String(t.title ?? 'Task')} (Due: ${String(t.dueDate ?? t.due_date ?? 'TBD')})`
+      );
+      sections.push(`Open Tasks in MongoDB Atlas:\n${taskLines.join('\n')}`);
+    }
+
+    if (activeVendors.length > 0) {
+      const vendorLines = activeVendors.map(
+        (v) => `- ${String(v.name ?? 'Vendor')} (${String(v.category ?? 'Partner')})`
+      );
+      sections.push(`Vendor Roster in MongoDB Atlas:\n${vendorLines.join('\n')}`);
+    }
+
     if (memories.length > 0) {
       const memoryLines = memories.map(
-        (m) => `- [${m.role}] ${m.text.slice(0, 240)}`
+        (m) => `- [${m.role}${m.title ? `: ${m.title}` : ''}] ${m.text.slice(0, 320)}`
       );
-      sections.push(`iQue Atlas Vector Memory:\n${memoryLines.join('\n')}`);
+      sections.push(`iQue Atlas Vector Memory & Knowledge:\n${memoryLines.join('\n')}`);
     }
 
     return sections.join('\n\n');
