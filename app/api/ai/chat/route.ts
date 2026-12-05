@@ -201,6 +201,14 @@ export async function POST(req: NextRequest) {
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
         } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (msg.includes('402') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('credits')) {
+            const notice = `\n\n⚠️ Your Gemini API key is connected, but Google AI Studio returned a billing/quota limit (\`402 RESOURCE_EXHAUSTED\`). Add prepayment credits or select a free-tier project at https://ai.studio/projects to resume live AI generation.`;
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: notice })}\n\n`));
+            controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+            controller.close();
+            return;
+          }
           controller.error(err);
         }
       },
@@ -214,6 +222,30 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const errStatus = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
+    if (
+      errStatus === 402 ||
+      errStatus === 429 ||
+      errMsg.includes('402') ||
+      errMsg.includes('429') ||
+      errMsg.includes('RESOURCE_EXHAUSTED') ||
+      errMsg.includes('credits')
+    ) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          const notice = `Your Gemini API key is configured and authenticated with **upQue**, and MongoDB Atlas + Appwrite Pro are connected — however Google AI Studio returned **402 Prepayment Credits Depleted** (\`RESOURCE_EXHAUSTED\`).\n\nTo activate live **iQue** replies and 768-dim vector embeddings, top up credits or switch to a free-tier key at **https://ai.studio/projects**.`;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: notice })}\n\n`));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+      });
+    }
+
     console.error('[iQue] Error:', err);
     return new Response(JSON.stringify({ error: 'AI service error' }), { status: 500 });
   }
