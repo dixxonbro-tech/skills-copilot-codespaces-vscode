@@ -34,7 +34,7 @@ export function isGeminiConfigured(): boolean {
 }
 
 export function getIQueModelName(): string {
-  return process.env.IQUE_MODEL || 'gemini-4-hydrogen';
+  return process.env.IQUE_MODEL || 'gemini-3.5-flash-lite';
 }
 
 export function isIQServiceConfigured(): boolean {
