@@ -27,7 +27,7 @@
     "node-appwrite": "^32.5.0",
     "react": "19.2.8",
     "react-dom": "19.2.4",
-    "stripe": "^22.5.0",
+    "stripe": "^23.2.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.12"
   },

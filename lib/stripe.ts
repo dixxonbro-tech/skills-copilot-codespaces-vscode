@@ -12,7 +12,7 @@ export function getStripeServer(): Stripe {
     const key = process.env.STRIPE_SECRET_KEY;
     if (!key) throw new Error('STRIPE_SECRET_KEY is not set');
     _stripeInstance = new Stripe(key, {
-      apiVersion: '2026-07-29.dahlia',
+      apiVersion: '2026-11-18.endive',
       appInfo: { name: 'upQue', version: '0.1.0' },
     });
   }
