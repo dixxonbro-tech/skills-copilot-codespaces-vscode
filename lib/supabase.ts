@@ -11,6 +11,7 @@ import {
   OAuthProvider,
 } from '@/lib/appwrite';
 import type { MongoBridgeFilter } from '@/lib/mongodb';
+import { getSiteUrl } from '@/lib/authUrls';
 
 /**
  * upQue — Unified Backend Client Bridge
@@ -364,14 +365,22 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         if (typeof window === 'undefined') {
           return { data: { provider, url: options?.redirectTo ?? '/dashboard' }, error: null };
         }
-        const successRedirect = options?.redirectTo || `${window.location.origin}/dashboard`;
+        let canonicalOrigin = getSiteUrl();
+        if (options?.redirectTo) {
+          try {
+            canonicalOrigin = new URL(options.redirectTo, window.location.origin).origin;
+          } catch {
+            // keep getSiteUrl() fallback
+          }
+        }
+        const successRedirect = options?.redirectTo || `${canonicalOrigin}/auth/callback`;
         if (!appwriteReady) {
           window.location.href = successRedirect;
           return { data: { provider, url: successRedirect }, error: null };
         }
         try {
           const { account } = getAppwriteBrowser();
-          const failureRedirect = `${window.location.origin}/login?error=oauth_failed`;
+          const failureRedirect = `${canonicalOrigin}/login?error=oauth_failed`;
           const oauthProvider =
             provider.toLowerCase() === 'github' ? OAuthProvider.Github : OAuthProvider.Google;
           account.createOAuth2Session(oauthProvider, successRedirect, failureRedirect);
@@ -386,7 +395,7 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         }
         try {
           const { account } = getAppwriteBrowser();
-          const redirectUrl = options?.redirectTo || `${window.location.origin}/auth/reset-password`;
+          const redirectUrl = options?.redirectTo || `${getSiteUrl()}/auth/reset-password`;
           await account.createRecovery(email, redirectUrl);
           return { data: {}, error: null };
         } catch (err) {

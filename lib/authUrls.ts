@@ -38,22 +38,29 @@
 
 /** Returns the canonical site origin, never trailing-slash. */
 export function getSiteUrl(): string {
-  // Server-side (SSR / Server Actions / API routes)
-  if (typeof window === 'undefined') {
-    return (
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      'https://upque.app'
-    );
-  }
-
-  // Client-side: env var wins over window.location so Vercel previews
-  // don't generate callback URLs that aren't in the Supabase allowlist.
-  return (
+  const envUrl = (
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    window.location.origin
-  );
+    ''
+  ).replace(/\/+$/, '');
+
+  // Server-side (SSR / Server Actions / API routes)
+  if (typeof window === 'undefined') {
+    return envUrl || 'https://upque.app';
+  }
+
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return window.location.origin;
+  }
+
+  // Canonicalize all *.upque.app subdomains (e.g. user.upque.app, plan.upque.app)
+  // to https://upque.app so Appwrite Web Platform OAuth redirect validation passes
+  if (host === 'upque.app' || host.endsWith('.upque.app')) {
+    return 'https://upque.app';
+  }
+
+  return (envUrl && !envUrl.includes('localhost')) ? envUrl : window.location.origin;
 }
 
 /**

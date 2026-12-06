@@ -63,10 +63,11 @@ export default function LoginPageClient() {
       if (typeof window !== 'undefined') {
         localStorage.setItem('upque_auth_next', getRedirect());
       }
+      const callbackUrl = `${getOAuthCallbackUrl()}?next=${encodeURIComponent(getRedirect())}`;
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: getOAuthCallbackUrl(),
+          redirectTo: callbackUrl,
           queryParams: { access_type: 'offline', prompt: 'select_account' },
         },
       });
