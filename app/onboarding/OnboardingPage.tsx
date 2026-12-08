@@ -108,9 +108,10 @@ export default function OnboardingPage() {
       const { data: { session } } = await supabase.auth.getSession();
       const result = await completeOnboarding(type, session?.access_token ?? undefined);
       if (result?.success) {
+        setRole('Mastermind');
         if (result.workspaceType === 'solo_planner') {
           setLiteMode(true);
-          router.push('/dashboard');
+          router.replace('/dashboard');
         } else {
           setLiteMode(false);
           setStep('profile');
@@ -120,15 +121,16 @@ export default function OnboardingPage() {
       }
     } catch {
       if (type === 'solo_planner') {
+        setRole('Mastermind');
         setLiteMode(true);
-        router.push('/dashboard');
+        router.replace('/dashboard');
         return;
       }
       setError('An error occurred during onboarding. Please try again.');
     } finally {
       setIsSaving(false);
     }
-  }, [setLiteMode, router, supabase]);
+  }, [setRole, setLiteMode, router]);
 
   // ── Profile → write profile row to Supabase ───────────────────────────────
   const handleProfileComplete = useCallback(async (data: Record<string, string>) => {
@@ -139,6 +141,7 @@ export default function OnboardingPage() {
       if (user) {
         await supabase.from('profiles').upsert({
           id: user.id,
+          email: user.email ?? null,
           first_name: data.firstName,
           last_name: data.lastName,
           display_name: data.displayName || `${data.firstName} ${data.lastName}`,
@@ -146,7 +149,7 @@ export default function OnboardingPage() {
           phone: data.phone || null,
           zip_code: data.zipCode || null,
           updated_at: new Date().toISOString(),
-        });
+        }, { onConflict: 'id' });
       }
     } catch {
       // Non-blocking — proceed anyway even if Supabase write fails
@@ -175,7 +178,7 @@ export default function OnboardingPage() {
           subscription_status: 'inactive',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        });
+        }, { onConflict: 'owner_id' });
         if (!agencyErr) {
           setAgencyName(agencyName);
         }
@@ -227,9 +230,22 @@ export default function OnboardingPage() {
   }, []);
 
   // ── Import simulation auto-completes ─────────────────────────────────────
-  const handleImportComplete = useCallback(() => {
+  const handleImportComplete = useCallback(async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from('profiles').upsert({
+          id: user.id,
+          role: 'Mastermind',
+          onboarding_completed: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'id' });
+      }
+    } catch {
+      // non-blocking
+    }
     setRole('Mastermind');
-    router.push('/dashboard');
+    router.replace('/dashboard');
   }, [setRole, router]);
 
   // ── Render: wait until session check resolves to avoid flicker ────────────

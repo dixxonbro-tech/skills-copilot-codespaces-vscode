@@ -10,16 +10,44 @@ import { MongoClient, ObjectId, type Db, type Collection, type Document, type Fi
  *  3. Financial & Pipeline Aggregation Rollups
  */
 
-export type UpQueCollectionName =
-  | 'agencies'
-  | 'events'
-  | 'vendors'
-  | 'tasks'
-  | 'cues'
-  | 'staff'
-  | 'activity_log'
-  | 'ique_memory'
-  | 'profiles';
+export const UPQUE_COLLECTIONS = [
+  'activity_log',
+  'agencies',
+  'agency_settings',
+  'booking_leads',
+  'contracts',
+  'crm_contacts',
+  'cues',
+  'decor_kits',
+  'dj_setlists',
+  'dj_tracks',
+  'documents',
+  'event_guests',
+  'event_portals',
+  'event_staff_assignments',
+  'event_tasks',
+  'events',
+  'inventory_items',
+  'invoices',
+  'ique_memory',
+  'ledger_items',
+  'music_requests',
+  'payments',
+  'profiles',
+  'run_of_show_cues',
+  'staff',
+  'support_messages',
+  'support_tickets',
+  'tasks',
+  'templates',
+  'vendor_reviews',
+  'vendor_splits',
+  'vendors',
+] as const;
+
+export type UpQueCollectionName = (typeof UPQUE_COLLECTIONS)[number];
+
+export const ALLOWED_UPQUE_COLLECTIONS = new Set<string>(UPQUE_COLLECTIONS);
 
 export interface IQueMemoryDocument {
   id?: string;
@@ -166,7 +194,14 @@ export async function executeMongoBridgeOperation(params: {
   limit?: number;
   single?: boolean;
   countOnly?: boolean;
+  onConflict?: string;
 }): Promise<{ data: unknown; error: null | { message: string }; count?: number }> {
+  if (!ALLOWED_UPQUE_COLLECTIONS.has(params.collection)) {
+    return {
+      data: null,
+      error: { message: `Unknown collection: ${params.collection}` },
+    };
+  }
   try {
     const col = await getMongoCollection(params.collection);
     const filter = buildMongoFilter(params.filters);
@@ -224,23 +259,76 @@ export async function executeMongoBridgeOperation(params: {
       }
     }
 
-    if (params.operation === 'update' || params.operation === 'upsert') {
+    if (params.operation === 'update') {
+      if (Object.keys(filter).length === 0) {
+        return { data: null, error: { message: 'Update requires at least one filter condition.' } };
+      }
       const payload = (Array.isArray(params.data) ? params.data[0] : params.data) ?? {};
       const cleanUpdate = { ...payload, updated_at: new Date().toISOString() };
       delete (cleanUpdate as Record<string, unknown>)._id;
 
-      await col.updateMany(
-        filter,
-        { $set: cleanUpdate },
-        { upsert: params.operation === 'upsert' }
-      );
+      await col.updateMany(filter, { $set: cleanUpdate });
       const updated = params.single
         ? normalizeMongoDoc(await col.findOne(filter))
         : (await col.find(filter).toArray()).map((d) => normalizeMongoDoc(d));
       return { data: updated, error: null };
     }
 
+    if (params.operation === 'upsert') {
+      const rows = Array.isArray(params.data) ? params.data : params.data ? [params.data] : [];
+      if (rows.length === 0) return { data: null, error: null };
+
+      const now = new Date().toISOString();
+      const conflictKeys = (params.onConflict ?? '')
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean);
+
+      const results: Record<string, unknown>[] = [];
+      for (const rawRow of rows) {
+        let resolvedFilter: Filter<Document> = { ...filter };
+        if (Object.keys(resolvedFilter).length === 0) {
+          if (conflictKeys.length > 0 && conflictKeys.every((k) => rawRow[k] !== undefined)) {
+            resolvedFilter = Object.fromEntries(conflictKeys.map((k) => [k, rawRow[k]]));
+          } else if (rawRow.id !== undefined) {
+            resolvedFilter = { id: rawRow.id };
+          } else if (rawRow.owner_id !== undefined) {
+            resolvedFilter = { owner_id: rawRow.owner_id };
+          } else {
+            return {
+              data: null,
+              error: { message: 'Upsert requires an id, owner_id, onConflict key, or explicit filter.' },
+            };
+          }
+        }
+
+        const cleanUpdate: Record<string, unknown> = { ...rawRow, updated_at: now };
+        delete cleanUpdate._id;
+        delete cleanUpdate.created_at;
+
+        const insertDefaults: Record<string, unknown> = {
+          created_at: (rawRow.created_at as string) || now,
+        };
+        if (cleanUpdate.id === undefined) {
+          insertDefaults.id = crypto.randomUUID();
+        }
+
+        await col.updateOne(
+          resolvedFilter,
+          { $set: cleanUpdate, $setOnInsert: insertDefaults },
+          { upsert: true }
+        );
+        const doc = normalizeMongoDoc(await col.findOne(resolvedFilter));
+        if (doc) results.push(doc);
+      }
+
+      return { data: params.single ? results[0] ?? null : results, error: null };
+    }
+
     if (params.operation === 'delete') {
+      if (Object.keys(filter).length === 0) {
+        return { data: null, error: { message: 'Delete requires at least one filter condition.' } };
+      }
       await col.deleteMany(filter);
       return { data: null, error: null };
     }
@@ -374,6 +462,55 @@ export async function storeIQueAtlasMemory(doc: Omit<IQueMemoryDocument, 'create
   } catch {
     // non-blocking
   }
+}
+
+/**
+ * Provision all 32 upQue collections and core query indexes in MongoDB Atlas idempotently.
+ */
+export async function ensureUpQueDatabaseSchema(): Promise<{
+  createdCollections: string[];
+  totalCollections: number;
+}> {
+  const db = await getMongoDb();
+  const existing = new Set((await db.listCollections().toArray()).map((c) => c.name));
+  const createdCollections: string[] = [];
+
+  for (const name of UPQUE_COLLECTIONS) {
+    if (!existing.has(name)) {
+      await db.createCollection(name);
+      createdCollections.push(name);
+    }
+    const col = db.collection(name);
+    await col.createIndex({ id: 1 }, { unique: true, sparse: true });
+  }
+
+  await Promise.all([
+    db.collection('profiles').createIndex({ owner_id: 1 }, { sparse: true }),
+    db.collection('agencies').createIndex({ owner_id: 1 }, { unique: true, sparse: true }),
+    db.collection('agency_settings').createIndex({ owner_id: 1 }, { unique: true, sparse: true }),
+    db.collection('events').createIndex({ owner_id: 1, date: 1 }),
+    db.collection('event_tasks').createIndex({ event_id: 1, status: 1 }),
+    db.collection('event_guests').createIndex({ event_id: 1 }),
+    db.collection('event_portals').createIndex({ event_id: 1 }),
+    db.collection('event_staff_assignments').createIndex({ event_id: 1, staff_id: 1 }),
+    db.collection('run_of_show_cues').createIndex({ event_id: 1, time: 1 }),
+    db.collection('contracts').createIndex({ event_id: 1 }),
+    db.collection('documents').createIndex({ event_id: 1 }),
+    db.collection('invoices').createIndex({ event_id: 1 }),
+    db.collection('ledger_items').createIndex({ event_id: 1 }),
+    db.collection('payments').createIndex({ event_id: 1 }),
+    db.collection('music_requests').createIndex({ event_id: 1 }),
+    db.collection('dj_setlists').createIndex({ event_id: 1 }),
+    db.collection('dj_tracks').createIndex({ setlist_id: 1 }),
+    db.collection('staff').createIndex({ agency_id: 1 }),
+    db.collection('vendors').createIndex({ agency_id: 1 }),
+    db.collection('vendor_reviews').createIndex({ vendor_id: 1 }),
+    db.collection('vendor_splits').createIndex({ event_id: 1 }),
+    db.collection('ique_memory').createIndex({ user_id: 1, created_at: -1 }),
+    db.collection('activity_log').createIndex({ created_at: -1 }),
+  ]);
+
+  return { createdCollections, totalCollections: UPQUE_COLLECTIONS.length };
 }
 
 globalThis.__upqueMongoBridge = {

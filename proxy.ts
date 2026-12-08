@@ -77,12 +77,13 @@ export async function proxy(request: NextRequest) {
   // ── 5. Main app — Supabase session refresh + dashboard auth guard ─────────
 
   // DEV BYPASS or Student Pack (Appwrite + MongoDB Atlas) mode:
-  // skip legacy @supabase/ssr cookie session check so placeholder URLs never loop to /login
+  // skip legacy @supabase/ssr cookie session check so placeholder/stale URLs never loop to /login
+  const backendMode     = process.env.NEXT_PUBLIC_BACKEND_MODE || 'student-pack';
   const supabaseUrl     = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (
     process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' ||
-    process.env.NEXT_PUBLIC_BACKEND_MODE === 'student-pack' ||
+    backendMode !== 'supabase' ||
     !supabaseUrl ||
     !supabaseAnonKey ||
     supabaseUrl.includes('placeholder')

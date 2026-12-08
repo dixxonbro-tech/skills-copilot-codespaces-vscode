@@ -10,7 +10,7 @@ import { PWAInstallBanner, useServiceWorker } from '@/components/pwa/PWAProvider
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, Bell, CheckCircle2, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu, DollarSign, Users, ClipboardList, Package, Settings } from 'lucide-react';
+import { Bell, MessageSquare, Calendar, Plus, Zap, ArrowLeft, Menu, DollarSign, Users, ClipboardList, Package, Settings } from 'lucide-react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
 import type { ActivityItem } from '@/hooks/useActivityFeed';
@@ -40,7 +40,7 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, liteMode, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
+  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
   const { mode: viewportMode, isManualOverride, setMode: setViewportMode, taskbarHidden } = useViewportMode();
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -71,7 +71,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     const hydrateFromSupabase = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        let { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          // Retry once after a short delay in case post-signup/OAuth session cookies are still settling
+          await new Promise((r) => setTimeout(r, 450));
+          const retryRes = await supabase.auth.getSession();
+          session = retryRes.data.session;
+        }
         if (!session) {
           // No active session → send to login, preserving the intended destination
           router.replace('/login?next=/dashboard');
@@ -114,15 +120,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // Load persisted read IDs from localStorage on mount
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(LS_NOTIF_KEY);
-      if (raw) {
-        const ids: string[] = JSON.parse(raw);
-        setReadIds(new Set(ids));
+    queueMicrotask(() => {
+      try {
+        const raw = localStorage.getItem(LS_NOTIF_KEY);
+        if (raw) {
+          const ids: string[] = JSON.parse(raw);
+          setReadIds(new Set(ids));
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    });
   }, []);
 
   const debouncedReadIds = useDebounce(readIds, 500);
@@ -180,17 +188,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // Merge saved states into current store without overwriting structure
         const saved = settings.iQue_automations as Record<string, { enabled: boolean; automations?: { id: string; enabled: boolean }[] }>;
         Object.entries(saved).forEach(([sectionId, sectionData]) => {
-          const current = iQueAutomations[sectionId as keyof typeof iQueAutomations];
+          const typedSectionId = sectionId as keyof typeof iQueAutomations;
+          const current = iQueAutomations[typedSectionId];
           if (!current) return;
           // Sync section master toggle
           if (sectionData.enabled !== current.enabled) {
-            toggleSection(sectionId as any);
+            toggleSection(typedSectionId);
           }
           // Sync individual automation toggles
           sectionData.automations?.forEach(savedAuto => {
             const currentAuto = current.automations.find(a => a.id === savedAuto.id);
             if (currentAuto && savedAuto.enabled !== currentAuto.enabled) {
-              toggleAutomation(sectionId as any, savedAuto.id);
+              toggleAutomation(typedSectionId, savedAuto.id);
             }
           });
         });

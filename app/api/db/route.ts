@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import {
+  UPQUE_COLLECTIONS,
+  ALLOWED_UPQUE_COLLECTIONS,
   isMongoConfigured,
   getMongoDb,
   executeMongoBridgeOperation,
   type MongoBridgeFilter,
 } from '@/lib/mongodb';
-import { isAppwriteConfigured, APPWRITE_CONFIG } from '@/lib/appwrite';
+import { isAppwriteConfigured, APPWRITE_CONFIG, verifyAppwriteJwt } from '@/lib/appwrite';
 
 /**
  * GET /api/db
@@ -51,7 +53,8 @@ export async function GET() {
       latencyMs: mongoLatencyMs,
       database: process.env.MONGODB_DB_NAME || 'upque',
       vectorIndex: process.env.MONGODB_VECTOR_INDEX || 'ique_vector_index',
-      collections: ['agencies', 'events', 'vendors', 'tasks', 'cues', 'activity_log', 'ique_memory'],
+      totalCollections: UPQUE_COLLECTIONS.length,
+      collections: UPQUE_COLLECTIONS,
       status: mongoPingOk ? 'connected' : mongoConfigured ? 'connection-error' : 'dev-mock-active',
     },
   });
@@ -62,6 +65,14 @@ export async function GET() {
  * Executes a bridged collection query or mutation against MongoDB Atlas.
  */
 export async function POST(req: Request) {
+  if (process.env.NEXT_PUBLIC_DEV_BYPASS !== 'true') {
+    const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '').trim();
+    const user = token ? await verifyAppwriteJwt(token) : null;
+    if (!user) {
+      return NextResponse.json({ data: null, error: { message: 'Unauthorized' } }, { status: 401 });
+    }
+  }
+
   if (!isMongoConfigured()) {
     return NextResponse.json(
       { data: [], error: null, mode: 'dev-mock' },
@@ -79,7 +90,15 @@ export async function POST(req: Request) {
       limit?: number;
       single?: boolean;
       countOnly?: boolean;
+      onConflict?: string;
     };
+
+    if (!body?.collection || !ALLOWED_UPQUE_COLLECTIONS.has(body.collection)) {
+      return NextResponse.json(
+        { data: null, error: { message: `Invalid or unsupported collection: ${body?.collection}` } },
+        { status: 400 }
+      );
+    }
 
     const result = await executeMongoBridgeOperation(body);
     return NextResponse.json(result);

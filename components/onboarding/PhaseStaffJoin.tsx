@@ -40,16 +40,15 @@ export default function PhaseStaffJoin() {
       // Simulate verifying invite code, then completing onboarding
       const result = await completeOnboarding('staff', session?.access_token ?? undefined, selectedRole);
       
-      if (result?.success || result === undefined) {
-        // completeOnboarding redirects for 'staff' type on the server, but just in case:
+      if (result?.success) {
         setRole(selectedRole);
         setLiteMode(false);
-        router.push('/dashboard');
+        router.replace('/dashboard');
       } else if (result?.message) {
         setError(result.message);
         setLoading(false);
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred. Please try again.');
       setLoading(false);
     }
@@ -73,7 +72,7 @@ export default function PhaseStaffJoin() {
             className="w-full h-12 px-4 rounded-xl border border-white/10 bg-white/5 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 uppercase"
             required
           />
-          <p className="text-xs text-zinc-500">For testing, you can enter any code here (e.g. "DEMO").</p>
+          <p className="text-xs text-zinc-500">For testing, you can enter any code here (e.g. &ldquo;DEMO&rdquo;).</p>
         </div>
 
         <div className="space-y-4">

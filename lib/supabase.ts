@@ -76,6 +76,39 @@ function normalizeBrowserAppwriteUser(user: {
   };
 }
 
+let _jwtCache: { token: string; expiresAt: number } | null = null;
+let _inFlightJwtPromise: Promise<string> | null = null;
+
+async function getCachedAppwriteJwt(forceRefresh = false): Promise<string> {
+  if (typeof window === 'undefined' || !isAppwriteConfigured() || IS_DEV_BYPASS) {
+    return IS_DEV_BYPASS ? 'dev-bypass-token' : '';
+  }
+  const now = Date.now();
+  if (!forceRefresh && _jwtCache && _jwtCache.expiresAt > now + 30_000) {
+    return _jwtCache.token;
+  }
+  if (_inFlightJwtPromise) {
+    return _inFlightJwtPromise;
+  }
+  _inFlightJwtPromise = (async () => {
+    try {
+      const { account } = getAppwriteBrowser();
+      const jwtRes = await account.createJWT();
+      _jwtCache = {
+        token: jwtRes.jwt,
+        // Appwrite JWTs last 15 min; cache locally for 10 min to prevent concurrent createJWT bursts
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      };
+      return jwtRes.jwt;
+    } catch {
+      return _jwtCache?.token ?? '';
+    } finally {
+      _inFlightJwtPromise = null;
+    }
+  })();
+  return _inFlightJwtPromise;
+}
+
 /**
  * Creates a fluent query builder that either resolves from Dev Mock data (when in dev bypass
  * without MongoDB configured) or dispatches to MongoDB Atlas via `/api/db` (browser) or
@@ -89,6 +122,7 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
 
   let operation: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select';
   let payload: Record<string, unknown> | Record<string, unknown>[] | undefined;
+  let conflictTarget: string | undefined;
   let countOnly = false;
   let isSingle = false;
   let limitCount: number | undefined;
@@ -118,6 +152,7 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
           limit: limitCount,
           single: isSingle,
           countOnly,
+          onConflict: conflictTarget,
         });
       }
       return mockFallback();
@@ -125,9 +160,14 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
 
     // Browser execution via /api/db
     try {
+      const token = await getCachedAppwriteJwt();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
       const res = await fetch('/api/db', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           collection: table,
           operation,
@@ -137,6 +177,7 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
           limit: limitCount,
           single: isSingle,
           countOnly,
+          onConflict: conflictTarget,
         }),
       });
       if (!res.ok) {
@@ -169,9 +210,13 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
       payload = data;
       return builder;
     },
-    upsert: (data: Record<string, unknown> | Record<string, unknown>[]) => {
+    upsert: (
+      data: Record<string, unknown> | Record<string, unknown>[],
+      opts?: { onConflict?: string }
+    ) => {
       operation = 'upsert';
       payload = data;
+      conflictTarget = opts?.onConflict;
       return builder;
     },
     delete: () => {
@@ -252,11 +297,12 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         }
         try {
           const { account } = getAppwriteBrowser();
-          const [user, jwtRes] = await Promise.all([account.get(), account.createJWT()]);
+          const user = await account.get();
+          const jwtToken = await getCachedAppwriteJwt();
           return {
             data: {
               session: {
-                access_token: jwtRes.jwt,
+                access_token: jwtToken,
                 refresh_token: 'appwrite-session',
                 expires_in: 900,
                 token_type: 'bearer',
@@ -301,13 +347,14 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         try {
           const { account } = getAppwriteBrowser();
           await account.createEmailPasswordSession(email, password);
-          const [user, jwtRes] = await Promise.all([account.get(), account.createJWT()]);
+          const user = await account.get();
+          const jwtToken = await getCachedAppwriteJwt(true);
           const normalizedUser = normalizeBrowserAppwriteUser(user);
           return {
             data: {
               user: normalizedUser,
               session: {
-                access_token: jwtRes.jwt,
+                access_token: jwtToken,
                 refresh_token: 'appwrite-session',
                 expires_in: 900,
                 token_type: 'bearer',
@@ -336,13 +383,14 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
           const { account } = getAppwriteBrowser();
           await account.create(ID.unique(), email, password, options?.data?.full_name);
           await account.createEmailPasswordSession(email, password);
-          const [user, jwtRes] = await Promise.all([account.get(), account.createJWT()]);
+          const user = await account.get();
+          const jwtToken = await getCachedAppwriteJwt(true);
           const normalizedUser = normalizeBrowserAppwriteUser(user);
           return {
             data: {
               user: normalizedUser,
               session: {
-                access_token: jwtRes.jwt,
+                access_token: jwtToken,
                 refresh_token: 'appwrite-session',
                 expires_in: 900,
                 token_type: 'bearer',
@@ -427,6 +475,7 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         };
       },
       signOut: async () => {
+        _jwtCache = null;
         if (!appwriteReady || typeof window === 'undefined') {
           return { error: null };
         }
