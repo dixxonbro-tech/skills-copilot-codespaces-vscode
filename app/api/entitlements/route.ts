@@ -18,7 +18,7 @@ import { featureMapForTier } from '@/lib/plans';
 export async function GET(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '');
 
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' || token === 'dev-bypass-token') {
+  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
     return NextResponse.json(
       {
         tier: 'A1',

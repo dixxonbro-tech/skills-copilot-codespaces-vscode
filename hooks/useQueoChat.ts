@@ -54,6 +54,7 @@ export function useIQueChat(initialMessages?: ChatMessage[]) {
         body: JSON.stringify({
           message: msg,
           history,
+          pathname: typeof window !== 'undefined' ? window.location.pathname : undefined,
           previousInteractionId: interactionIdRef.current,
         }),
         signal: controller.signal,

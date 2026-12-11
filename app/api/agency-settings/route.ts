@@ -3,13 +3,112 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { z } from 'zod';
 
+const str = (max = 2000) => z.string().max(max);
+
+const knowledgePackSchema = z
+  .object({
+    brandVoice: str().optional(),
+    servicePackages: z
+      .array(
+        z.object({
+          name: str(200),
+          description: str().optional(),
+          priceFrom: z.number().min(0).optional(),
+          includes: z.array(str(300)).max(50).optional(),
+          excludes: z.array(str(300)).max(50).optional(),
+        })
+      )
+      .max(50)
+      .optional(),
+    minimumBudget: z.number().min(0).optional(),
+    serviceRadiusMiles: z.number().min(0).optional(),
+    homeBase: str(200).optional(),
+    specialties: z.array(str(200)).max(50).optional(),
+    blackoutDates: z.array(str(50)).max(50).optional(),
+    contractPolicies: str().optional(),
+    paymentTerms: str().optional(),
+    preferredVendors: z.array(z.object({ name: str(200), category: str(100) })).max(50).optional(),
+    preferredVenues: z.array(str(200)).max(50).optional(),
+    reviewLinks: z.array(z.object({ platform: str(100), url: z.string().url().max(500) })).max(20).optional(),
+    escalation: z
+      .object({
+        budgetOverrunPct: z.number().min(0).max(100).optional(),
+        notifyEmail: z.string().email().max(200).optional(),
+      })
+      .optional(),
+  })
+  .strict();
+
 const agencySettingsSchema = z.object({
+  knowledge_pack: knowledgePackSchema.optional().nullable(),
   automations: z.record(z.string(), z.any()).optional().nullable(),
   voice_config: z
     .object({
       agencyName: z.string().max(120),
       signature: z.string().max(120),
       tone: z.string().max(60),
+    })
+    .optional()
+    .nullable(),
+  iq_company_id: str(120).optional().nullable(),
+  iq_api_key_ref: str(120).optional().nullable(),
+  min_budget: z.number().min(0).optional().nullable(),
+  service_regions: z.array(str(120)).max(50).optional().nullable(),
+  payment_terms_summary: str(2000).optional().nullable(),
+  cancellation_summary: str(2000).optional().nullable(),
+  review_url: z.string().url().max(500).optional().nullable().or(z.literal('')),
+  reply_sla: str(300).optional().nullable(),
+  integrations: z
+    .object({
+      paypal: z
+        .object({
+          enabled: z.boolean().optional(),
+          client_id: str(200).optional(),
+          client_secret_ref: str(120).optional(),
+          webhook_id: str(120).optional(),
+          sandbox: z.boolean().optional(),
+        })
+        .optional(),
+      quickbooks: z
+        .object({
+          enabled: z.boolean().optional(),
+          realm_id: str(120).optional(),
+          access_token: str(2000).optional(),
+          refresh_token: str(2000).optional(),
+          token_expires_at: str(60).optional(),
+          sandbox: z.boolean().optional(),
+        })
+        .optional(),
+      google_calendar: z
+        .object({
+          enabled: z.boolean().optional(),
+          access_token: str(2000).optional(),
+          refresh_token: str(2000).optional(),
+          calendar_id: str(200).optional(),
+        })
+        .optional(),
+      microsoft_calendar: z
+        .object({
+          enabled: z.boolean().optional(),
+          access_token: str(2000).optional(),
+          refresh_token: str(2000).optional(),
+          calendar_id: str(200).optional(),
+        })
+        .optional(),
+      ics_feed: z
+        .object({
+          enabled: z.boolean().optional(),
+          token: str(120).optional(),
+        })
+        .optional(),
+      mailchimp: z
+        .object({
+          enabled: z.boolean().optional(),
+          audience_id: str(120).optional(),
+          server_prefix: str(20).optional(),
+          api_key_ref: str(120).optional(),
+        })
+        .optional(),
     })
     .optional()
     .nullable(),
@@ -76,8 +175,27 @@ export async function POST(req: Request) {
   if (parsed.data.automations !== undefined) {
     upsertPayload.iQue_automations = parsed.data.automations;
   }
+  if (parsed.data.knowledge_pack !== undefined) {
+    upsertPayload.knowledge_pack = parsed.data.knowledge_pack;
+  }
   if (parsed.data.voice_config !== undefined) {
     upsertPayload.voice_config = parsed.data.voice_config;
+  }
+  const optionalFields = [
+    'iq_company_id',
+    'iq_api_key_ref',
+    'min_budget',
+    'service_regions',
+    'payment_terms_summary',
+    'cancellation_summary',
+    'review_url',
+    'reply_sla',
+    'integrations',
+  ] as const;
+  for (const field of optionalFields) {
+    if (parsed.data[field] !== undefined) {
+      upsertPayload[field] = parsed.data[field];
+    }
   }
 
   const { error } = await admin

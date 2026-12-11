@@ -1,0 +1,493 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Db } from 'mongodb';
+import { NextRequest } from 'next/server';
+import { getIQueAtlasContext, resolveIQueTenant } from '@/lib/mongodb';
+import { buildIQueSystemPrompt } from '@/lib/ique-knowledge';
+import {
+  resolveChatMode,
+  detectEscalations,
+  inferLifecyclePhase,
+  isCommandCenterContext,
+} from '@/lib/ique-orchestration';
+import { executeIQueTool, getToolDeclarationsForRole } from '@/lib/ique-tools';
+import { buildICSCalendar } from '@/lib/calendarSync';
+import { decodePayPalCustomId, encodePayPalCustomId } from '@/lib/paypal';
+import { deriveMailchimpLifecycleTags } from '@/lib/mailchimp';
+import { POST as chatPOST } from '@/app/api/ai/chat/route';
+import { POST as knowledgePOST } from '@/app/api/ai/knowledge/route';
+import { POST as dbPOST } from '@/app/api/db/route';
+import { POST as cascadePOST } from '@/app/api/iQue/cascade-delay/route';
+import { GET as entitlementsGET } from '@/app/api/entitlements/route';
+
+type Doc = Record<string, unknown>;
+
+function matchesFilter(doc: Doc, filter: Doc): boolean {
+  if (!filter || Object.keys(filter).length === 0) return true;
+  for (const [k, cond] of Object.entries(filter)) {
+    if (k === '$and' && Array.isArray(cond)) {
+      if (!cond.every((sub) => matchesFilter(doc, sub as Doc))) return false;
+      continue;
+    }
+    if (k === '$or' && Array.isArray(cond)) {
+      if (!cond.some((sub) => matchesFilter(doc, sub as Doc))) return false;
+      continue;
+    }
+    const val = doc[k];
+    if (cond instanceof RegExp) {
+      if (typeof val !== 'string' || !cond.test(val)) return false;
+      continue;
+    }
+    if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
+      const ops = cond as Record<string, unknown>;
+      if ('$eq' in ops) {
+        if (Array.isArray(val)) {
+          if (!val.includes(ops.$eq)) return false;
+        } else if (val !== ops.$eq) {
+          return false;
+        }
+      }
+      if ('$in' in ops && Array.isArray(ops.$in)) {
+        const arrVal = Array.isArray(val) ? val : [val];
+        if (!arrVal.some((item) => (ops.$in as unknown[]).includes(item))) return false;
+      }
+      if ('$ne' in ops && val === ops.$ne) return false;
+      if ('$exists' in ops) {
+        const exists = val !== undefined;
+        if (Boolean(ops.$exists) !== exists) return false;
+      }
+      continue;
+    }
+    if (val !== cond) return false;
+  }
+  return true;
+}
+
+function projectDoc(doc: Doc, projection?: Doc): Doc {
+  if (!projection || Object.keys(projection).length === 0) return { ...doc };
+  const keys = Object.keys(projection);
+  const isExclusion = keys.every((k) => projection[k] === 0);
+  if (isExclusion) {
+    const copy: Doc = { ...doc };
+    for (const k of keys) delete copy[k];
+    return copy;
+  }
+  const out: Doc = {};
+  for (const k of keys) {
+    if (projection[k]) out[k] = doc[k];
+  }
+  return out;
+}
+
+function createMemoryDb(seed: Record<string, Doc[]> = {}) {
+  const store = new Map<string, Doc[]>(Object.entries(seed).map(([k, v]) => [k, [...v]]));
+  const capturedPipelines: Array<{ collection: string; pipeline: Doc[] }> = [];
+
+  const collection = (name: string) => {
+    if (!store.has(name)) store.set(name, []);
+    const rows = store.get(name)!;
+    return {
+      find(filter: Doc = {}, opts?: { projection?: Doc }) {
+        let matched = rows.filter((r) => matchesFilter(r, filter)).map((r) => projectDoc(r, opts?.projection));
+        const cursor = {
+          sort() { return cursor; },
+          limit(n: number) { matched = matched.slice(0, n); return cursor; },
+          async toArray() { return matched; },
+        };
+        return cursor;
+      },
+      async findOne(filter: Doc = {}, opts?: { projection?: Doc }) {
+        const found = rows.find((r) => matchesFilter(r, filter));
+        return found ? projectDoc(found, opts?.projection) : null;
+      },
+      async countDocuments(filter: Doc = {}) {
+        return rows.filter((r) => matchesFilter(r, filter)).length;
+      },
+      async insertOne(doc: Doc) {
+        rows.push({ _id: `id_${rows.length + 1}`, ...doc });
+        return { insertedId: `id_${rows.length}` };
+      },
+      async updateOne(filter: Doc, update: { $set?: Doc }, opts?: { upsert?: boolean }) {
+        const idx = rows.findIndex((r) => matchesFilter(r, filter));
+        if (idx >= 0) {
+          rows[idx] = { ...rows[idx], ...(update.$set ?? {}) };
+        } else if (opts?.upsert) {
+          rows.push({ _id: `id_${rows.length + 1}`, ...filter, ...(update.$set ?? {}) });
+        }
+        return { modifiedCount: idx >= 0 ? 1 : 0 };
+      },
+      async updateMany(filter: Doc, update: { $set?: Doc }) {
+        let count = 0;
+        for (let i = 0; i < rows.length; i++) {
+          if (matchesFilter(rows[i], filter)) {
+            rows[i] = { ...rows[i], ...(update.$set ?? {}) };
+            count += 1;
+          }
+        }
+        return { modifiedCount: count };
+      },
+      async deleteOne(filter: Doc) {
+        const idx = rows.findIndex((r) => matchesFilter(r, filter));
+        if (idx >= 0) rows.splice(idx, 1);
+        return { deletedCount: idx >= 0 ? 1 : 0 };
+      },
+      aggregate(pipeline: Doc[]) {
+        capturedPipelines.push({ collection: name, pipeline });
+        const vs = pipeline[0]?.$vectorSearch as { filter?: Doc; limit?: number } | undefined;
+        const proj = pipeline[1]?.$project as Doc | undefined;
+        const filtered = rows
+          .filter((r) => !vs?.filter || matchesFilter(r, vs.filter))
+          .slice(0, vs?.limit ?? 10)
+          .map((r) => projectDoc(r, proj));
+        return { async toArray() { return filtered; } };
+      },
+    };
+  };
+
+  return {
+    db: { collection } as unknown as Db,
+    store,
+    capturedPipelines,
+  };
+}
+
+test('Tenant A cannot retrieve Tenant B ique_memory or events in getIQueAtlasContext()', async () => {
+  const { db, capturedPipelines } = createMemoryDb({
+    ique_memory: [
+      { agency_id: 'upque_global', user_id: 'sys', event_id: null, role: 'knowledge', role_visibility: ['Mastermind', 'Coordinator'], text: 'Global margin playbook', embedding: [0.1, 0.2], created_at: '2026-01-01' },
+      { agency_id: 'agency_A', user_id: 'owner_A', event_id: null, role: 'knowledge', role_visibility: ['Mastermind', 'Coordinator'], text: 'Tenant A luxury ballroom policy', embedding: [0.1, 0.2], created_at: '2026-01-01' },
+      { agency_id: 'agency_B', user_id: 'owner_B', event_id: null, role: 'knowledge', role_visibility: ['Mastermind', 'Coordinator'], text: 'Tenant B secret VIP pricing floor $99999', embedding: [0.1, 0.2], created_at: '2026-01-02' },
+    ],
+    events: [
+      { id: 'evt_A', agency_id: 'agency_A', owner_id: 'owner_A', name: 'Alpha Gala', client_name: 'Alice', budget: 50000, pipeline_stage: 'active', date: '2026-09-10' },
+      { id: 'evt_B', agency_id: 'agency_B', owner_id: 'owner_B', name: 'Beta TopSecret Gala', client_name: 'Bob', budget: 90000, pipeline_stage: 'day_of', date: '2026-09-11' },
+    ],
+    tasks: [
+      { agency_id: 'agency_B', title: 'Secret Beta Task', status: 'Todo' },
+    ],
+  });
+
+  const res = await getIQueAtlasContext({
+    userId: 'owner_A',
+    agencyId: 'agency_A',
+    ownerId: 'owner_A',
+    mode: 'planner',
+    queryText: 'gala',
+    queryEmbedding: [0.1, 0.2],
+    dbOverride: db,
+  });
+
+  assert.ok(res.context.includes('Alpha Gala'));
+  assert.ok(res.context.includes('Tenant A luxury ballroom policy'));
+  assert.ok(!res.context.includes('Beta TopSecret Gala'), 'Must not leak Tenant B event');
+  assert.ok(!res.context.includes('Tenant B secret'), 'Must not leak Tenant B ique_memory');
+  assert.ok(!res.context.includes('Secret Beta Task'), 'Must not leak Tenant B task');
+  assert.ok(!res.activeStages.includes('day_of'), 'Must not adopt Tenant B event stage');
+
+  // Verify $vectorSearch received mandatory agency_id filter
+  assert.equal(capturedPipelines.length, 1);
+  const vectorStage = capturedPipelines[0].pipeline[0] as { $vectorSearch?: { filter?: unknown } };
+  const vectorFilter = JSON.stringify(vectorStage.$vectorSearch?.filter);
+  assert.ok(vectorFilter.includes('agency_A'));
+});
+
+test('Vendor and Client roles never receive ledger_items, vendor_splits, or margin fields', async () => {
+  const { db } = createMemoryDb({
+    events: [
+      {
+        id: 'evt_1',
+        agency_id: 'agency_A',
+        owner_id: 'owner_A',
+        name: 'Smith Wedding',
+        date: '2026-10-15',
+        location: 'Grand Estate',
+        load_in: '10:00 AM Dock B',
+        pipeline_stage: 'active',
+        client_name: 'Sarah Smith',
+        client_email: 'sarah@example.com',
+        client_phone: '555-0199',
+        budget: 78500,
+      },
+    ],
+    vendors: [
+      {
+        id: 'ven_1',
+        agency_id: 'agency_A',
+        owner_id: 'owner_A',
+        name: 'Flora Studio',
+        category: 'Florist',
+        email: 'florist@example.com',
+        contract_status: 'signed',
+        event_ids: ['evt_1'],
+      },
+    ],
+    ledger_items: [
+      { id: 'led_1', agency_id: 'agency_A', event_id: 'evt_1', category: 'margin', description: 'Internal agency markup 42%', amount: 18500 },
+    ],
+    vendor_splits: [
+      { id: 'sp_1', agency_id: 'agency_A', event_id: 'evt_1', amount: 4200, vendor_name: 'DJ Secret Split' },
+    ],
+    invoices: [
+      { id: 'inv_1', agency_id: 'agency_A', event_id: 'evt_1', invoice_number: 'INV-1001', total_amount: 45000, status: 'partial' },
+    ],
+    run_of_show_cues: [
+      { id: 'cue_1', agency_id: 'agency_A', event_id: 'evt_1', time: '10:00 AM', title: 'Florist Dock Unload' },
+    ],
+    ique_memory: [
+      { agency_id: 'agency_A', user_id: 'owner_A', event_id: 'evt_1', role: 'user', role_visibility: ['Mastermind', 'Coordinator'], text: 'Our internal net margin target is 44% on Smith Wedding', created_at: '2026-05-01' },
+      { agency_id: 'agency_A', user_id: 'owner_A', event_id: 'evt_2', role: 'knowledge', role_visibility: ['Client', 'Mastermind', 'Coordinator'], text: 'Other client EVT_2 secret timeline note', created_at: '2026-05-02' },
+      { agency_id: 'agency_A', user_id: 'owner_A', event_id: 'evt_1', role: 'knowledge', role_visibility: ['Client', 'Mastermind', 'Coordinator'], text: 'Your Smith Wedding welcome checklist', created_at: '2026-05-03' },
+    ],
+  });
+
+  const vendorCtx = await getIQueAtlasContext({
+    userId: 'vendor_u1',
+    userEmail: 'florist@example.com',
+    agencyId: 'agency_A',
+    ownerId: 'owner_A',
+    mode: 'vendor',
+    queryText: 'load-in and budget',
+    dbOverride: db,
+  });
+
+  assert.ok(vendorCtx.context.includes('10:00 AM Dock B'));
+  assert.ok(vendorCtx.context.includes('Florist Dock Unload'));
+  assert.ok(!vendorCtx.context.includes('78500') && !vendorCtx.context.includes('78,500'), 'Vendor must not see client budget');
+  assert.ok(!vendorCtx.context.includes('45000') && !vendorCtx.context.includes('INV-1001'), 'Vendor must not see client invoices');
+  assert.ok(!vendorCtx.context.includes('markup') && !vendorCtx.context.includes('Secret Split'), 'Vendor must not see ledger or vendor_splits');
+  assert.ok(!vendorCtx.context.includes('555-0199') && !vendorCtx.context.includes('sarah@example.com'), 'Vendor must not see client contact PII');
+  assert.ok(!vendorCtx.context.includes('net margin target'), 'Vendor must not see planner-only ique_memory');
+
+  const clientCtx = await getIQueAtlasContext({
+    userId: 'client_u1',
+    userEmail: 'sarah@example.com',
+    agencyId: 'agency_A',
+    ownerId: 'owner_A',
+    mode: 'client',
+    callerRole: 'Client',
+    eventId: 'evt_1',
+    queryText: 'my invoice',
+    dbOverride: db,
+  });
+
+  assert.ok(clientCtx.context.includes('Smith Wedding'));
+  assert.ok(clientCtx.context.includes('INV-1001'));
+  assert.ok(clientCtx.context.includes('Your Smith Wedding welcome checklist'));
+  assert.ok(!clientCtx.context.includes('EVT_2 secret timeline note'), 'Client locked to eventId must not see evt_2 memory');
+  assert.ok(!clientCtx.context.includes('Internal agency markup'), 'Client must not see ledger_items');
+  assert.ok(!clientCtx.context.includes('DJ Secret Split'), 'Client must not see vendor_splits');
+  assert.ok(!clientCtx.context.includes('net margin target'), 'Client must not see planner margins');
+
+  // Verify non-planner prompt omits internal margin benchmarks
+  const clientPrompt = buildIQueSystemPrompt({
+    agencyId: 'agency_A',
+    userRole: 'Client',
+    mode: 'client',
+    atlasContext: clientCtx.context,
+    allowedToolNames: getToolDeclarationsForRole('client', 'view_only').map((t) => t.name),
+  });
+  assert.ok(clientPrompt.includes('You are iQ,'));
+  assert.ok(!clientPrompt.includes('Margin Benchmarks'));
+});
+
+test('POST /api/ai/chat ignores spoofed role fields in request body and blocks unconfigured dev bypass', async () => {
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalGemini = process.env.GEMINI_API_KEY;
+  const originalFetch = globalThis.fetch;
+
+  try {
+    // 1. Ensure bare dev-bypass-token is rejected when NEXT_PUBLIC_DEV_BYPASS !== 'true'
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    const { db } = createMemoryDb({
+      profiles: [{ id: 'vendor_user_1', role: 'Vendor' }],
+      vendors: [{ id: 'v1', agency_id: 'agency_A', owner_id: 'owner_A', name: 'SoundCo', email: 'sound@co.com', event_ids: ['e1'] }],
+      agencies: [{ id: 'agency_A', owner_id: 'owner_A', name: 'Prime Events' }],
+    });
+    globalThis.__upqueTestDb = db;
+
+    const unauthReq = new NextRequest('http://localhost/api/ai/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer dev-bypass-token',
+      },
+      body: JSON.stringify({ message: 'hi', role: 'Mastermind' }),
+    });
+    const unauthRes = await chatPOST(unauthReq);
+    assert.equal(unauthRes.status, 401, 'dev-bypass-token must be rejected when NEXT_PUBLIC_DEV_BYPASS is false');
+
+    // 2. Spoofed role='Mastermind' by an authenticated Vendor resolves to vendor mode + Staff knowledge forbidden (403)
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          $id: 'vendor_user_1',
+          email: 'sound@co.com',
+          name: 'SoundCo Rep',
+          $createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    const tenant = await resolveIQueTenant({ id: 'vendor_user_1', email: 'sound@co.com' });
+    assert.equal(tenant.userRole, 'Vendor');
+    assert.equal(
+      resolveChatMode({
+        userRole: tenant.userRole,
+        profileRole: tenant.profileRole,
+        isTenantOwner: tenant.isOwner,
+        requestedMode: 'planner',
+      }),
+      'vendor'
+    );
+
+    // /api/ai/knowledge must reject a Vendor with 403 even if they try to seed docs
+    const kReq = new Request('http://localhost/api/ai/knowledge', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-appwrite-jwt',
+      },
+      body: JSON.stringify({ action: 'seed-defaults' }),
+    });
+    const kRes = await knowledgePOST(kReq);
+    assert.equal(kRes.status, 403);
+
+    // 3. When Gemini is disabled or stubbed, POST /api/ai/chat succeeds cleanly without trusting client role
+    process.env.GEMINI_API_KEY = '';
+    const spoofReq = new NextRequest('http://localhost/api/ai/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-appwrite-jwt',
+      },
+      body: JSON.stringify({
+        message: 'Where is load-in?',
+        role: 'Mastermind', // spoof attempt!
+        mode: 'planner',   // preview escalation attempt!
+      }),
+    });
+    const spoofRes = await chatPOST(spoofReq);
+    assert.equal(spoofRes.status, 200);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    process.env.GEMINI_API_KEY = originalGemini;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Orchestration helpers, tool approval gates, PayPal, ICS & Mailchimp tags', async () => {
+  const esc = detectEscalations('Can we waive the fee or modify the liability clause? Also ambulance needed!');
+  assert.ok(esc.includes('legal_redline') && esc.includes('safety_emergency'));
+  assert.equal(inferLifecyclePhase('/dashboard/financials'), 9);
+  assert.equal(isCommandCenterContext('/dashboard', ['day_of']), true);
+
+  // External ROS cascade broadcast without plannerApproved returns PENDING_PLANNER_APPROVAL
+  const { db } = createMemoryDb();
+  const res = await executeIQueTool({
+    name: 'trigger_cascade_delay',
+    args: { event_id: 'e1', cue_ids: ['c1', 'c2'], delay_minutes: 15, broadcast_external: true },
+    ctx: {
+      agencyId: 'agency_A',
+      ownerId: 'owner_A',
+      userId: 'u1',
+      userRole: 'Mastermind',
+      staffPermission: 'event_editor',
+      mode: 'planner',
+      plannerApproved: false,
+      dbOverride: db,
+    },
+  });
+  assert.equal(res.status, 'PENDING_PLANNER_APPROVAL');
+
+  // PayPal custom_id roundtrip
+  const cid = encodePayPalCustomId({ paymentType: 'event_deposit', agencyId: 'ag_1', eventId: 'ev_1' });
+  const decoded = decodePayPalCustomId(cid);
+  assert.equal(decoded.paymentType, 'event_deposit');
+  assert.equal(decoded.agencyId, 'ag_1');
+  assert.equal(decoded.eventId, 'ev_1');
+
+  // ICS calendar feed formatting
+  const ics = buildICSCalendar({
+    calendarName: 'Apex Events',
+    events: [{ id: 'e1', name: 'Summit, Live', date: '2026-10-15T18:00:00Z', location: 'Chicago, IL' }],
+  });
+  assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('SUMMARY:Summit\\, Live'));
+
+  // Mailchimp lifecycle tags
+  const tags = deriveMailchimpLifecycleTags({ stage: 'completed', promoter_review: true });
+  assert.ok(tags.includes('completed') && tags.includes('promoter_review'));
+
+  // Zod tool validation rejects malformed inputs before execution
+  const badToolRes = await executeIQueTool({
+    name: 'upsert_booking_lead',
+    args: { first_name: 'Sam', email: 'not-an-email', event_type: 'wedding' },
+    ctx: {
+      agencyId: 'agency_A',
+      ownerId: 'owner_A',
+      userId: 'u1',
+      userRole: 'Mastermind',
+      staffPermission: 'event_editor',
+      mode: 'planner',
+      dbOverride: db,
+    },
+  });
+  assert.equal(badToolRes.ok, false);
+  assert.match(String(badToolRes.error), /Invalid tool arguments/);
+});
+
+test('Audited /api/db, /api/entitlements, and /api/iQue/cascade-delay block cross-tenant & bare dev tokens', async () => {
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalFetch = globalThis.fetch;
+
+  try {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    const { db } = createMemoryDb({
+      profiles: [{ id: 'vendor_user_1', role: 'Vendor' }],
+      vendors: [{ id: 'v1', agency_id: 'agency_A', owner_id: 'owner_A', email: 'sound@co.com', event_ids: ['e1'] }],
+      agencies: [{ id: 'agency_A', owner_id: 'owner_A', name: 'Prime Events' }],
+    });
+    globalThis.__upqueTestDb = db;
+
+    const entRes = await entitlementsGET(
+      new Request('http://localhost/api/entitlements', {
+        headers: { Authorization: 'Bearer dev-bypass-token' },
+      })
+    );
+    assert.equal(entRes.status, 401);
+
+    const casTokenRes = await cascadePOST(
+      new Request('http://localhost/api/iQue/cascade-delay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer dev-bypass-token' },
+        body: JSON.stringify({ cueIds: ['c1'], delayMinutes: 15 }),
+      })
+    );
+    assert.equal(casTokenRes.status, 401);
+
+    // Authenticated Vendor cannot query planner-only ledger_items via /api/db
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          $id: 'vendor_user_1',
+          email: 'sound@co.com',
+          name: 'SoundCo',
+          $createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    const dbRes = await dbPOST(
+      new Request('http://localhost/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-appwrite-jwt' },
+        body: JSON.stringify({ collection: 'ledger_items', operation: 'select', filters: [] }),
+      })
+    );
+    assert.equal(dbRes.status, 403);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});

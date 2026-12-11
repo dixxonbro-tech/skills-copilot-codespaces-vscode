@@ -10,10 +10,34 @@
  */
 
 import { NextResponse } from 'next/server';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+
+function stripeStateSecret(): string {
+  return process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET || 'upque-stripe-connect-state';
+}
+
+function verifyStripeConnectState(state: string): string | null {
+  const [payload, sig] = state.split('.');
+  if (!payload || !sig) return null;
+  const expected = createHmac('sha256', stripeStateSecret()).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      userId?: string;
+      ts?: number;
+    };
+    if (!decoded.userId || !decoded.ts || Date.now() - decoded.ts > 30 * 60_000) return null;
+    return decoded.userId;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -31,10 +55,8 @@ export async function GET(req: Request) {
   }
 
   try {
-    // Decode state to get user ID
-    const decoded = JSON.parse(Buffer.from(state, 'base64url').toString());
-    const userId: string = decoded.userId;
-    if (!userId) throw new Error('Invalid state');
+    const userId = verifyStripeConnectState(state);
+    if (!userId) throw new Error('Invalid or expired OAuth state');
 
     // Exchange authorization code for access token
     const stripe = getStripeServer();

@@ -10,11 +10,15 @@
  */
 
 import { NextResponse } from 'next/server';
-import { getStripeServer } from '@/lib/stripe';
+import { createHmac } from 'node:crypto';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 const STRIPE_CLIENT_ID = process.env.STRIPE_CONNECT_CLIENT_ID ?? '';
+
+function stripeStateSecret(): string {
+  return process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET || 'upque-stripe-connect-state';
+}
 
 export async function GET(req: Request) {
   // Browser navigates to this URL directly, so token comes via query param
@@ -29,8 +33,10 @@ export async function GET(req: Request) {
   const { data: { user } } = await admin.auth.getUser(token);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Build state param (encode user ID for verification in callback)
-  const state = Buffer.from(JSON.stringify({ userId: user.id, ts: Date.now() })).toString('base64url');
+  // Build HMAC-signed state param so callback cannot spoof userId
+  const payload = Buffer.from(JSON.stringify({ userId: user.id, ts: Date.now() })).toString('base64url');
+  const sig = createHmac('sha256', stripeStateSecret()).update(payload).digest('base64url');
+  const state = `${payload}.${sig}`;
 
   const params = new URLSearchParams({
     response_type: 'code',

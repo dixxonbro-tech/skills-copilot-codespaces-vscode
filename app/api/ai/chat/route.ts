@@ -1,22 +1,32 @@
 import '@/lib/mongodb';
-import { GoogleGenAI } from '@google/genai';
 import { NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import {
   isMongoConfigured,
   getMongoCollection,
   getIQueAtlasContext,
+  resolveIQueTenant,
   storeIQueAtlasMemory,
 } from '@/lib/mongodb';
 import {
   buildIQueSystemPrompt,
   fetchIQServiceContext,
   generateIQueEmbedding,
-  getIQueModelName,
   getIQueReadiness,
   isGeminiConfigured,
   type IQueVoiceConfig,
 } from '@/lib/ique-knowledge';
+import {
+  IQUE_CHAT_MODES,
+  detectEscalations,
+  inferLifecyclePhase,
+  isCommandCenterContext,
+  resolveChatMode,
+  roleVisibilityArrayForMode,
+  visibilityRoleForCaller,
+} from '@/lib/ique-orchestration';
+import { getToolDeclarationsForRole } from '@/lib/ique-tools';
+import { createIQueSSEStream } from '@/lib/ique-stream';
 import { z } from 'zod';
 
 function getToken(req: Request) {
@@ -25,7 +35,8 @@ function getToken(req: Request) {
 
 async function getUser(req: Request) {
   const token = getToken(req);
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' || token === 'dev-bypass-token') {
+  // Dev bypass strictly gated on env flag; bare dev token never works in production.
+  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
     return {
       id: 'dev-user-00000000-0000-0000-0000-000000000000',
       email: 'planner-dev@upque.app',
@@ -42,7 +53,7 @@ const chatSchema = z.object({
   history: z
     .array(
       z.object({
-        from: z.enum(['user', 'iQue']),
+        from: z.enum(['user', 'iQue', 'iQ']),
         text: z.string(),
       })
     )
@@ -50,7 +61,11 @@ const chatSchema = z.object({
     .optional()
     .default([]),
   pathname: z.string().max(200).optional(),
+  eventId: z.string().max(120).optional().nullable(),
+  // `role` from POST body is ignored for permissions; verified server-side only.
   role: z.string().max(40).optional(),
+  mode: z.enum(['prospect', 'lead', 'client', 'vendor', 'staff', 'planner']).optional(),
+  plannerApproved: z.boolean().optional(),
   previousInteractionId: z.string().max(200).optional().nullable(),
 });
 
@@ -90,13 +105,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { message, history, pathname, role, previousInteractionId } = parsed.data;
+    const { message, history, pathname, eventId, previousInteractionId, mode: requestedMode, plannerApproved } =
+      parsed.data;
     const readiness = getIQueReadiness();
 
     if (!isGeminiConfigured()) {
       const encoder = new TextEncoder();
       const activeDbNote = readiness.mongoConfigured
-        ? 'MongoDB Atlas is already connected'
+        ? 'MongoDB Atlas is connected'
         : 'MongoDB Atlas is in dev mock mode';
       const activeAuthNote = readiness.appwriteConfigured
         ? 'and Appwrite Pro is connected'
@@ -104,7 +120,7 @@ export async function POST(req: NextRequest) {
 
       const stream = new ReadableStream({
         start(controller) {
-          const demo = `I'm iQue, your AI Event Expert for upQue! 🎯 ${activeDbNote} ${activeAuthNote}, and your event playbooks + platform knowledge are loaded.\n\nTo activate live **${readiness.model}** responses & **${readiness.embeddingModel}** vector memory, paste your \`GEMINI_API_KEY\` from Google AI Studio into \`.env.local\` (and Vercel Env Vars). Once added, I can analyze live Atlas events, run Run-of-Show timelines, draft contracts, and remember context across your agency.`;
+          const demo = `I'm iQ, your AI Event Expert for upQue! ${activeDbNote} ${activeAuthNote}, and your event playbooks are loaded.\n\nTo activate live **${readiness.model}** responses & **${readiness.embeddingModel}** vector memory, configure \`GEMINI_API_KEY\` in \`.env.local\` (and Vercel Env Vars).`;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: demo })}\n\n`));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
@@ -115,102 +131,157 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Generate embedding + load grounded MongoDB Atlas RAG context + iQ tenant context + voice config in parallel
+    // Resolve tenant, verified UserRole, and StaffPermission strictly server-side
     const queryEmbedding = await generateIQueEmbedding(message);
-    const [atlasContext, iqRes, voiceConfig] = await Promise.all([
-      isMongoConfigured()
-        ? getIQueAtlasContext({ userId: user.id, queryText: message, queryEmbedding, limit: 6 })
-        : Promise.resolve(''),
-      fetchIQServiceContext(message),
-      loadAgencyVoiceConfig(user.id),
-    ]);
-
-    const systemInstruction = buildIQueSystemPrompt({
-      role,
-      pathname,
-      voiceConfig,
-      atlasContext,
-      iqContext: iqRes?.company_context,
+    const tenant = await resolveIQueTenant({ id: user.id, email: user.email }, eventId);
+    const mode = resolveChatMode({
+      userRole: tenant.userRole,
+      profileRole: tenant.profileRole,
+      isTenantOwner: tenant.isOwner,
+      requestedMode,
     });
 
-    // When continuing an existing Gemini Interaction chain, pass message directly;
-    // otherwise include recent client-side turns for immediate continuity.
+    const callerRole = visibilityRoleForCaller(mode, tenant.userRole);
+    const [atlasRes, iqRes, fallbackVoice] = await Promise.all([
+      isMongoConfigured()
+        ? getIQueAtlasContext({
+            userId: user.id,
+            userEmail: user.email,
+            agencyId: tenant.agencyId,
+            ownerId: tenant.ownerId,
+            mode,
+            callerRole,
+            staffPermission: tenant.staffPermission,
+            eventId,
+            queryText: message,
+            queryEmbedding,
+            limit: 6,
+          })
+        : Promise.resolve({ context: '', activeStages: [] }),
+      mode === 'planner'
+        ? fetchIQServiceContext(message, {
+            iqCompanyId: tenant.iqCompanyId,
+            iqApiKeyRef: tenant.iqApiKeyRef,
+          })
+        : Promise.resolve(null),
+      tenant.voiceConfig ? Promise.resolve(null) : loadAgencyVoiceConfig(tenant.ownerId),
+    ]);
+
+    const voiceConfig = (tenant.voiceConfig as IQueVoiceConfig | null) ?? fallbackVoice;
+    const phase = inferLifecyclePhase(pathname, message, atlasRes.activeStages);
+    const commandCenter = isCommandCenterContext(pathname, atlasRes.activeStages);
+    const escalations = detectEscalations(message);
+    const tools = getToolDeclarationsForRole(mode, tenant.staffPermission);
+
+    if (escalations.length > 0 && isMongoConfigured()) {
+      void Promise.all([
+        getMongoCollection('activity_log').then((col) =>
+          col.insertOne({
+            id: crypto.randomUUID(),
+            agency_id: tenant.agencyId,
+            user_id: user.id,
+            type: 'ique_escalation',
+            categories: escalations,
+            mode,
+            phase,
+            excerpt: message.slice(0, 500),
+            status: 'open',
+            created_at: new Date().toISOString(),
+          })
+        ),
+        getMongoCollection('support_tickets').then((col) =>
+          col.insertOne({
+            id: crypto.randomUUID(),
+            agency_id: tenant.agencyId,
+            owner_id: tenant.ownerId,
+            user_id: user.id,
+            subject: `iQ Auto-Escalation: ${escalations.join(', ')}`,
+            category: escalations.includes('billing_dispute') ? 'billing' : 'general',
+            priority: escalations.includes('safety_emergency') ? 'urgent' : 'high',
+            status: 'open',
+            description: message.slice(0, 1000),
+            created_at: new Date().toISOString(),
+          })
+        ),
+      ]).catch(() => {});
+    }
+
+    const systemInstruction = buildIQueSystemPrompt({
+      agencyId: tenant.agencyId,
+      userRole: tenant.userRole,
+      staffPermission: tenant.staffPermission,
+      pathname,
+      voiceConfig,
+      atlasContext: atlasRes.context,
+      iqContext: iqRes?.company_context,
+      mode,
+      phase,
+      activeStages: atlasRes.activeStages,
+      commandCenter,
+      escalations,
+      knowledgePack: tenant.knowledgePack,
+      allowedToolNames: tools.map((t) => t.name),
+    });
+
     const priorHistory = history.slice(-10, -1);
     const formattedInput =
       !previousInteractionId && priorHistory.length > 0
         ? `Previous conversation:\n${priorHistory
-            .map((m) => `${m.from === 'user' ? 'Planner' : 'iQue'}: ${m.text}`)
+            .map((m) => `${m.from === 'user' ? IQUE_CHAT_MODES[mode].label : 'iQ'}: ${m.text}`)
             .join('\n')}\n\nCurrent request:\n${message}`
         : message;
 
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const stream = await ai.interactions.create({
-      model: getIQueModelName(),
-      input: formattedInput,
-      system_instruction: systemInstruction,
-      stream: true,
-      ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
-    });
+    const visibility = roleVisibilityArrayForMode(mode);
 
-    // Store user turn with vector embedding (non-blocking)
     void storeIQueAtlasMemory({
-      agency_id: 'default',
+      agency_id: tenant.agencyId,
       user_id: user.id,
+      event_id: eventId ?? null,
       role: 'user',
+      role_visibility: visibility,
+      ...(phase ? { topic: `phase_${phase}` } : {}),
       text: message,
       ...(queryEmbedding ? { embedding: queryEmbedding } : {}),
     });
 
-    const encoder = new TextEncoder();
-    const sseStream = new ReadableStream({
-      async start(controller) {
-        let fullReply = '';
-        let sentInteractionId: string | null = null;
-        try {
-          for await (const event of stream) {
-            const eventAny = event as {
-              event_type?: string;
-              interaction?: { id?: string };
-              delta?: { type?: string; text?: string };
-            };
-            const interactionId = eventAny.interaction?.id;
-            if (interactionId && interactionId !== sentInteractionId) {
-              sentInteractionId = interactionId;
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ interactionId })}\n\n`));
-            }
-
-            if (eventAny.event_type === 'step.delta' && eventAny.delta?.type === 'text' && eventAny.delta.text) {
-              const text = eventAny.delta.text;
-              fullReply += text;
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
-            }
-          }
-
-          if (fullReply) {
-            void generateIQueEmbedding(fullReply).then((replyEmbedding) =>
-              storeIQueAtlasMemory({
-                agency_id: 'default',
-                user_id: user.id,
-                role: 'iQue',
-                text: fullReply,
-                ...(replyEmbedding ? { embedding: replyEmbedding } : {}),
-              })
-            );
-          }
-
-          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-          controller.close();
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          if (msg.includes('402') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('credits')) {
-            const notice = `\n\n⚠️ Your Gemini API key is connected, but Google AI Studio returned a billing/quota limit (\`402 RESOURCE_EXHAUSTED\`). Add prepayment credits or select a free-tier project at https://ai.studio/projects to resume live AI generation.`;
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: notice })}\n\n`));
-            controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-            controller.close();
-            return;
-          }
-          controller.error(err);
-        }
+    const sseStream = createIQueSSEStream({
+      initialInput: formattedInput,
+      systemInstruction,
+      previousInteractionId,
+      tools,
+      toolCtx: {
+        agencyId: tenant.agencyId,
+        ownerId: tenant.ownerId,
+        userId: user.id,
+        userEmail: user.email,
+        userRole: tenant.userRole,
+        staffPermission: tenant.staffPermission,
+        mode,
+        knowledgePack: tenant.knowledgePack,
+        plannerApproved: mode === 'planner' && Boolean(plannerApproved),
+      },
+      meta: {
+        mode,
+        verifiedRole: tenant.userRole,
+        staffPermission: tenant.staffPermission,
+        phase,
+        commandCenter,
+      },
+      escalations,
+      onComplete: (fullReply) => {
+        if (!fullReply) return;
+        void generateIQueEmbedding(fullReply).then((replyEmbedding) =>
+          storeIQueAtlasMemory({
+            agency_id: tenant.agencyId,
+            user_id: user.id,
+            event_id: eventId ?? null,
+            role: 'iQue',
+            role_visibility: visibility,
+            ...(phase ? { topic: `phase_${phase}` } : {}),
+            text: fullReply,
+            ...(replyEmbedding ? { embedding: replyEmbedding } : {}),
+          })
+        );
       },
     });
 
@@ -235,7 +306,8 @@ export async function POST(req: NextRequest) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
-          const notice = `Your Gemini API key is configured and authenticated with **upQue**, and MongoDB Atlas + Appwrite Pro are connected — however Google AI Studio returned **402 Prepayment Credits Depleted** (\`RESOURCE_EXHAUSTED\`).\n\nTo activate live **iQue** replies and 768-dim vector embeddings, top up credits or switch to a free-tier key at **https://ai.studio/projects**.`;
+          const notice =
+            'Your Gemini API key is authenticated with **upQue**, however Google AI Studio returned **402 Prepayment Credits Depleted** (`RESOURCE_EXHAUSTED`). Top up or switch keys at **https://ai.studio/projects**.';
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: notice })}\n\n`));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
@@ -246,7 +318,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    console.error('[iQue] Error:', err);
+    console.error('[iQ] Error:', err);
     return new Response(JSON.stringify({ error: 'AI service error' }), { status: 500 });
   }
 }

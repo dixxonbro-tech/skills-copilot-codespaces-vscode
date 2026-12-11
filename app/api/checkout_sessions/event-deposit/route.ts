@@ -52,6 +52,25 @@ export async function POST(req: Request) {
 
     const { eventId, eventName, clientEmail, depositAmount, returnUrl } = parsed.data;
 
+    // Tenant ownership verification: only event owner, tenant member, or booked client may initiate deposit checkout
+    const admin = getSupabaseAdmin();
+    const { data: ev } = await admin
+      .from('events')
+      .select('id, owner_id, client_email')
+      .eq('id', eventId)
+      .maybeSingle();
+
+    if (!ev) {
+      return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+    }
+    const isOwnerMatch = ev.owner_id === user.id;
+    const isClientMatch =
+      Boolean(user.email && ev.client_email) &&
+      String(ev.client_email).toLowerCase() === String(user.email).toLowerCase();
+    if (!isOwnerMatch && !isClientMatch) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const stripe = getStripeServer();
 
     const session = await stripe.checkout.sessions.create({

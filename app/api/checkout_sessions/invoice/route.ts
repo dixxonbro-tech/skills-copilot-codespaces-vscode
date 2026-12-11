@@ -59,7 +59,7 @@ export async function POST(req: Request) {
 
     const { data: invoice, error: invoiceError } = await db
       .from('invoices')
-      .select('id, agency_id, event_id, invoice_number, status, total_amount')
+      .select('id, agency_id, owner_id, event_id, invoice_number, status, total_amount')
       .eq('id', invoiceId)
       .maybeSingle();
 
@@ -69,6 +69,26 @@ export async function POST(req: Request) {
     if (!invoice) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
     }
+
+    let eventRecord: { owner_id?: string | null; name?: string | null; client_name?: string | null; client_email?: string | null } | null = null;
+    if (invoice.event_id) {
+      const { data: event } = await db
+        .from('events')
+        .select('owner_id, name, client_name, client_email')
+        .eq('id', invoice.event_id)
+        .maybeSingle();
+      eventRecord = event;
+    }
+
+    const isInvoiceOwner =
+      invoice.owner_id === user.id || eventRecord?.owner_id === user.id;
+    const isInvoiceClient =
+      Boolean(user.email && eventRecord?.client_email) &&
+      String(eventRecord!.client_email).toLowerCase() === String(user.email).toLowerCase();
+    if (!isInvoiceOwner && !isInvoiceClient) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     if (invoice.status === 'paid') {
       return NextResponse.json({ error: 'Invoice is already paid' }, { status: 409 });
     }
@@ -92,20 +112,13 @@ export async function POST(req: Request) {
 
     // The event supplies the line-item label and the receipt recipient when the
     // caller does not pass one explicitly.
-    let eventName: string | undefined;
-    let resolvedEmail = clientEmail || undefined;
-    let resolvedName = clientName || undefined;
-
-    if (invoice.event_id) {
-      const { data: event } = await db
-        .from('events')
-        .select('name, client_name, client_email')
-        .eq('id', invoice.event_id)
-        .maybeSingle();
-      eventName = event?.name ?? undefined;
-      resolvedEmail = resolvedEmail ?? event?.client_email ?? undefined;
-      resolvedName = resolvedName ?? event?.client_name ?? undefined;
-    }
+    let eventName: string | undefined = eventRecord?.name ?? undefined;
+    let resolvedEmail = clientEmail || eventRecord?.client_email || undefined;
+    let resolvedName = clientName || eventRecord?.client_name || undefined;
+    void eventName;
+    eventName = eventRecord?.name ?? undefined;
+    resolvedEmail = (clientEmail || undefined) ?? eventRecord?.client_email ?? undefined;
+    resolvedName = (clientName || undefined) ?? eventRecord?.client_name ?? undefined;
 
     const baseUrl = returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app';
     const stripe = getStripeServer();
