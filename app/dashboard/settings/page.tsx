@@ -113,32 +113,40 @@ export default function SystemSettingsPage() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-3">
-      {/* ── Compact Header Bar (Title + Tabs + Save on one line on desktop) ─ */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-1">
-        <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto space-y-4">
+      {/* ── Page Header (Title + Mobile View Toggle on top, Menu Bar neatly below) ─ */}
+      <div className="flex flex-col gap-3 pb-3 border-b border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-black text-white flex items-center gap-2 leading-tight">
-              <Settings className="w-5 h-5 text-indigo-400" />
+            <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5 leading-tight tracking-tight">
+              <Settings className="w-5 h-5 text-indigo-400 shrink-0" />
               System Settings
             </h1>
-            <p className="text-xs text-zinc-500">Compact control plane for profile, agency, team, AutoDJ, and iQue resilience.</p>
+            <p className="text-xs sm:text-sm text-zinc-300 mt-0.5">
+              Control plane for profile, agency, team, AutoDJ, and iQue resilience.
+            </p>
           </div>
 
           {/* Mobile/Tablet view mode toggle */}
-          <div className="flex lg:hidden items-center gap-1 bg-white/[0.03] border border-white/10 p-0.5 rounded-xl">
+          <div className="flex lg:hidden items-center gap-1 bg-[#0b0b10] border border-white/15 p-1 rounded-xl shrink-0">
             <button
+              type="button"
               onClick={() => setMobileView('directory')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                mobileView === 'directory' ? 'bg-indigo-600 text-white' : 'text-zinc-400'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                mobileView === 'directory'
+                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+                  : 'text-zinc-300 hover:text-white'
               }`}
             >
               Directory
             </button>
             <button
+              type="button"
               onClick={() => setMobileView('tabs')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                mobileView === 'tabs' ? 'bg-indigo-600 text-white' : 'text-zinc-400'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                mobileView === 'tabs'
+                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+                  : 'text-zinc-300 hover:text-white'
               }`}
             >
               Quick Edit
@@ -146,17 +154,18 @@ export default function SystemSettingsPage() {
           </div>
         </div>
 
-        {/* Inline Pill Tabs + Save Button */}
-        <div className={`flex flex-wrap items-center gap-2 ${mobileView === 'directory' ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="flex items-center gap-1 bg-[#0b0b10] border border-white/10 p-1 rounded-xl overflow-x-auto scrollbar-hide max-w-full">
+        {/* Inline Pill Tabs + Save Button placed cleanly below the page header */}
+        <div className={`flex-wrap items-center justify-between gap-2.5 ${mobileView === 'directory' ? 'hidden lg:flex' : 'flex'}`}>
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#0b0b10] border border-white/10 p-1.5 rounded-xl">
             {TABS.map(tab => (
               <button
                 key={tab}
+                type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-all ${
                   activeTab === tab
-                    ? 'bg-indigo-500/20 border border-indigo-500/35 text-indigo-300'
-                    : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
+                    ? 'bg-indigo-600/25 border-indigo-400/50 text-white shadow-sm shadow-indigo-500/15'
+                    : 'bg-transparent border-transparent text-zinc-300 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 {tab}
@@ -165,8 +174,9 @@ export default function SystemSettingsPage() {
           </div>
 
           <button
+            type="button"
             onClick={handleSave}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all ${
               saved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20'
             }`}
           >

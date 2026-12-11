@@ -116,10 +116,13 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-0 -mx-4 md:-mx-6 lg:-mx-8 -my-4 md:-my-6 lg:-my-8 min-h-[calc(100dvh-4rem)]">
-      {/* ── Mobile & Tablet Sticky Sub-Nav Bar (visible < lg) ───────────── */}
-      <div className="lg:hidden sticky top-16 z-30 bg-[#09090c]/95 backdrop-blur-xl border-b border-white/10 px-3 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+    <div className="flex flex-col lg:flex-row gap-0 -mx-3 md:-mx-4 -my-3 md:-my-4 min-h-[calc(100dvh-3rem)]">
+      {/* ── Mobile & Tablet Sub-Nav Bar (positioned cleanly below main header, < lg) ── */}
+      <nav
+        aria-label="Settings sections"
+        className="lg:hidden bg-[#09090c] border-b border-white/10 px-3 sm:px-5 py-2.5 shrink-0"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
           {ALL_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isItemActive(item.href);
@@ -127,22 +130,22 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 border transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-all ${
                   active
-                    ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-300'
-                    : 'bg-white/[0.03] border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-indigo-600/25 border-indigo-400/50 text-white shadow-sm shadow-indigo-500/15'
+                    : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-indigo-400' : 'text-zinc-500'}`} />
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-indigo-300' : 'text-zinc-300'}`} />
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </div>
-      </div>
+      </nav>
 
       {/* ── Desktop Settings Sidebar (fitted to screen) ─────────────────── */}
-      <aside className="w-56 shrink-0 border-r border-white/10 bg-[#09090c] hidden lg:flex flex-col sticky top-16 h-[calc(100dvh-4rem)]">
+      <aside className="w-56 shrink-0 border-r border-white/10 bg-[#09090c] hidden lg:flex flex-col sticky top-0 h-[calc(100dvh-3rem)]">
         {activeEvent && (
           <div className="mx-2.5 mt-2.5 p-2.5 rounded-xl border border-indigo-500/25 bg-indigo-500/8 space-y-1.5">
             <div className="flex items-start justify-between gap-1">
@@ -233,7 +236,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       </aside>
 
       {/* ── Content Area ────────────────────────────────────────────────── */}
-      <div className="flex-1 px-3 sm:px-5 lg:px-6 py-3 sm:py-4 lg:py-5 min-w-0">
+      <div className="flex-1 px-3 sm:px-5 lg:px-6 pt-4 pb-6 min-w-0">
         {children}
       </div>
     </div>
