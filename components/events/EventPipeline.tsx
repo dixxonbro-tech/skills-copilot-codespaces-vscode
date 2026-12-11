@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 import {
   PIPELINE_STAGES, STAFF_PERMISSIONS,
   type EventPipelineStage, type PipelineEventData, type EventStaffAssignment,
@@ -306,9 +307,12 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
   const handleSendDeposit = async (evt: PipelineEventData) => {
     addToast(`⏳ Generating deposit link for ${evt.clientName}…`, 'info');
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
       const res = await fetch('/api/checkout_sessions/event-deposit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           eventId: evt.id,
           eventName: evt.name,

@@ -23,12 +23,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const clientEmail = user.email;
-  if (!clientEmail) {
+  const rawEmail = user.email?.trim();
+  if (!rawEmail) {
     return NextResponse.json({ error: 'No email associated with this account' }, { status: 400 });
   }
+  const clientEmail = rawEmail.toLowerCase();
 
-  // Fetch all events where this user is the client
+  // Fetch all events where this user is the client using normalized exact equality
   const { data, error } = await admin
     .from('events')
     .select(`
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
       client_name,
       client_email
     `)
-    .ilike('client_email', clientEmail)
+    .eq('client_email', clientEmail)
     .order('date', { ascending: true, nullsFirst: false });
 
   if (error) {

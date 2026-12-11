@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { RefreshCw, AlertTriangle, Zap, Calendar, Mail, MessageSquare, Database, ShieldCheck, Sparkles, HardDrive } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
 
 interface SyncService {
   id: string;
@@ -101,7 +102,10 @@ export default function SyncPage() {
     let active = true;
     (async () => {
       try {
-        const res = await fetch('/api/db');
+        const { data: { session } } = await supabase.auth.getSession();
+        const headers: Record<string, string> = {};
+        if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+        const res = await fetch('/api/db', { headers });
         if (!res.ok || !active) return;
         const data = await res.json();
         if (!active) return;
@@ -124,7 +128,10 @@ export default function SyncPage() {
     setSyncing(id);
     setServices(prev => prev.map(s => (s.id === id ? { ...s, status: 'syncing' } : s)));
     try {
-      await fetch('/api/db');
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+      await fetch('/api/db', { headers });
     } catch {
       // ignore
     }

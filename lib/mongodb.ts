@@ -195,12 +195,16 @@ export function buildMongoFilter(filters: MongoBridgeFilter[] = []): Filter<Docu
       case 'in':
         query[f.field] = { $in: Array.isArray(f.value) ? f.value : [f.value] };
         break;
-      case 'ilike':
+      case 'ilike': {
+        const escaped = String(f.value)
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/%/g, '.*');
         query[f.field] = {
-          $regex: String(f.value).replace(/%/g, '.*'),
+          $regex: `^${escaped}$`,
           $options: 'i',
         };
         break;
+      }
     }
   }
   return query;

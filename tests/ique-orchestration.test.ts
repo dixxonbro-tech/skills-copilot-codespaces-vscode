@@ -16,9 +16,14 @@ import { decodePayPalCustomId, encodePayPalCustomId } from '@/lib/paypal';
 import { deriveMailchimpLifecycleTags } from '@/lib/mailchimp';
 import { POST as chatPOST } from '@/app/api/ai/chat/route';
 import { POST as knowledgePOST } from '@/app/api/ai/knowledge/route';
-import { POST as dbPOST } from '@/app/api/db/route';
+import { resolveTenantContext } from '@/lib/tenant';
+import { POST as dbPOST, GET as dbGET } from '@/app/api/db/route';
 import { POST as cascadePOST } from '@/app/api/iQue/cascade-delay/route';
 import { GET as entitlementsGET } from '@/app/api/entitlements/route';
+import { POST as premiumTemplatePOST } from '@/app/api/templates/premium/route';
+import { POST as widgetSubmitPOST } from '@/app/api/widget/submit/route';
+import { POST as supportPOST } from '@/app/api/support/route';
+import { POST as depositCheckoutPOST } from '@/app/api/checkout_sessions/event-deposit/route';
 
 type Doc = Record<string, unknown>;
 
@@ -485,6 +490,129 @@ test('Audited /api/db, /api/entitlements, and /api/iQue/cascade-delay block cros
       })
     );
     assert.equal(dbRes.status, 403);
+
+    // GET /api/db requires Mastermind auth (401 unauthenticated, 403 Vendor)
+    const dbGetUnauth = await dbGET(new Request('http://localhost/api/db'));
+    assert.equal(dbGetUnauth.status, 401);
+    const dbGetVendor = await dbGET(
+      new Request('http://localhost/api/db', {
+        headers: { Authorization: 'Bearer valid-appwrite-jwt' },
+      })
+    );
+    assert.equal(dbGetVendor.status, 403);
+
+    // POST /api/templates/premium rejects unauthenticated requests with 401
+    const premUnauth = await premiumTemplatePOST(
+      new Request('http://localhost/api/templates/premium', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateId: 't1', businessName: 'Acme' }),
+      })
+    );
+    assert.equal(premUnauth.status, 401);
+
+    // POST /api/widget/submit rejects invalid / unknown agency_id with 400 (no placeholder orphan insert)
+    const widgetBad = await widgetSubmitPOST(
+      new Request('http://localhost/api/widget/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agency_id: 'your-agency-id', first_name: 'Sam', email: 'sam@example.com' }),
+      })
+    );
+    assert.equal(widgetBad.status, 400);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('IDOR protection on support_messages, cascade-delay, event-deposit & A1 team resolveTenantContext', async () => {
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalFetch = globalThis.fetch;
+
+  try {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    const { db } = createMemoryDb({
+      agencies: [{ id: 'agency_A', owner_id: 'owner_A', name: 'Alpha Events' }],
+      staff: [{ id: 's_1', user_id: 'coord_A', agency_id: 'agency_A', owner_id: 'owner_A', role: 'Coordinator', permission: 'event_editor' }],
+      events: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          agency_id: 'agency_B',
+          owner_id: 'owner_B',
+          name: 'Beta Gala',
+          deposit_amount: 5000,
+          client_email: 'vip@beta.com',
+        },
+      ],
+      support_tickets: [
+        { id: '22222222-2222-4222-8222-222222222222', owner_id: 'owner_B', subject: 'Other Agency Ticket' },
+      ],
+    });
+    globalThis.__upqueTestDb = db;
+
+    // Authenticated as Coordinator in agency_A
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          $id: 'coord_A',
+          email: 'coord@alpha.com',
+          name: 'Coord A',
+          $createdAt: '2026-01-01T00:00:00.000Z',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    const ctx = await resolveTenantContext(
+      new Request('http://localhost/api/events', {
+        headers: { Authorization: 'Bearer coord-jwt' },
+      })
+    );
+    assert.ok(ctx);
+    assert.equal(ctx.agencyId, 'agency_A');
+    assert.equal(ctx.ownerId, 'owner_A');
+    assert.equal(ctx.role, 'Coordinator');
+
+    // Coordinator in agency_A cannot inject a message into owner_B support ticket
+    const supportRes = await supportPOST(
+      new Request('http://localhost/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer coord-jwt' },
+        body: JSON.stringify({
+          ticket_id: '22222222-2222-4222-8222-222222222222',
+          content: 'Injected cross-tenant message',
+        }),
+      })
+    );
+    assert.equal(supportRes.status, 403);
+
+    // Coordinator in agency_A cannot cascade delay on agency_B event
+    const cascadeRes = await cascadePOST(
+      new Request('http://localhost/api/iQue/cascade-delay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer coord-jwt' },
+        body: JSON.stringify({
+          cueIds: ['cue_1'],
+          delayMinutes: 15,
+          eventId: '11111111-1111-4111-8111-111111111111',
+        }),
+      })
+    );
+    assert.equal(cascadeRes.status, 403);
+
+    // Coordinator in agency_A cannot initiate deposit checkout for agency_B event (even with $1.00 spoofed)
+    const depositRes = await depositCheckoutPOST(
+      new Request('http://localhost/api/checkout_sessions/event-deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer coord-jwt' },
+        body: JSON.stringify({
+          eventId: '11111111-1111-4111-8111-111111111111',
+          depositAmount: 100,
+        }),
+      })
+    );
+    assert.equal(depositRes.status, 403);
   } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;

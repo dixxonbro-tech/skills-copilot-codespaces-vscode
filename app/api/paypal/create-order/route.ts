@@ -112,9 +112,6 @@ export async function POST(req: Request) {
     if (!event_id) {
       return NextResponse.json({ error: 'event_id is required for event_deposit orders' }, { status: 400 });
     }
-    if (amountInCents < 100) {
-      return NextResponse.json({ error: 'Minimum deposit is $1.00 (100 cents)' }, { status: 400 });
-    }
     if (isMongoConfigured()) {
       const db = await getMongoDb();
       const ev = await db.collection('events').findOne({
@@ -124,7 +121,17 @@ export async function POST(req: Request) {
       if (!ev) {
         return NextResponse.json({ error: 'Event not found for tenant' }, { status: 404 });
       }
+      const dbAmountCents = Math.round(Number(ev.deposit_amount ?? 0) * 100);
+      if (!Number.isFinite(dbAmountCents) || dbAmountCents < 100) {
+        return NextResponse.json(
+          { error: 'Event has no valid deposit_amount configured (minimum $1.00)' },
+          { status: 400 }
+        );
+      }
+      amountInCents = dbAmountCents;
       description = `Event Deposit — ${String(ev.name ?? 'Event')}`;
+    } else if (amountInCents < 100) {
+      return NextResponse.json({ error: 'Minimum deposit is $1.00 (100 cents)' }, { status: 400 });
     }
   }
 

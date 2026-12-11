@@ -105,9 +105,20 @@ export async function POST(req: Request) {
 
   const admin = getSupabaseAdmin();
 
-  // If body has ticket_id, add a message to that ticket
+  // If body has ticket_id, verify ticket ownership before inserting message
   if (body.ticket_id) {
     const msgData = parsed.data as z.infer<typeof messageSchema>;
+    const { data: ownedTicket } = await admin
+      .from('support_tickets')
+      .select('id, owner_id')
+      .eq('id', msgData.ticket_id)
+      .eq('owner_id', user.id)
+      .maybeSingle();
+
+    if (!ownedTicket) {
+      return NextResponse.json({ error: 'Ticket not found or access denied' }, { status: 403 });
+    }
+
     const { data, error } = await admin
       .from('support_messages')
       .insert({ ticket_id: msgData.ticket_id, sender_id: user.id, content: msgData.content, is_agent: false })

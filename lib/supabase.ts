@@ -316,11 +316,13 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         }
       },
       getUser: async (jwtToken?: string) => {
-        const devBypassActive = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+        const devBypassActive =
+          process.env.NODE_ENV !== 'production' &&
+          process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
         if (devBypassActive && (!jwtToken || jwtToken === 'dev-bypass-token')) {
           return { data: { user: DEV_MOCK_SESSION.user }, error: null };
         }
-        if (!devBypassActive && !isAppwriteConfigured()) {
+        if (devBypassActive && !isAppwriteConfigured()) {
           return { data: { user: DEV_MOCK_SESSION.user }, error: null };
         }
         if (jwtToken) {

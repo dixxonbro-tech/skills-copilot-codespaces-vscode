@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { loadStripe, Stripe as StripeJs } from '@stripe/stripe-js';
+import { loadStripe, type Stripe as StripeJs } from '@stripe/stripe-js';
 
 // ── Server-side Stripe client (lazy) ─────────────────────────────────────────
 // Instantiated on first call to avoid build-time errors when STRIPE_SECRET_KEY

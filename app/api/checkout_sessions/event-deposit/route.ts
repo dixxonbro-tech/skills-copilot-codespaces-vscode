@@ -1,44 +1,30 @@
 import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
 import { z } from 'zod';
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
-
 const depositSchema = z.object({
-  eventId: z.string().uuid("Invalid event ID"),
+  eventId: z.string().uuid('Invalid event ID'),
   eventName: z.string().optional(),
-  clientEmail: z.string().email("Invalid client email").optional().nullable().or(z.literal('')),
-  depositAmount: z.number().int().min(100, "Minimum deposit is $1.00").max(10000000, "Maximum deposit exceeded"),
-  returnUrl: z.string().url().optional()
+  clientEmail: z.string().email('Invalid client email').optional().nullable().or(z.literal('')),
+  // Accepted for backwards-compatibility with callers, but ignored server-side in favor of DB deposit_amount
+  depositAmount: z.number().int().optional(),
+  returnUrl: z.string().url().optional(),
 });
 
 /**
  * Event Deposit Checkout Session
  *
- * Creates a Stripe Checkout session for an event deposit payment.
- * On successful payment, the Stripe webhook will promote the event
- * from "Prospect" → "Engaged" status in the pipeline.
- *
  * POST /api/checkout_sessions/event-deposit
- * Body: { eventId, eventName, clientEmail, depositAmount (in cents), returnUrl }
+ * Verifies caller ownership / client_email and reads `deposit_amount` exclusively from `events`.
  */
-
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    let body;
+    let body: unknown;
     try {
       body = await req.json();
     } catch {
@@ -47,54 +33,72 @@ export async function POST(req: Request) {
 
     const parsed = depositSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Validation failed', details: parsed.error.format() },
+        { status: 400 }
+      );
     }
 
-    const { eventId, eventName, clientEmail, depositAmount, returnUrl } = parsed.data;
+    const { eventId, returnUrl } = parsed.data;
 
-    // Tenant ownership verification: only event owner, tenant member, or booked client may initiate deposit checkout
     const admin = getSupabaseAdmin();
     const { data: ev } = await admin
       .from('events')
-      .select('id, owner_id, client_email')
+      .select('id, owner_id, agency_id, name, client_email, deposit_amount')
       .eq('id', eventId)
       .maybeSingle();
 
     if (!ev) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 });
     }
-    const isOwnerMatch = ev.owner_id === user.id;
+
+    const isAgencyMatch =
+      ev.owner_id === ctx.ownerId ||
+      (Boolean(ev.agency_id) && ev.agency_id === ctx.agencyId);
     const isClientMatch =
-      Boolean(user.email && ev.client_email) &&
-      String(ev.client_email).toLowerCase() === String(user.email).toLowerCase();
-    if (!isOwnerMatch && !isClientMatch) {
+      Boolean(ctx.userEmail && ev.client_email) &&
+      String(ev.client_email).trim().toLowerCase() === ctx.userEmail!.trim().toLowerCase();
+
+    if (!isAgencyMatch && !isClientMatch) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const stripe = getStripeServer();
+    const dbDepositDollars = Number(ev.deposit_amount ?? 0);
+    const amountInCents = Math.round(dbDepositDollars * 100);
+    if (!Number.isFinite(amountInCents) || amountInCents < 100) {
+      return NextResponse.json(
+        { error: 'Event has no valid deposit_amount configured (minimum $1.00)' },
+        { status: 400 }
+      );
+    }
 
+    const resolvedName = String(ev.name || parsed.data.eventName || 'Event');
+    const resolvedEmail = ev.client_email ? String(ev.client_email) : parsed.data.clientEmail || undefined;
+
+    const stripe = getStripeServer();
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      customer_email: clientEmail || undefined,
+      customer_email: resolvedEmail || undefined,
       line_items: [
         {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: `Event Deposit — ${eventName || 'Event'}`,
-              description: `Deposit payment to confirm your event booking with upQue.`,
+              name: `Event Deposit — ${resolvedName}`,
+              description: 'Deposit payment to confirm your event booking with upQue.',
               metadata: {
                 event_id: eventId,
                 type: 'event_deposit',
               },
             },
-            unit_amount: depositAmount,
+            unit_amount: amountInCents,
           },
           quantity: 1,
         },
       ],
       metadata: {
         event_id: eventId,
+        agency_id: String(ev.agency_id || ctx.agencyId),
         payment_type: 'event_deposit',
       },
       success_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'}/dashboard/events?deposit=success&event=${eventId}`,
@@ -104,6 +108,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       sessionId: session.id,
       url: session.url,
+      depositAmount: dbDepositDollars,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to create checkout session';

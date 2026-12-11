@@ -49,7 +49,11 @@ function getToken(req: Request) {
 
 async function resolveCaller(req: Request): Promise<{ id: string; email?: string | null } | null> {
   const token = getToken(req);
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' &&
+    (!token || token === 'dev-bypass-token')
+  ) {
     return {
       id: 'dev-user-00000000-0000-0000-0000-000000000000',
       email: 'planner-dev@upque.app',
@@ -90,7 +94,7 @@ export async function GET(req: Request) {
       const col = await getMongoCollection<IQueMemoryDocument>('ique_memory');
       const docs = await col
         .find(
-          { role: 'knowledge', agency_id: tenant.agencyId },
+          { role: 'knowledge', agency_id: { $in: [tenant.agencyId, 'upque_global'] } },
           { projection: { embedding: 0 } }
         )
         .sort({ created_at: -1 })

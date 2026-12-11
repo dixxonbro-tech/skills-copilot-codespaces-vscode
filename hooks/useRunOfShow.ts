@@ -101,14 +101,23 @@ async function syncCueTime(cueId: string, newTime: string): Promise<void> {
   }
 }
 
-/** iQue background function — cascade delay down the schedule */
-async function iQueCascadeDelay(affectedIds: string[], delayMinutes: number): Promise<void> {
-  console.info(`[iQue] Cascading +${delayMinutes}min to ${affectedIds.length} cues`);
+/** iQ background function — cascade delay down the schedule */
+async function iQueCascadeDelay(
+  affectedIds: string[],
+  delayMinutes: number,
+  eventId?: string | null
+): Promise<void> {
+  if (!eventId) return;
+  console.info(`[iQ] Cascading +${delayMinutes}min to ${affectedIds.length} cues`);
   try {
+    const sb = getSupabase();
+    const { data: { session } } = await sb.auth.getSession();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
     await fetch('/api/iQue/cascade-delay', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cueIds: affectedIds, delayMinutes }),
+      headers,
+      body: JSON.stringify({ cueIds: affectedIds, delayMinutes, eventId }),
     });
   } catch {
     // Silently swallow in dev / offline mode
@@ -135,11 +144,13 @@ export function useRunOfShow(initialCues: CueItem[] = SEED_CUES): UseRunOfShowRe
   const { addToast } = useAppStore();
   const [cues, setCues] = useState<CueItem[]>(initialCues);
   const [iQueWorking, setIQueWorking] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
   // Up to 10-step undo history
   const historyRef = useRef<CueItem[][]>([]);
 
   const snapshot = useCallback((current: CueItem[]) => {
     historyRef.current = [...historyRef.current.slice(-9), [...current]];
+    setCanUndo(true);
   }, []);
 
   // ── markComplete (swipe-right) ────────────────────────────────────────────
@@ -196,7 +207,8 @@ export function useRunOfShow(initialCues: CueItem[] = SEED_CUES): UseRunOfShowRe
         });
       });
 
-      iQueCascadeDelay(affectedIds, minutes).finally(() => setIQueWorking(false));
+      const eventId = useAppStore.getState().activeEventId;
+      iQueCascadeDelay(affectedIds, minutes, eventId).finally(() => setIQueWorking(false));
       addToast(`⏱ iQue cascading +${minutes}min delay`, 'info');
     },
     [addToast, snapshot]
@@ -224,6 +236,7 @@ export function useRunOfShow(initialCues: CueItem[] = SEED_CUES): UseRunOfShowRe
     if (h.length === 0) return;
     setCues(h[h.length - 1]);
     historyRef.current = h.slice(0, -1);
+    setCanUndo(historyRef.current.length > 0);
     addToast('↩ Undone', 'info');
   }, [addToast]);
 
@@ -242,7 +255,7 @@ export function useRunOfShow(initialCues: CueItem[] = SEED_CUES): UseRunOfShowRe
     delayTask,
     advanceCue,
     undoLast,
-    canUndo: historyRef.current.length > 0,
+    canUndo,
     iQueWorking,
   };
 }

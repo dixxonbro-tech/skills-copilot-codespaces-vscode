@@ -1,46 +1,29 @@
 import '@/lib/mongodb';
 import { NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/lib/supabase';
-import { isMongoConfigured, getMongoCollection, resolveIQueTenant } from '@/lib/mongodb';
+import { isMongoConfigured, getMongoCollection, getMongoDb } from '@/lib/mongodb';
+import { resolveTenantContext } from '@/lib/tenant';
 import { z } from 'zod';
 
 const cascadeDelaySchema = z.object({
   cueIds: z.array(z.string().min(1)).min(1, 'At least one cue ID is required'),
   delayMinutes: z.number().int().min(-180).max(240),
-  eventId: z.string().optional(),
+  eventId: z.string().min(1, 'eventId is required'),
 });
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
 
 /**
  * POST /api/iQue/cascade-delay
- * Persists a tenant-scoped Run-of-Show schedule cascade delay triggered by iQ or swipe-left UX.
+ * Persists a tenant- and event-verified Run-of-Show schedule cascade delay.
  */
 export async function POST(req: Request) {
-  const token = getToken(req);
-  const isDevBypass = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
-
-  let caller: { id: string; email?: string | null } = {
-    id: 'dev-user-00000000-0000-0000-0000-000000000000',
-    email: 'planner-dev@upque.app',
-  };
-
-  if (!isDevBypass) {
-    const admin = getSupabaseAdmin();
-    const { data: { user }, error } = await admin.auth.getUser(token);
-    if (error || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    caller = user;
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const tenant = await resolveIQueTenant(caller);
   const canEditSchedule =
-    tenant.userRole === 'Mastermind' ||
-    tenant.userRole === 'Coordinator' ||
-    tenant.staffPermission === 'event_editor';
+    ctx.role === 'Mastermind' ||
+    ctx.role === 'Coordinator' ||
+    ctx.staffPermission === 'event_editor';
 
   if (!canEditSchedule) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -65,15 +48,35 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
 
   if (isMongoConfigured()) {
+    const db = await getMongoDb();
+    const verifiedEvent = await db.collection('events').findOne({
+      id: eventId,
+      $or: [{ agency_id: ctx.agencyId }, { owner_id: ctx.ownerId }],
+    });
+
+    if (!verifiedEvent) {
+      return NextResponse.json(
+        { error: 'Event not found or access denied' },
+        { status: 403 }
+      );
+    }
+
+    const verifiedEventId = String(verifiedEvent.id ?? eventId);
+    const tenantFilter = {
+      $or: [
+        { agency_id: ctx.agencyId },
+        { owner_id: ctx.ownerId, agency_id: { $exists: false } },
+      ],
+    };
+
     try {
-      const tenantScope = { $or: [{ agency_id: tenant.agencyId }, { owner_id: tenant.ownerId }] };
       const activityCol = await getMongoCollection('activity_log');
       await activityCol.insertOne({
         id: crypto.randomUUID(),
-        agency_id: tenant.agencyId,
-        owner_id: tenant.ownerId,
-        user_id: caller.id,
-        event_id: eventId ?? null,
+        agency_id: ctx.agencyId,
+        owner_id: ctx.ownerId,
+        user_id: ctx.userId,
+        event_id: verifiedEventId,
         type: 'ique_cascade_delay',
         message: `iQ cascaded ${delayMinutes >= 0 ? `+${delayMinutes}` : delayMinutes} min across ${cueIds.length} Run-of-Show cue(s).`,
         metadata: { cueIds, delayMinutes },
@@ -86,11 +89,11 @@ export async function POST(req: Request) {
       ]);
       await Promise.all([
         cuesCol.updateMany(
-          { id: { $in: cueIds }, ...tenantScope },
+          { id: { $in: cueIds }, event_id: verifiedEventId, ...tenantFilter },
           { $set: { last_delay_minutes: delayMinutes, updated_at: now } }
         ),
         rosCol.updateMany(
-          { id: { $in: cueIds }, ...tenantScope },
+          { id: { $in: cueIds }, event_id: verifiedEventId, ...tenantFilter },
           { $set: { last_delay_minutes: delayMinutes, updated_at: now } }
         ),
       ]);

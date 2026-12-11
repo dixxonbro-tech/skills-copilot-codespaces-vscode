@@ -1,18 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
 import { z } from 'zod';
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
 
 const invoiceSchema = z.object({
   invoiceId: z.string().uuid('Invalid invoice ID'),
@@ -38,8 +28,8 @@ const invoiceSchema = z.object({
  * Body: { invoiceId, clientEmail?, clientName?, returnUrl? }
  */
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
     let body;
@@ -70,22 +60,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
     }
 
-    let eventRecord: { owner_id?: string | null; name?: string | null; client_name?: string | null; client_email?: string | null } | null = null;
+    let eventRecord: { owner_id?: string | null; agency_id?: string | null; name?: string | null; client_name?: string | null; client_email?: string | null } | null = null;
     if (invoice.event_id) {
       const { data: event } = await db
         .from('events')
-        .select('owner_id, name, client_name, client_email')
+        .select('owner_id, agency_id, name, client_name, client_email')
         .eq('id', invoice.event_id)
         .maybeSingle();
       eventRecord = event;
     }
 
-    const isInvoiceOwner =
-      invoice.owner_id === user.id || eventRecord?.owner_id === user.id;
+    const isAgencyMember =
+      invoice.owner_id === ctx.ownerId ||
+      (Boolean(invoice.agency_id) && invoice.agency_id === ctx.agencyId) ||
+      eventRecord?.owner_id === ctx.ownerId ||
+      (Boolean(eventRecord?.agency_id) && eventRecord!.agency_id === ctx.agencyId);
     const isInvoiceClient =
-      Boolean(user.email && eventRecord?.client_email) &&
-      String(eventRecord!.client_email).toLowerCase() === String(user.email).toLowerCase();
-    if (!isInvoiceOwner && !isInvoiceClient) {
+      Boolean(ctx.userEmail && eventRecord?.client_email) &&
+      String(eventRecord!.client_email).trim().toLowerCase() === ctx.userEmail!.trim().toLowerCase();
+    if (!isAgencyMember && !isInvoiceClient) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -148,13 +141,13 @@ export async function POST(req: Request) {
       metadata: {
         payment_type: 'invoice',
         invoice_id: invoice.id,
-        agency_id: invoice.agency_id ?? '',
+        agency_id: invoice.agency_id ?? ctx.agencyId,
       },
       payment_intent_data: {
         metadata: {
           payment_type: 'invoice',
           invoice_id: invoice.id,
-          agency_id: invoice.agency_id ?? '',
+          agency_id: invoice.agency_id ?? ctx.agencyId,
           client_email: resolvedEmail ?? '',
           client_name: resolvedName ?? '',
           event_name: eventName ?? '',

@@ -35,8 +35,12 @@ function getToken(req: Request) {
 
 async function getUser(req: Request) {
   const token = getToken(req);
-  // Dev bypass strictly gated on env flag; bare dev token never works in production.
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
+  // Dev bypass strictly gated on non-production + env flag; bare dev token never works in production.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' &&
+    (!token || token === 'dev-bypass-token')
+  ) {
     return {
       id: 'dev-user-00000000-0000-0000-0000-000000000000',
       email: 'planner-dev@upque.app',

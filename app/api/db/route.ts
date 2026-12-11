@@ -9,7 +9,8 @@ import {
   resolveIQueTenant,
   type MongoBridgeFilter,
 } from '@/lib/mongodb';
-import { isAppwriteConfigured, APPWRITE_CONFIG, verifyAppwriteJwt } from '@/lib/appwrite';
+import { isAppwriteConfigured, APPWRITE_CONFIG } from '@/lib/appwrite';
+import { isNonProdDevBypassEnabled, resolveTenantContext } from '@/lib/tenant';
 
 const PLANNER_ONLY_BRIDGE_COLLECTIONS = new Set([
   'ledger_items',
@@ -22,12 +23,20 @@ const PLANNER_ONLY_BRIDGE_COLLECTIONS = new Set([
 
 /**
  * GET /api/db
- * Returns live status and health diagnostics for the GitHub Student Developer Pack stack.
+ * Returns live diagnostics for Mastermind operators only.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (ctx.role !== 'Mastermind') {
+    return NextResponse.json({ error: 'Forbidden — Mastermind role required' }, { status: 403 });
+  }
+
   const appwriteConfigured = isAppwriteConfigured();
   const mongoConfigured = isMongoConfigured();
-  const isDevBypass = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+  const isDevBypass = isNonProdDevBypassEnabled();
 
   let mongoPingOk = false;
   let mongoLatencyMs: number | null = null;
@@ -134,21 +143,11 @@ function stampTenantOwnership(
  * Executes a strictly tenant-scoped bridged collection query or mutation against MongoDB Atlas.
  */
 export async function POST(req: Request) {
-  let caller: { id: string; email?: string | null };
-
-  if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
-    caller = {
-      id: 'dev-user-00000000-0000-0000-0000-000000000000',
-      email: 'planner-dev@upque.app',
-    };
-  } else {
-    const token = (req.headers.get('authorization') ?? '').replace('Bearer ', '').trim();
-    const user = token ? await verifyAppwriteJwt(token) : null;
-    if (!user) {
-      return NextResponse.json({ data: null, error: { message: 'Unauthorized' } }, { status: 401 });
-    }
-    caller = user;
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) {
+    return NextResponse.json({ data: null, error: { message: 'Unauthorized' } }, { status: 401 });
   }
+  const caller = { id: ctx.userId, email: ctx.userEmail };
 
   if (!isMongoConfigured()) {
     return NextResponse.json({ data: [], error: null, mode: 'dev-mock' }, { status: 200 });
