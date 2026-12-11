@@ -17,7 +17,7 @@
     "@google/genai": "^3.6.1",
     "@stripe/stripe-js": "^9.13.0",
     "@supabase/ssr": "^0.10.3",
-    "@supabase/supabase-js": "^2.112.3",
+    "@supabase/supabase-js": "^2.120.0",
     "appwrite": "^29.5.0",
     "dexie": "^4.4.2",
     "framer-motion": "^13.1.0",
