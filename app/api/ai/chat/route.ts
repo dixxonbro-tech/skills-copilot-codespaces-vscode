@@ -1,5 +1,6 @@
 import '@/lib/mongodb';
 import { NextRequest } from 'next/server';
+import { ApiError } from '@google/genai';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import {
   isMongoConfigured,
@@ -298,7 +299,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
-    const errStatus = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
+    const errStatus =
+      err instanceof ApiError
+        ? err.status
+        : ((err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code);
     if (
       errStatus === 402 ||
       errStatus === 429 ||

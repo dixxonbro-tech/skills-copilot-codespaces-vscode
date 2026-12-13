@@ -24,6 +24,14 @@ import { POST as premiumTemplatePOST } from '@/app/api/templates/premium/route';
 import { POST as widgetSubmitPOST } from '@/app/api/widget/submit/route';
 import { POST as supportPOST } from '@/app/api/support/route';
 import { POST as depositCheckoutPOST } from '@/app/api/checkout_sessions/event-deposit/route';
+import {
+  buildAgencyAgentId,
+  buildAgencyAgentsMd,
+  validateWorkspaceFilePath,
+  verifyTenantEnvironmentOwnership,
+} from '@/lib/ique-managed-agent';
+import { POST as managedAgentPOST } from '@/app/api/ai/managed-agent/route';
+import { GET as managedAgentFilesGET } from '@/app/api/ai/managed-agent/files/route';
 
 type Doc = Record<string, unknown>;
 
@@ -613,6 +621,111 @@ test('IDOR protection on support_messages, cascade-delay, event-deposit & A1 tea
       })
     );
     assert.equal(depositRes.status, 403);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Managed Agent workspace guards paths, isolates tenant environments, and gates roles', async () => {
+  assert.equal(validateWorkspaceFilePath('run-of-show.pdf'), 'workspace/run-of-show.pdf');
+  assert.equal(validateWorkspaceFilePath('workspace/charts/budget.png'), 'workspace/charts/budget.png');
+  assert.equal(
+    validateWorkspaceFilePath('workspace', { allowRootDirectory: true }),
+    'workspace'
+  );
+  assert.throws(() => validateWorkspaceFilePath('../secrets.env'));
+  assert.throws(() => validateWorkspaceFilePath('/etc/passwd'));
+  assert.throws(() => validateWorkspaceFilePath('workspace\0/bad.txt'));
+
+  const agentId = buildAgencyAgentId('agency_alpha');
+  assert.match(agentId, /^upque-iq-[a-f0-9]{16}$/);
+
+  const agentsMd = buildAgencyAgentsMd({
+    agencyName: 'Alpha Events',
+    role: 'Mastermind',
+    knowledgePack: {
+      min_budget: 15000,
+      service_regions: ['Austin, TX'],
+      specialties: ['Luxury Weddings'],
+      payment_terms_summary: '30% deposit',
+      cancellation_summary: 'Non-refundable retainer',
+      reply_sla: '4 business hours',
+    },
+  });
+  assert.match(agentsMd, /Alpha Events/);
+  assert.match(agentsMd, /\$15,000/);
+
+  const { db } = createMemoryDb({
+    agencies: [
+      { id: 'agency_A', owner_id: 'owner_A', name: 'Agency A' },
+      { id: 'agency_B', owner_id: 'owner_B', name: 'Agency B' },
+    ],
+    vendors: [{ id: 'v_B', email: 'vendor@beta.com', agency_id: 'agency_B', owner_id: 'owner_B' }],
+    ique_environments: [
+      { id: 'env_A', environment_id: 'env_A', agency_id: 'agency_A', owner_id: 'owner_A', user_id: 'owner_A' },
+      { id: 'env_B', environment_id: 'env_B', agency_id: 'agency_B', owner_id: 'owner_B', user_id: 'owner_B' },
+    ],
+  });
+
+  assert.equal(await verifyTenantEnvironmentOwnership('env_A', 'agency_A', null, db as unknown as Db), true);
+  assert.equal(await verifyTenantEnvironmentOwnership('env_B', 'agency_A', null, db as unknown as Db), false);
+
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+
+  try {
+    // 1. Unauthenticated POST is rejected
+    const unauthRes = await managedAgentPOST(
+      new NextRequest('http://localhost/api/ai/managed-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Build ROS PDF' }),
+      })
+    );
+    assert.equal(unauthRes.status, 401);
+
+    // 2. Owner A cannot resume Agency B's environment_id
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'owner_A', email: 'owner@alpha.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const crossEnvRes = await managedAgentPOST(
+      new NextRequest('http://localhost/api/ai/managed-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner-a-jwt' },
+        body: JSON.stringify({ message: 'List files', environmentId: 'env_B' }),
+      })
+    );
+    assert.equal(crossEnvRes.status, 403);
+
+    const crossFilesRes = await managedAgentFilesGET(
+      new NextRequest('http://localhost/api/ai/managed-agent/files?environmentId=env_B', {
+        headers: { Authorization: 'Bearer owner-a-jwt' },
+      })
+    );
+    assert.equal(crossFilesRes.status, 403);
+
+    // 3. External Vendor role cannot launch Managed Workspace even for its own agency
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'user_vendor', email: 'vendor@beta.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const vendorRes = await managedAgentPOST(
+      new NextRequest('http://localhost/api/ai/managed-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer vendor-jwt' },
+        body: JSON.stringify({ message: 'Run python' }),
+      })
+    );
+    assert.equal(vendorRes.status, 403);
   } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;

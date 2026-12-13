@@ -45,6 +45,7 @@ export const UPQUE_COLLECTIONS = [
   'events',
   'inventory_items',
   'invoices',
+  'ique_environments',
   'ique_memory',
   'ledger_items',
   'music_requests',

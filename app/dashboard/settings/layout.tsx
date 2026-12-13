@@ -116,13 +116,13 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-0 -mx-3 md:-mx-4 -my-3 md:-my-4 min-h-[calc(100dvh-3rem)]">
-      {/* ── Mobile & Tablet Sub-Nav Bar (positioned cleanly below main header, < lg) ── */}
+    <div className="flex flex-col lg:flex-row gap-0 -mx-3 md:-mx-4 mt-0 mb-0 lg:-my-4 min-h-[calc(100dvh-3rem)]">
+      {/* ── Mobile & Tablet Sub-Nav Bar (sits cleanly below header, never overlapping content) ── */}
       <nav
         aria-label="Settings sections"
-        className="lg:hidden bg-[#09090c] border-b border-white/10 px-3 sm:px-5 py-2.5 shrink-0"
+        className="lg:hidden bg-[#09090c] border-y border-white/10 px-3 sm:px-5 py-2 shrink-0"
       >
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap pb-1 md:pb-0">
           {ALL_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isItemActive(item.href);
@@ -130,7 +130,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 border transition-all ${
                   active
                     ? 'bg-indigo-600/25 border-indigo-400/50 text-white shadow-sm shadow-indigo-500/15'
                     : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:text-white hover:bg-white/[0.08]'

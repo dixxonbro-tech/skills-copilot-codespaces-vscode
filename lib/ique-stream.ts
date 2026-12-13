@@ -5,7 +5,7 @@
  * so multi-turn streaming and human-in-the-loop tool execution stay DRY.
  */
 
-import { GoogleGenAI } from '@google/genai';
+import { ApiError, GoogleGenAI } from '@google/genai';
 import { getIQueModelName } from './ique-knowledge';
 import { executeIQueTool, type GeminiFunctionTool, type IQueToolContext } from './ique-tools';
 import type { IQueEscalationCategory } from './ique-orchestration';
@@ -27,7 +27,10 @@ export function createIQueSSEStream(opts: {
   escalations?: IQueEscalationCategory[];
   onComplete?: (fullReply: string, finalInteractionId: string | null) => void;
 }): ReadableStream<Uint8Array> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { apiVersion: 'v1beta' },
+  });
   const model = getIQueModelName();
   const encoder = new TextEncoder();
 
@@ -172,8 +175,16 @@ export function createIQueSSEStream(opts: {
         controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();
       } catch (err) {
+        const apiStatus = err instanceof ApiError ? err.status : (err as { status?: number })?.status;
         const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes('402') || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('credits')) {
+        if (
+          apiStatus === 402 ||
+          apiStatus === 429 ||
+          msg.includes('402') ||
+          msg.includes('429') ||
+          msg.includes('RESOURCE_EXHAUSTED') ||
+          msg.includes('credits')
+        ) {
           const notice =
             '\n\n⚠️ Your Gemini API key is connected, but Google AI Studio returned a billing/quota limit (`402 RESOURCE_EXHAUSTED`). Check credits or project limits at https://ai.studio/projects.';
           emit({ text: notice });
