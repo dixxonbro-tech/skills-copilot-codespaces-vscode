@@ -37,11 +37,16 @@ export default function PhaseStaffJoin() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
-      // Simulate verifying invite code, then completing onboarding
-      const result = await completeOnboarding('staff', session?.access_token ?? undefined, selectedRole);
-      
+      const result = await completeOnboarding(
+        'staff',
+        session?.access_token ?? undefined,
+        selectedRole,
+        inviteCode.trim()
+      );
+
       if (result?.success) {
-        setRole(selectedRole);
+        const verifiedRole = (result.role as UserRole | undefined) ?? selectedRole;
+        setRole(verifiedRole);
         setLiteMode(false);
         router.replace('/dashboard');
       } else if (result?.message) {

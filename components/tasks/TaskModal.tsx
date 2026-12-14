@@ -31,26 +31,34 @@ export default function TaskModal() {
   const [isAiGenerated, setIsAiGenerated] = useState(false);
 
   useEffect(() => {
-    if (task && task.id !== '') {
-      setTitle(task.title);
-      setDescription(task.description || '');
-      setStatus(task.status);
-      setDueDate(task.dueDate || '');
-      setIsAiGenerated(task.isAiGenerated || false);
-      setPriority((task as any).priority || 'medium');
-    } else {
-      setTitle('');
-      setDescription('');
-      setStatus(task?.status || 'Todo');
-      setDueDate('');
-      setPriority('medium');
-      setIsAiGenerated(false);
-    }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (task && task.id !== '') {
+        setTitle(task.title);
+        setDescription(task.description || '');
+        setStatus(task.status);
+        setDueDate(task.dueDate || '');
+        setIsAiGenerated(task.isAiGenerated || false);
+        const rawPriority = task.priority?.toLowerCase();
+        setPriority(rawPriority === 'high' || rawPriority === 'low' ? rawPriority : 'medium');
+      } else {
+        setTitle('');
+        setDescription('');
+        setStatus(task?.status || 'Todo');
+        setDueDate('');
+        setPriority('medium');
+        setIsAiGenerated(false);
+      }
+    });
+    return () => { cancelled = true; };
   }, [task, isTaskModalOpen]);
 
   const handleSave = async () => {
     if (!title.trim()) return;
     setIsSaving(true);
+    const storePriority: 'High' | 'Medium' | 'Low' =
+      priority === 'high' ? 'High' : priority === 'low' ? 'Low' : 'Medium';
     const newTask = {
       id: task?.id || `t_${Date.now()}`,
       title: title.trim(),
@@ -59,7 +67,7 @@ export default function TaskModal() {
       dueDate: dueDate || 'No due date',
       eventId: task?.eventId,
       isAiGenerated,
-      ...({ priority } as any)
+      priority: storePriority,
     };
 
     // Persist to Supabase (non-blocking — store update happens regardless)
@@ -73,7 +81,7 @@ export default function TaskModal() {
           due_date: dueDate || null,
           event_id: newTask.eventId || null,
           is_ai_generated: newTask.isAiGenerated,
-          priority: (newTask as any).priority ?? 'medium',
+          priority,
           user_id: user.id,
           updated_at: new Date().toISOString(),
         };
@@ -265,7 +273,7 @@ export default function TaskModal() {
                     <div>
                       <h4 className="text-xs font-bold text-indigo-300 mb-1">iQue Intelligence Context</h4>
                       <p className="text-[11px] text-zinc-400 leading-relaxed">
-                        This task was automatically generated based on the client's email requesting a vegan option for the catering menu. It has been prioritized according to your standard SLA for food and beverage adjustments.
+                        This task was automatically generated based on the client&apos;s email requesting a vegan option for the catering menu. It has been prioritized according to your standard SLA for food and beverage adjustments.
                       </p>
                     </div>
                   </div>

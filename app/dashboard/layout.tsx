@@ -40,14 +40,19 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { role, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setAgencyId } = useAppStore();
+  const isDevBypass =
+    process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+  const { role, agencyName, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setUserName, setUserEmail, setAgencyId } = useAppStore();
   const { mode: viewportMode, isManualOverride, setMode: setViewportMode, taskbarHidden } = useViewportMode();
+  const [authReady, setAuthReady] = useState(isDevBypass);
+  const [displayName, setDisplayName] = useState(isDevBypass ? 'Planner' : '');
   const [showNotifications, setShowNotifications] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const notifRef = useRef<HTMLDivElement>(null);
   const sidebarDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
   const LS_NOTIF_KEY = 'upque_notif_read_ids';
 
   // Live notifications from activity_log
@@ -60,12 +65,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // the Zustand store. Without this, the store defaults to 'Mastermind' for
   // all users and staff members would see the wrong dashboard view.
   useEffect(() => {
-    // DEV BYPASS: skip Supabase auth entirely when dev mode is enabled
-    if (process.env.NEXT_PUBLIC_DEV_BYPASS === 'true') {
+    // DEV BYPASS: skip Supabase auth entirely when non-prod dev mode is enabled
+    if (isDevBypass) {
       setUserId('dev-user-00000000-0000-0000-0000-000000000000');
       setRole('Mastermind' as import('@/lib/store').UserRole);
       setLiteMode(false);
-      console.info('[Dashboard] Dev bypass active — skipping auth, using Mastermind role');
       return;
     }
 
@@ -73,19 +77,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       try {
         let { data: { session } } = await supabase.auth.getSession();
         if (!session) {
-          // Retry once after a short delay in case post-signup/OAuth session cookies are still settling
           await new Promise((r) => setTimeout(r, 450));
           const retryRes = await supabase.auth.getSession();
           session = retryRes.data.session;
         }
         if (!session) {
-          // No active session → send to login, preserving the intended destination
           router.replace('/login?next=/dashboard');
           return;
         }
 
-        // Sync user ID into store
+        // Sync user ID + identity into store and reveal authenticated shell
         setUserId(session.user.id);
+        setUserEmail(session.user.email ?? null);
+        const fullMetaName =
+          typeof session.user.user_metadata?.full_name === 'string' && session.user.user_metadata.full_name.trim()
+            ? session.user.user_metadata.full_name.trim()
+            : session.user.email?.split('@')[0] || 'Planner';
+        setUserName(fullMetaName);
+        setDisplayName(fullMetaName.split(' ')[0]);
+        setAuthReady(true);
 
         // Fetch the user's real profile to get their role + workspace settings
         const { data: profile, error } = await supabase
@@ -95,7 +105,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           .single();
 
         if (error) {
-          // Non-fatal — schema may not have all columns yet
           console.warn('[Dashboard] Could not fetch profile:', error.message);
           return;
         }
@@ -113,6 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
       } catch (err) {
         console.error('[Dashboard] Auth hydration error:', err);
+        router.replace('/login?next=/dashboard');
       }
     };
     hydrateFromSupabase();
@@ -218,6 +228,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-[#0a0a0a] text-zinc-100">
       {/* Demo sandbox banner — only visible on user.upque.app */}
@@ -240,7 +258,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Logo wordmark / greeting — matches demo top bar */}
           <span className="lg:hidden font-bold text-white text-sm tracking-tight">upQue</span>
           <span className="hidden lg:inline-flex items-center gap-2 text-xs font-bold text-white">
-            Welcome back, Alex!
+            Welcome back, {displayName || agencyName || 'Planner'}!
           </span>
 
           <div className="flex-1" />
@@ -459,7 +477,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         >
           <AnimatePresence mode="wait">
             <motion.div
-              key={usePathname()}
+              key={pathname}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}

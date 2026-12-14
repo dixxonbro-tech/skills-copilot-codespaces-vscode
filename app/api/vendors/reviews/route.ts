@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { canWriteAgencyResource, isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tenant';
 import { z } from 'zod';
 
 const reviewSchema = z.object({
@@ -10,20 +11,10 @@ const reviewSchema = z.object({
   comment: z.string().min(1, 'Comment is required'),
 });
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
-
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAgencyPlanner(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const vendor_id = searchParams.get('vendor_id');
@@ -34,7 +25,7 @@ export async function GET(req: Request) {
     .from('vendor_reviews')
     .select('*')
     .eq('vendor_id', vendor_id)
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .order('created_at', { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -42,8 +33,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -60,7 +52,7 @@ export async function POST(req: Request) {
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('vendor_reviews')
-    .insert({ ...parsed.data, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: ctx.ownerId, agency_id: ctx.agencyId })
     .select()
     .single();
 

@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { canWriteAgencyResource, isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tenant';
 import { z } from 'zod';
 import { requireFeature } from '@/lib/entitlements';
 
 /**
  * A payout split is only meaningful under A1. Vendor management itself is in
- * both plans, so we gate the single field rather than the whole resource, and
- * only when a real value is supplied — clearing a split must always be allowed
- * so a downgraded customer can undo what they configured on A1.
+ * both plans, so we gate the single field rather than the whole resource.
  */
 function setsVendorSplit(value: string | null | undefined): boolean {
   return typeof value === 'string' && value.trim() !== '';
@@ -22,7 +21,6 @@ const vendorSchema = z.object({
   status: z.enum(['active', 'inactive', 'pending']).optional(),
   notes: z.string().optional().nullable(),
   rating: z.number().min(0).max(5).optional().nullable(),
-  agency_id: z.string().uuid().optional().nullable(),
   tier: z.enum(['Preferred', 'Verified', 'Staff', 'Pending', 'Archived']).optional(),
   location: z.string().optional().nullable().or(z.literal('')),
   vendor_split: z.string().optional().nullable().or(z.literal('')),
@@ -33,21 +31,11 @@ const vendorUpdateSchema = vendorSchema.partial().extend({
   id: z.string().uuid(),
 });
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
-
 // ── GET /api/vendors ──────────────────────────────────────────────────────────
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAgencyPlanner(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const admin = getSupabaseAdmin();
   const { searchParams } = new URL(req.url);
@@ -56,7 +44,7 @@ export async function GET(req: Request) {
   let query = admin
     .from('vendors')
     .select('*')
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .order('name', { ascending: true });
 
   if (status) query = query.eq('status', status);
@@ -68,8 +56,9 @@ export async function GET(req: Request) {
 
 // ── POST /api/vendors ─────────────────────────────────────────────────────────
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -86,13 +75,13 @@ export async function POST(req: Request) {
   const admin = getSupabaseAdmin();
 
   if (setsVendorSplit(parsed.data.vendor_split)) {
-    const denied = await requireFeature(admin, user.id, 'vendor_payout_splits');
+    const denied = await requireFeature(admin, ctx.ownerId, 'vendor_payout_splits');
     if (denied) return denied;
   }
 
   const { data, error } = await admin
     .from('vendors')
-    .insert({ ...parsed.data, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: ctx.ownerId, agency_id: ctx.agencyId })
     .select()
     .single();
 
@@ -102,8 +91,9 @@ export async function POST(req: Request) {
 
 // ── PATCH /api/vendors ────────────────────────────────────────────────────────
 export async function PATCH(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -122,7 +112,7 @@ export async function PATCH(req: Request) {
   const admin = getSupabaseAdmin();
 
   if (setsVendorSplit(updates.vendor_split)) {
-    const denied = await requireFeature(admin, user.id, 'vendor_payout_splits');
+    const denied = await requireFeature(admin, ctx.ownerId, 'vendor_payout_splits');
     if (denied) return denied;
   }
 
@@ -130,7 +120,7 @@ export async function PATCH(req: Request) {
     .from('vendors')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .select()
     .single();
 
@@ -140,8 +130,9 @@ export async function PATCH(req: Request) {
 
 // ── DELETE /api/vendors?id=xxx ────────────────────────────────────────────────
 export async function DELETE(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -152,7 +143,7 @@ export async function DELETE(req: Request) {
     .from('vendors')
     .delete()
     .eq('id', id)
-    .eq('owner_id', user.id);
+    .or(tenantScopeOr(ctx));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });

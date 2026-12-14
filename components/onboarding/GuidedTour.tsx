@@ -85,13 +85,17 @@ const STEPS: TourStep[] = [
 
 const TOUR_KEY = 'upque_tour_complete';
 
+type WindowWithTour = Window & {
+  __startUpQueTour?: () => void;
+};
+
 /* ─────────────────────────────────────────
    useGuidedTour hook
 ───────────────────────────────────────── */
 export function useGuidedTour() {
   const startTour = useCallback(() => {
-    if (typeof window !== 'undefined' && (window as any).__startUpQueTour) {
-      (window as any).__startUpQueTour();
+    if (typeof window !== 'undefined') {
+      (window as WindowWithTour).__startUpQueTour?.();
     }
   }, []);
 
@@ -215,13 +219,20 @@ export default function GuidedTour() {
   // Expose startTour globally for layout button
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    (window as any).__startUpQueTour = () => {
+    const win = window as WindowWithTour;
+    win.__startUpQueTour = () => {
       setCurrentStep(0);
       setIsOpen(true);
     };
     return () => {
-      delete (window as any).__startUpQueTour;
+      delete win.__startUpQueTour;
     };
+  }, []);
+
+  const closeTour = useCallback(() => {
+    localStorage.setItem(TOUR_KEY, 'true');
+    setIsOpen(false);
+    setCurrentStep(0);
   }, []);
 
   // Update spotlight position
@@ -241,10 +252,11 @@ export default function GuidedTour() {
   }, [isOpen, step.target]);
 
   useEffect(() => {
-    updatePosition();
+    const rafId = requestAnimationFrame(updatePosition);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
@@ -263,13 +275,7 @@ export default function GuidedTour() {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  });
-
-  const closeTour = () => {
-    localStorage.setItem(TOUR_KEY, 'true');
-    setIsOpen(false);
-    setCurrentStep(0);
-  };
+  }, [closeTour]);
 
   const next = () => {
     if (currentStep < total - 1) setCurrentStep((s) => s + 1);

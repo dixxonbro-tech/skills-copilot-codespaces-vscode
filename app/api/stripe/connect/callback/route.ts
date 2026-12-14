@@ -17,7 +17,11 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 
 function stripeStateSecret(): string {
-  return process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET || 'upque-stripe-connect-state';
+  const secret = process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET;
+  if (!secret || secret.includes('placeholder')) {
+    throw new Error('Stripe Connect OAuth state secret is not configured');
+  }
+  return secret;
 }
 
 function verifyStripeConnectState(state: string): string | null {

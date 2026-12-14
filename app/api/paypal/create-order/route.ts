@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveIQueTenant, getMongoDb, isMongoConfigured } from '@/lib/mongodb';
 import { createPayPalOrder, encodePayPalCustomId, resolvePayPalCredentials } from '@/lib/paypal';
+import { resolveSafeReturnUrl } from '@/lib/security';
 import { z } from 'zod';
 
 const createOrderSchema = z
@@ -130,6 +131,11 @@ export async function POST(req: Request) {
       }
       amountInCents = dbAmountCents;
       description = `Event Deposit — ${String(ev.name ?? 'Event')}`;
+    } else if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'Database unavailable to verify deposit amount' },
+        { status: 503 }
+      );
     } else if (amountInCents < 100) {
       return NextResponse.json({ error: 'Minimum deposit is $1.00 (100 cents)' }, { status: 400 });
     }
@@ -142,21 +148,22 @@ export async function POST(req: Request) {
       eventId: resolvedEventId,
       invoiceId: invoice_id,
     });
+    const defaultReturn =
+      payment_type === 'invoice'
+        ? `${appUrl}/dashboard/financials?paypal=success&id=${invoice_id}`
+        : `${appUrl}/dashboard/events?deposit=success&provider=paypal&event=${resolvedEventId}`;
+    const defaultCancel =
+      payment_type === 'invoice'
+        ? `${appUrl}/dashboard/financials?paypal=canceled&id=${invoice_id}`
+        : `${appUrl}/dashboard/events?deposit=canceled&provider=paypal&event=${resolvedEventId}`;
+
     const order = await createPayPalOrder(creds, {
       amountDollars: (amountInCents / 100).toFixed(2),
       description,
       customId,
       referenceId: invoice_id || resolvedEventId || tenant.agencyId,
-      returnUrl:
-        return_url ||
-        (payment_type === 'invoice'
-          ? `${appUrl}/dashboard/financials?paypal=success&id=${invoice_id}`
-          : `${appUrl}/dashboard/events?deposit=success&provider=paypal&event=${resolvedEventId}`),
-      cancelUrl:
-        cancel_url ||
-        (payment_type === 'invoice'
-          ? `${appUrl}/dashboard/financials?paypal=canceled&id=${invoice_id}`
-          : `${appUrl}/dashboard/events?deposit=canceled&provider=paypal&event=${resolvedEventId}`),
+      returnUrl: resolveSafeReturnUrl(return_url, defaultReturn, appUrl),
+      cancelUrl: resolveSafeReturnUrl(cancel_url, defaultCancel, appUrl),
     });
 
     return NextResponse.json({

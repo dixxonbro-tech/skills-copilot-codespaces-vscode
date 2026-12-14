@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { sendEmail } from '@/lib/email';
 import { logger } from '@/lib/logger';
+import { escapeHtml, safeTimingEqual } from '@/lib/security';
 
 /**
  * GET /api/cron/day-of-brief
@@ -140,21 +141,21 @@ export async function GET(req: Request) {
   const expected = process.env.CRON_SECRET;
   const authHeader = req.headers.get('authorization') ?? '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const secret =
-    bearer || req.headers.get('x-cron-secret') || new URL(req.url).searchParams.get('secret') || '';
-  if (!expected || secret !== expected) {
+  const secret = bearer || req.headers.get('x-cron-secret') || '';
+  if (!expected || !secret || !safeTimingEqual(secret, expected)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const db = getSupabaseAdmin();
   const now = new Date();
   const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const dayKey = now.toISOString().slice(0, 10);
 
   // Find events happening in the next 24 hours (but not in the past)
   const { data: events, error } = await db
     .from('events')
     .select(`
-      id, name, date, time, location, guest_count, notes,
+      id, agency_id, owner_id, name, date, time, location, guest_count, notes,
       coordinator_email, coordinator_name,
       staff_assignments, vendors
     `)
@@ -183,16 +184,27 @@ export async function GET(req: Request) {
       ? evt.vendors.map((v: Record<string, string>) => ({ name: v.name ?? 'Unknown', category: v.category ?? 'Vendor' }))
       : [];
 
+    const dedupeKey = `day_of_brief:${evt.id}:${dayKey}`;
+    const { data: alreadySent } = await db
+      .from('activity_log')
+      .select('id')
+      .eq('dedupe_key', dedupeKey)
+      .maybeSingle();
+    if (alreadySent) {
+      results.push({ eventId: evt.id, status: 'skipped' });
+      continue;
+    }
+
     const html = buildDayOfBriefEmail({
-      eventName: evt.name ?? 'Unnamed Event',
+      eventName: escapeHtml(evt.name ?? 'Unnamed Event'),
       eventDate: new Date(evt.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
-      eventTime: evt.time ?? 'TBD',
-      eventLocation: evt.location ?? 'TBD',
-      guestCount: evt.guest_count ?? 0,
-      coordinatorName: evt.coordinator_name ?? 'Coordinator',
-      staffList,
-      vendorList,
-      specialNotes: evt.notes ?? '',
+      eventTime: escapeHtml(evt.time ?? 'TBD'),
+      eventLocation: escapeHtml(evt.location ?? 'TBD'),
+      guestCount: Number(evt.guest_count ?? 0),
+      coordinatorName: escapeHtml(evt.coordinator_name ?? 'Coordinator'),
+      staffList: staffList.map((s) => ({ name: escapeHtml(s.name), role: escapeHtml(s.role) })),
+      vendorList: vendorList.map((v) => ({ name: escapeHtml(v.name), category: escapeHtml(v.category) })),
+      specialNotes: escapeHtml(evt.notes ?? ''),
       dashboardUrl,
     });
 
@@ -206,11 +218,14 @@ export async function GET(req: Request) {
           replyTo: 'iQue@upque.app',
         });
 
-        // Log to activity_log
+        // Log to activity_log scoped by agency_id + dedupe_key
         await db.from('activity_log').insert({
           description: `Day-of briefing sent for "${evt.name}"`,
           type: 'system',
           event_id: evt.id,
+          agency_id: evt.agency_id ?? null,
+          owner_id: evt.owner_id ?? null,
+          dedupe_key: dedupeKey,
           created_at: new Date().toISOString(),
         });
 

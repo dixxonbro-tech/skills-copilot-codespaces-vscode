@@ -466,16 +466,19 @@ export default function ClientPortalPage({
   // First-run detection: redirect to onboarding if not completed
   useEffect(() => {
     const key = `upque_onboarding_${eventId}`;
-    if (typeof window !== 'undefined') {
-      const done = localStorage.getItem(key);
-      if (!done) {
-        // Mark as done so they only see it once, then redirect
-        localStorage.setItem(key, '1');
-        router.replace(`/dashboard/events/${eventId}/onboarding`);
-        return;
-      }
-      setOnboardingChecked(true);
+    if (typeof window === 'undefined') return;
+    const done = localStorage.getItem(key);
+    if (!done) {
+      // Mark as done so they only see it once, then redirect
+      localStorage.setItem(key, '1');
+      router.replace(`/dashboard/events/${eventId}/onboarding`);
+      return;
     }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setOnboardingChecked(true);
+    });
+    return () => { cancelled = true; };
   }, [eventId, router]);
 
   if (!onboardingChecked) {

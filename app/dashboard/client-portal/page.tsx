@@ -179,11 +179,11 @@ function EmptyState() {
       </div>
       <h3 className="text-lg font-bold text-white mb-2">No events yet</h3>
       <p className="text-sm text-zinc-500 max-w-xs leading-relaxed">
-        Your event coordinator will set up your portal and you'll see your events appear here.
+        Your event coordinator will set up your portal and you&apos;ll see your events appear here.
       </p>
       <div className="mt-6 flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
         <Bell className="w-3.5 h-3.5 text-indigo-400" />
-        <span className="text-xs text-zinc-400">You'll be notified when your portal is ready</span>
+        <span className="text-xs text-zinc-400">You&apos;ll be notified when your portal is ready</span>
       </div>
     </motion.div>
   );

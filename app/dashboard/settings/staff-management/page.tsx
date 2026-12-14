@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Plus, Edit2, Trash2, CheckCircle2, X, UserCheck, Eye, Edit3, Loader2 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
@@ -51,7 +51,7 @@ function StaffManager() {
   const [loading, setLoading] = useState(false);
   const [inviting, setInviting] = useState(false);
 
-  const loadStaff = async () => {
+  const loadStaff = useCallback(async () => {
     setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -70,11 +70,15 @@ function StaffManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadStaff();
-  }, []);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadStaff();
+    });
+    return () => { cancelled = true; };
+  }, [loadStaff]);
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();

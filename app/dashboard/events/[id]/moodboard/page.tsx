@@ -37,10 +37,16 @@ export default function MoodBoardRoute() {
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 1023px)');
-    setIsMobile(mql.matches);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setIsMobile(mql.matches);
+    });
     const h = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     mql.addEventListener('change', h);
-    return () => mql.removeEventListener('change', h);
+    return () => {
+      cancelled = true;
+      mql.removeEventListener('change', h);
+    };
   }, []);
 
   if (isMobile === null) return null;

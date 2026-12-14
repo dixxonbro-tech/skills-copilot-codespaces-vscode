@@ -1,17 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tenant';
 import { z } from 'zod';
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
 
 const musicRequestSchema = z.object({
   event_id: z.string().uuid(),
@@ -23,15 +13,24 @@ const musicRequestSchema = z.object({
   has_voted: z.boolean().default(false),
 });
 
+function canAccessMusic(role: string, isOwner: boolean): boolean {
+  return isOwner || role === 'Mastermind' || role === 'Coordinator' || role === 'DJ' || role === 'Client';
+}
+
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canAccessMusic(ctx.role, ctx.isOwner)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const event_id = searchParams.get('event_id');
 
   const admin = getSupabaseAdmin();
-  let query = admin.from('music_requests').select('*').eq('owner_id', user.id).order('votes', { ascending: false });
+  let query = admin
+    .from('music_requests')
+    .select('*')
+    .or(tenantScopeOr(ctx))
+    .order('votes', { ascending: false });
 
   if (event_id) {
     query = query.eq('event_id', event_id);
@@ -43,8 +42,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canAccessMusic(ctx.role, ctx.isOwner)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('music_requests')
-    .insert({ ...parsed.data, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: ctx.ownerId, agency_id: ctx.agencyId })
     .select()
     .single();
 
@@ -70,8 +70,9 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canAccessMusic(ctx.role, ctx.isOwner)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -93,7 +94,7 @@ export async function PATCH(req: Request) {
     .from('music_requests')
     .update({ ...parsed.data, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .select()
     .single();
 
@@ -102,8 +103,11 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(isAgencyPlanner(ctx) || ctx.role === 'DJ')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -114,7 +118,7 @@ export async function DELETE(req: Request) {
     .from('music_requests')
     .delete()
     .eq('id', id)
-    .eq('owner_id', user.id);
+    .or(tenantScopeOr(ctx));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });

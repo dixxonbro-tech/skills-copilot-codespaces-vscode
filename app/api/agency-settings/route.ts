@@ -118,43 +118,71 @@ const agencySettingsSchema = z.object({
  * GET /api/agency-settings
  * Returns the current agency_settings row for the authenticated user.
  */
-export async function GET(req: Request) {
-  const admin = getSupabaseAdmin();
-  const authHeader = req.headers.get('authorization') ?? '';
-  const token = authHeader.replace('Bearer ', '');
+function redactIntegrationSecrets(integrations: unknown): Record<string, unknown> | null {
+  if (!integrations || typeof integrations !== 'object') return null;
+  const raw = integrations as Record<string, Record<string, unknown> | undefined>;
+  const safe: Record<string, unknown> = {};
+  for (const [provider, cfg] of Object.entries(raw)) {
+    if (!cfg || typeof cfg !== 'object') continue;
+    safe[provider] = {
+      enabled: Boolean(cfg.enabled),
+      sandbox: cfg.sandbox,
+      realm_id: cfg.realm_id,
+      calendar_id: cfg.calendar_id,
+      audience_id: cfg.audience_id,
+      server_prefix: cfg.server_prefix,
+      connected: Boolean(cfg.access_token || cfg.refresh_token || cfg.token || cfg.client_id),
+    };
+  }
+  return safe;
+}
 
-  const { data: { user }, error: authErr } = await admin.auth.getUser(token);
-  if (authErr || !user) {
+export async function GET(req: Request) {
+  const { resolveTenantContext } = await import('@/lib/tenant');
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!(ctx.isOwner || ctx.role === 'Mastermind' || ctx.role === 'Coordinator')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
+  const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('agency_settings')
     .select('*')
-    .eq('owner_id', user.id)
+    .eq('owner_id', ctx.ownerId)
     .single();
 
   if (error && error.code !== 'PGRST116') { // PGRST116 = no rows
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ settings: data ?? null });
+  const sanitized = data
+    ? {
+        ...data,
+        ...(data.integrations ? { integrations: redactIntegrationSecrets(data.integrations) } : {}),
+      }
+    : null;
+
+  return NextResponse.json({ settings: sanitized });
 }
 
 /**
  * POST /api/agency-settings
- * Upserts agency_settings for the authenticated user.
- * Body: { automations: Record<string, any> }
+ * Upserts agency_settings for the authenticated agency planner.
  */
 export async function POST(req: Request) {
-  const admin = getSupabaseAdmin();
-  const authHeader = req.headers.get('authorization') ?? '';
-  const token = authHeader.replace('Bearer ', '');
-
-  const { data: { user }, error: authErr } = await admin.auth.getUser(token);
-  if (authErr || !user) {
+  const { resolveTenantContext } = await import('@/lib/tenant');
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!(ctx.isOwner || ctx.role === 'Mastermind' || (ctx.role === 'Coordinator' && ctx.staffPermission === 'event_editor'))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const admin = getSupabaseAdmin();
 
   let body;
   try {
@@ -169,7 +197,8 @@ export async function POST(req: Request) {
   }
 
   const upsertPayload: Record<string, unknown> = {
-    owner_id: user.id,
+    owner_id: ctx.ownerId,
+    agency_id: ctx.agencyId,
     updated_at: new Date().toISOString(),
   };
   if (parsed.data.automations !== undefined) {

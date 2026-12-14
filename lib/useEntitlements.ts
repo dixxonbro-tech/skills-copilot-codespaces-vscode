@@ -58,11 +58,13 @@ export function useEntitlements(): UseEntitlements {
     (async () => {
       setLoading(true);
       try {
-        const isDevBypass = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+        const isDevBypass =
+          process.env.NODE_ENV !== 'production' &&
+          process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
         const { data: { session } } = await supabase.auth.getSession();
         const token = session?.access_token;
 
-        if (isDevBypass || token === 'dev-bypass-token') {
+        if (isDevBypass || (process.env.NODE_ENV !== 'production' && token === 'dev-bypass-token')) {
           if (!cancelled) {
             const devData: ClientEntitlements = {
               tier: 'A1',

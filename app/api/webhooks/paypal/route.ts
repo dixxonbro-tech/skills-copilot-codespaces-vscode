@@ -88,30 +88,41 @@ export async function POST(req: Request) {
   const amountPaid = Number.parseFloat(amountStr) || 0;
 
   if (meta.paymentType === 'event_deposit' && meta.eventId) {
-    await db
-      .from('events')
-      .update({
-        pipeline_stage: 'engaged',
-        deposit_status: 'confirmed',
-        deposit_confirmed_at: new Date().toISOString(),
-        portal_created: true,
-        vendors_assigned: true,
-      })
-      .eq('id', meta.eventId);
+    const { data: existingDeposit } = await db
+      .from('payments')
+      .select('id')
+      .eq('transaction_id', captureId)
+      .maybeSingle();
 
-    await db.from('event_portals').upsert({
-      event_id: meta.eventId,
-      created_at: new Date().toISOString(),
-      status: 'active',
-    });
+    if (!existingDeposit) {
+      await db
+        .from('events')
+        .update({
+          pipeline_stage: 'engaged',
+          deposit_status: 'confirmed',
+          deposit_confirmed_at: new Date().toISOString(),
+          portal_created: true,
+          vendors_assigned: true,
+        })
+        .eq('id', meta.eventId);
 
-    await db.from('payments').insert({
-      event_id: meta.eventId,
-      agency_id: meta.agencyId,
-      amount_paid: amountPaid,
-      payment_method: 'paypal',
-      transaction_id: captureId,
-    });
+      await db.from('event_portals').upsert(
+        {
+          event_id: meta.eventId,
+          created_at: new Date().toISOString(),
+          status: 'active',
+        },
+        { onConflict: 'event_id' }
+      );
+
+      await db.from('payments').insert({
+        event_id: meta.eventId,
+        agency_id: meta.agencyId,
+        amount_paid: amountPaid,
+        payment_method: 'paypal',
+        transaction_id: captureId,
+      });
+    }
   } else if (meta.invoiceId) {
     const { data: existing } = await db
       .from('payments')

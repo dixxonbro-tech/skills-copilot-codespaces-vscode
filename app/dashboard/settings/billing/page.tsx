@@ -144,7 +144,13 @@ export default function BillingPage() {
     }
   }, [addToast]);
 
-  useEffect(() => { fetchBilling(); }, [fetchBilling]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchBilling();
+    });
+    return () => { cancelled = true; };
+  }, [fetchBilling]);
 
   const callBilling = async (body: object, label: string) => {
     setActionLoading(label);
@@ -184,7 +190,7 @@ export default function BillingPage() {
         <Crown className="w-10 h-10 text-indigo-400 mx-auto mb-4" />
         <h2 className="text-xl font-black text-white mb-2">Sign in to manage billing</h2>
         <p className="text-zinc-500 text-sm mb-6">Your subscription and invoices will appear here after signing in.</p>
-        <a href="/auth/login" className="inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all">
+        <a href="/login" className="inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all">
           Sign In
         </a>
       </div>

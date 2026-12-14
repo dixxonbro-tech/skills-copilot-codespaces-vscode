@@ -199,8 +199,21 @@ function MastermindDashboard() {
 
   const { items: activity } = useActivityFeed(5);
 
+  const isDevBypass =
+    process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [leads, setLeads] = useState<ProspectLead[]>(MOCK_LEADS);
+  const [leads, setLeads] = useState<ProspectLead[]>(isDevBypass ? MOCK_LEADS : []);
+  const [liveEvents, setLiveEvents] = useState<Array<{
+    id: string;
+    name: string;
+    date: string;
+    regs: string;
+    status: string;
+    statusColor: string;
+    barColor: string;
+    progress: number;
+  }>>(isDevBypass ? [...ACTIVE_EVENTS] : []);
   const [dataLoading, setDataLoading] = useState(true);
   const [usingMockData, setUsingMockData] = useState(false);
 
@@ -212,7 +225,7 @@ function MastermindDashboard() {
       const [eventsRes, vendorsRes, prospectsRes] = await Promise.all([
         supabase
           .from('events')
-          .select('id, name, client_name, client_email, deposit_amount, created_at, pipeline_stage, budget')
+          .select('id, name, date, guest_count, progress, client_name, client_email, deposit_amount, created_at, pipeline_stage, budget')
           .gte('date', now.toISOString())
           .order('date', { ascending: true }),
         supabase
@@ -229,45 +242,97 @@ function MastermindDashboard() {
 
       if (!eventsRes.error && eventsRes.data && eventsRes.data.length > 0) {
         const eventsData = eventsRes.data;
-        const vendorCount = vendorsRes.count ?? 48;
+        const vendorCount = vendorsRes.count ?? 0;
         const { data: revenueData } = await supabase
           .from('events')
           .select('deposit_amount')
           .eq('deposit_status', 'confirmed')
           .gte('created_at', yearStart);
 
-        const totalRevenue = (revenueData ?? []).reduce((sum, e) => sum + (e.deposit_amount ?? 0), 0) || 1200000;
+        const totalRevenue = (revenueData ?? []).reduce((sum, e) => sum + Number(e.deposit_amount ?? 0), 0);
 
         setMetrics({
           upcomingEvents: eventsData.length,
           totalRevenueYTD: totalRevenue,
           activeVendors: vendorCount,
-          eventSparkline: [10, 25, 18, 35, 28, 42, 38, Math.max(eventsData.length, 45)],
-          revenueSparkline: [40, 55, 48, 70, 62, 85, 78, 105],
-          vendorSparkline: [200, 340, 280, 420, 380, 500, 460, 640],
+          eventSparkline: [0, 0, Math.max(0, eventsData.length)],
+          revenueSparkline: [0, 0, totalRevenue > 0 ? 100 : 0],
+          vendorSparkline: [0, 0, Math.max(0, vendorCount)],
         });
 
-        if (!prospectsRes.error && prospectsRes.data && prospectsRes.data.length > 0) {
+        setLiveEvents(
+          eventsData.slice(0, 4).map((e) => {
+            const stage = String(e.pipeline_stage || 'planning').toUpperCase();
+            return {
+              id: String(e.id),
+              name: String(e.name || 'Untitled Event'),
+              date: e.date ? new Date(String(e.date)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBD',
+              regs: String(e.guest_count ?? 0),
+              status: stage,
+              statusColor: stage === 'ACTIVE' || stage === 'DAY_OF' ? 'bg-emerald-500' : stage === 'COMPLETED' ? 'bg-violet-500' : 'bg-indigo-500',
+              barColor: stage === 'ACTIVE' || stage === 'DAY_OF' ? 'bg-emerald-400' : stage === 'COMPLETED' ? 'bg-violet-400' : 'bg-indigo-400',
+              progress: Number(e.progress ?? (stage === 'COMPLETED' ? 100 : stage === 'ACTIVE' ? 65 : 25)),
+            };
+          })
+        );
+
+        if (!prospectsRes.error && prospectsRes.data) {
           setLeads(prospectsRes.data.map((e) => ({
             ...e,
             initials: (e.client_name ?? 'XX').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
-            estimated_value: e.budget ?? e.deposit_amount * 6,
+            estimated_value: Number(e.budget ?? (e.deposit_amount ?? 0) * 6),
           })));
         }
         setUsingMockData(false);
-      } else {
+      } else if (isDevBypass) {
         setMetrics(MOCK_METRICS);
         setLeads(MOCK_LEADS);
+        setLiveEvents([...ACTIVE_EVENTS]);
         setUsingMockData(true);
+      } else {
+        setMetrics({
+          upcomingEvents: 0,
+          totalRevenueYTD: 0,
+          activeVendors: vendorsRes.count ?? 0,
+          eventSparkline: [0, 0, 0],
+          revenueSparkline: [0, 0, 0],
+          vendorSparkline: [0, 0, vendorsRes.count ?? 0],
+        });
+        setLeads(
+          (!prospectsRes.error && prospectsRes.data
+            ? prospectsRes.data.map((e) => ({
+                ...e,
+                initials: (e.client_name ?? 'XX').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+                estimated_value: Number(e.budget ?? (e.deposit_amount ?? 0) * 6),
+              }))
+            : [])
+        );
+        setLiveEvents([]);
+        setUsingMockData(false);
       }
     } catch {
-      setMetrics(MOCK_METRICS);
-      setLeads(MOCK_LEADS);
-      setUsingMockData(true);
+      if (isDevBypass) {
+        setMetrics(MOCK_METRICS);
+        setLeads(MOCK_LEADS);
+        setLiveEvents([...ACTIVE_EVENTS]);
+        setUsingMockData(true);
+      } else {
+        setMetrics({
+          upcomingEvents: 0,
+          totalRevenueYTD: 0,
+          activeVendors: 0,
+          eventSparkline: [0, 0, 0],
+          revenueSparkline: [0, 0, 0],
+          vendorSparkline: [0, 0, 0],
+        });
+        setLeads([]);
+        setLiveEvents([]);
+        setUsingMockData(false);
+      }
     } finally {
       setDataLoading(false);
     }
-  }, []);
+  }, [isDevBypass]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -410,7 +475,12 @@ function MastermindDashboard() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {ACTIVE_EVENTS.map((ev) => (
+              {liveEvents.length === 0 ? (
+                <div className="col-span-2 sm:col-span-4 rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-400">
+                  No upcoming events yet. Create your first event to start tracking pipeline progress.
+                </div>
+              ) : (
+                liveEvents.map((ev) => (
                 <Link
                   key={ev.id}
                   href={`/dashboard/events/${ev.id}`}
@@ -441,7 +511,8 @@ function MastermindDashboard() {
                     </div>
                   </div>
                 </Link>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
@@ -458,15 +529,17 @@ function MastermindDashboard() {
             <div className="flex items-center justify-between gap-3 my-1">
               <div>
                 <p className="text-[10px] text-zinc-400">Revenue Overview</p>
-                <p className="text-lg sm:text-xl font-black text-white leading-tight">$1,250,300</p>
+                <p className="text-lg sm:text-xl font-black text-white leading-tight">
+                  ${(metrics?.totalRevenueYTD ?? 0).toLocaleString()}
+                </p>
                 <div className="grid grid-cols-2 gap-3 mt-2">
                   <div>
-                    <p className="text-[9.5px] text-zinc-500">Net revenue</p>
-                    <p className="text-xs font-bold text-white">$895K</p>
+                    <p className="text-[9.5px] text-zinc-500">Confirmed</p>
+                    <p className="text-xs font-bold text-white">${(metrics?.totalRevenueYTD ?? 0).toLocaleString()}</p>
                   </div>
                   <div>
-                    <p className="text-[9.5px] text-zinc-500">Pending</p>
-                    <p className="text-xs font-bold text-zinc-300">$355K</p>
+                    <p className="text-[9.5px] text-zinc-500">Leads</p>
+                    <p className="text-xs font-bold text-zinc-300">{leads.length}</p>
                   </div>
                 </div>
               </div>
@@ -525,7 +598,9 @@ function MastermindDashboard() {
                         due: t.dueDate ?? 'Soon',
                         ai: Boolean(t.isAiGenerated),
                       }))
-                    : col.fallbackTasks;
+                    : isDevBypass
+                      ? col.fallbackTasks
+                      : [];
 
                 return (
                   <div

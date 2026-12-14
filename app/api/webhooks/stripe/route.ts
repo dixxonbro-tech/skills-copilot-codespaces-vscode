@@ -111,11 +111,14 @@ export async function POST(req: Request) {
             logger.info('[Stripe Webhook]', `✅ Event ${eventId} promoted to ENGAGED — deposit confirmed (PI: ${paymentIntentId})`);
 
             // Create the event portal record
-            await db.from("event_portals").upsert({
-              event_id: eventId,
-              created_at: new Date().toISOString(),
-              status: "active",
-            });
+            await db.from("event_portals").upsert(
+              {
+                event_id: eventId,
+                created_at: new Date().toISOString(),
+                status: "active",
+              },
+              { onConflict: "event_id" }
+            );
 
             logger.info('[Stripe Webhook]', `🌐 Event portal created for ${eventId}`);
           }
@@ -531,11 +534,9 @@ export async function POST(req: Request) {
         // Mark ledger item paid if linked
         const ledgerId = pi.metadata?.ledger_item_id;
         if (ledgerId) {
-          void (async () => {
-            try {
-              await db.from('ledger_items').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', ledgerId);
-            } catch { /* non-blocking */ }
-          })();
+          try {
+            await db.from('ledger_items').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', ledgerId);
+          } catch { /* non-blocking */ }
         }
 
         // Send receipt
@@ -559,14 +560,12 @@ export async function POST(req: Request) {
       // ──────────────────────────────────────────────────────────────────────
       case "account.updated": {
         const account = event.data.object as Stripe.Account;
-        void (async () => {
-          try {
-            await db
-              .from('agencies')
-              .update({ stripe_connect_enabled: account.charges_enabled && account.payouts_enabled })
-              .eq('stripe_connect_account_id', account.id);
-          } catch { /* non-blocking */ }
-        })();
+        try {
+          await db
+            .from('agencies')
+            .update({ stripe_connect_enabled: account.charges_enabled && account.payouts_enabled })
+            .eq('stripe_connect_account_id', account.id);
+        } catch { /* non-blocking */ }
         break;
       }
 

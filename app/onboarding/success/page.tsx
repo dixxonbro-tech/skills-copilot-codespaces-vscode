@@ -12,20 +12,24 @@ function SuccessContent() {
   const [verifying, setVerifying] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     // In a real app, you would verify the session_id with your backend
     // to ensure payment was actually successful and provision the tenant
     const verifyPayment = async () => {
       // Simulate verification delay
       await new Promise((resolve) => setTimeout(resolve, 1500));
-      setVerifying(false);
+      if (!cancelled) setVerifying(false);
     };
 
     if (sessionId) {
-      verifyPayment();
+      void verifyPayment();
     } else {
       // No session id, maybe redirect or error out
-      setVerifying(false);
+      void Promise.resolve().then(() => {
+        if (!cancelled) setVerifying(false);
+      });
     }
+    return () => { cancelled = true; };
   }, [sessionId]);
 
   if (verifying) {

@@ -67,3 +67,19 @@ export async function resolveTenantContext(
     tenant,
   };
 }
+
+export function isAgencyPlanner(ctx: TenantRequestContext): boolean {
+  return ctx.isOwner || ctx.role === 'Mastermind' || ctx.role === 'Coordinator';
+}
+
+export function canWriteAgencyResource(ctx: TenantRequestContext): boolean {
+  return (
+    ctx.isOwner ||
+    ctx.role === 'Mastermind' ||
+    (ctx.role === 'Coordinator' && ctx.staffPermission === 'event_editor')
+  );
+}
+
+export function tenantScopeOr(ctx: TenantRequestContext): string {
+  return `owner_id.eq.${ctx.ownerId},agency_id.eq.${ctx.agencyId}`;
+}

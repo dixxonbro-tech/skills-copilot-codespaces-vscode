@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
-import { useAppStore, AutomationSection, AutomationSectionConfig } from '@/lib/store';
+import { useAppStore, AutomationSection, AutomationSectionConfig, DEFAULT_AUTOMATIONS } from '@/lib/store';
 
 // ── Icon map (keyed by the icon string stored in the section config) ───────────
 
@@ -147,7 +147,6 @@ function SectionRow({ section }: { section: AutomationSectionConfig }) {
 
 export default function AutomationSettingsPanel() {
   const { isAutomationPanelOpen, setAutomationPanelOpen, iQueAutomations } = useAppStore();
-  const { DEFAULT_AUTOMATIONS } = require('@/lib/store');
 
   const sections = Object.values(iQueAutomations || DEFAULT_AUTOMATIONS) as AutomationSectionConfig[];
   const activeCount = sections.filter((s) => s.enabled).length;
@@ -200,7 +199,7 @@ export default function AutomationSettingsPanel() {
               <p className="text-[11px] text-zinc-400 leading-relaxed">
                 Toggle sections or individual automations. Disabled automations switch to{' '}
                 <span className="text-zinc-200 font-medium">manual mode</span> — iQue will still surface suggestions,
-                but won't act automatically.
+                but won&apos;t act automatically.
               </p>
             </div>
 

@@ -7,12 +7,22 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { formatEventDate, formatEventType, STAGE_LABEL } from '@/lib/db/events';
+import { formatEventDate, formatEventType, type DBEvent } from '@/lib/db/events';
 import type { PipelineEventData, EventPipelineStage } from '@/lib/eventPipeline';
 
 export type UIEvent = PipelineEventData;
 
-function toUI(e: any): UIEvent {
+export type APIEventRecord = Omit<DBEvent, 'pipeline_stage' | 'deposit_status'> & {
+  pipeline_stage?: EventPipelineStage | string;
+  deposit_status?: PipelineEventData['depositStatus'] | null;
+  progress?: number;
+  portal_created?: boolean;
+  vendors_assigned?: boolean;
+  coordinator_name?: string | null;
+  staff_assignments?: PipelineEventData['staffAssignments'];
+};
+
+function toUI(e: APIEventRecord): UIEvent {
   return {
     id: e.id,
     name: e.name,
@@ -25,11 +35,11 @@ function toUI(e: any): UIEvent {
     clientAvatar: e.client_avatar ?? e.client_name?.substring(0,2)?.toUpperCase() ?? 'NA',
     budget: e.budget,
     guestCount: e.guest_count,
-    stage: e.pipeline_stage as EventPipelineStage,
+    stage: (e.pipeline_stage ?? 'prospect') as EventPipelineStage,
     depositStatus: e.deposit_status ?? 'pending',
     depositAmount: e.deposit_amount ?? 0,
-    stripePaymentIntentId: e.stripe_payment_intent,
-    stripeSessionId: e.stripe_session_id,
+    stripePaymentIntentId: e.stripe_payment_intent ?? undefined,
+    stripeSessionId: e.stripe_session_id ?? undefined,
     progress: e.progress ?? 0,
     portalCreated: e.portal_created ?? false,
     vendorsAssigned: e.vendors_assigned ?? false,
@@ -52,7 +62,7 @@ interface UseEventsReturn {
   error: string | null;
   refresh: () => void;
   updateStage: (id: string, stage: EventPipelineStage) => Promise<void>;
-  createEvent: (payload: Partial<any>) => Promise<UIEvent | null>;
+  createEvent: (payload: Partial<APIEventRecord> & Record<string, unknown>) => Promise<UIEvent | null>;
   deleteEvent: (id: string) => Promise<void>;
 }
 
@@ -82,7 +92,7 @@ export function useEvents(): UseEventsReturn {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
 
-      const dbEvents: any[] = json.events ?? [];
+      const dbEvents: APIEventRecord[] = json.events ?? [];
       setEvents(dbEvents.map(toUI));
     } catch (err) {
       console.error('[useEvents]', err);
@@ -93,7 +103,13 @@ export function useEvents(): UseEventsReturn {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const updateStage = useCallback(async (id: string, stage: EventPipelineStage) => {
     // Optimistic update (works in demo too for interactivity)
@@ -114,7 +130,7 @@ export function useEvents(): UseEventsReturn {
     }
   }, [load]);
 
-  const createEvent = useCallback(async (payload: Partial<any>): Promise<UIEvent | null> => {
+  const createEvent = useCallback(async (payload: Partial<APIEventRecord> & Record<string, unknown>): Promise<UIEvent | null> => {
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
@@ -126,7 +142,7 @@ export function useEvents(): UseEventsReturn {
       });
       if (!res.ok) return null;
       const { event } = await res.json();
-      const ui = toUI(event as any);
+      const ui = toUI(event as APIEventRecord);
       setEvents(prev => [ui, ...prev]);
       return ui;
     } catch (err) {

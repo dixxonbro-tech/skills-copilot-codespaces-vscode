@@ -10,7 +10,7 @@ export default function APIReferencePage() {
       
       <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-200 mb-8">
         <h3 className="font-semibold text-white mb-2">Needs Custom Content</h3>
-        <p className="text-sm">This page requires specialized legal or technical content. Let's work together to populate this with your specific company information.</p>
+        <p className="text-sm">This page requires specialized legal or technical content. Let&apos;s work together to populate this with your specific company information.</p>
       </div>
       
       <h2>Overview</h2>

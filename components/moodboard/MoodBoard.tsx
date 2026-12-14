@@ -202,6 +202,25 @@ function AutoSaveIndicator({ saving }: { saving: boolean }) {
 const CANVAS_W = 1200;
 const CANVAS_H = 675;
 
+function createBoardItem(partial: Partial<BoardItem>, zIndex: number): BoardItem {
+  return {
+    id: Date.now().toString(),
+    type: 'note',
+    x: 80 + Math.random() * 300,
+    y: 80 + Math.random() * 200,
+    w: 200,
+    h: 120,
+    content: 'New note',
+    color: '#fcd34d',
+    zIndex,
+    ...partial,
+  };
+}
+
+function pickRandomSwatch(): string {
+  return SWATCHES[Math.floor(Math.random() * SWATCHES.length)];
+}
+
 export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, initialItems, onItemsChange, onCopyToShowcase, showCopyButton, publishStatus, onPublish, onSetHeroOverride, heroOverrideUrl }: MoodBoardProps) {
   const [items, setItems] = useState<BoardItem[]>(initialItems ?? []);
   const [selected, setSelected] = useState<string | null>(null);
@@ -218,10 +237,22 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
   // Auto-save on every change
   useEffect(() => {
     onItemsChange?.(items);
-    setSaving(true);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setSaving(true);
+    });
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => setSaving(false), 800);
-  }, [items]);
+    return () => {
+      cancelled = true;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [items, onItemsChange]);
+
+  const snapshot = (prev: BoardItem[]) => { setPast(p => [...p.slice(-40), prev]); setFuture([]); };
+  const undo = () => { if (!past.length) return; setFuture(f => [items, ...f]); setItems(past[past.length - 1]); setPast(p => p.slice(0, -1)); };
+  const redo = () => { if (!future.length) return; setPast(p => [...p, items]); setItems(future[0]); setFuture(f => f.slice(1)); };
+  const removeItem = (id: string) => { snapshot(items); setItems(prev => prev.filter(it => it.id !== id)); setSelected(null); };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -234,17 +265,12 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selected, past, future, items]);
-
-  const snapshot = (prev: BoardItem[]) => { setPast(p => [...p.slice(-40), prev]); setFuture([]); };
-  const undo = () => { if (!past.length) return; setFuture(f => [items, ...f]); setItems(past[past.length - 1]); setPast(p => p.slice(0, -1)); };
-  const redo = () => { if (!future.length) return; setPast(p => [...p, items]); setItems(future[0]); setFuture(f => f.slice(1)); };
+  });
 
   const addItem = (partial: Partial<BoardItem>) => {
     snapshot(items);
     maxZ.current += 1;
-    const item: BoardItem = { id: Date.now().toString(), type: 'note', x: 80 + Math.random() * 300, y: 80 + Math.random() * 200,
-      w: 200, h: 120, content: 'New note', color: '#fcd34d', zIndex: maxZ.current, ...partial };
+    const item = createBoardItem(partial, maxZ.current);
     setItems(prev => [...prev, item]);
     setSelected(item.id);
   };
@@ -288,7 +314,6 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
   };
 
   const commitMove = () => { setPast(p => [...p.slice(-40), items]); setFuture([]); };
-  const removeItem = (id: string) => { snapshot(items); setItems(prev => prev.filter(it => it.id !== id)); setSelected(null); };
 
   const toggleMulti = (id: string) => {
     setMultiSelect(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
@@ -321,21 +346,31 @@ export default function MoodBoard({ boardId, boardName, isShowcase, isReadonly, 
 
   const importMedia = (url: string) => addItem({ type: 'image', content: url, w: 240, h: 180, color: 'from-zinc-700 to-zinc-800' });
 
-  const toolbar = [
-    { label: 'Image', icon: ImageIcon, action: () => setShowImport(true), color: 'text-indigo-400' },
-    { label: 'Note', icon: StickyNote, action: () => addItem({ type: 'note', w: 200, h: 120, content: 'Add your thoughts...', color: '#fcd34d' }), color: 'text-yellow-400' },
-    { label: 'Swatch', icon: Palette, action: () => addItem({ type: 'swatch', w: 100, h: 100, content: 'Color', color: SWATCHES[Math.floor(Math.random() * SWATCHES.length)] }), color: 'text-pink-400' },
-    { label: 'Text', icon: Type, action: () => addItem({ type: 'heading', w: 280, h: 56, content: 'Your Heading', color: '#f9a8d4' }), color: 'text-purple-400' },
-    { label: 'Tag', icon: Star, action: () => addItem({ type: 'tag', w: 140, h: 40, content: '#YourStyle', color: '#93c5fd' }), color: 'text-blue-400' },
+  const toolbarButtons = [
+    { label: 'Image', icon: ImageIcon, color: 'text-indigo-400' },
+    { label: 'Note', icon: StickyNote, color: 'text-yellow-400' },
+    { label: 'Swatch', icon: Palette, color: 'text-pink-400' },
+    { label: 'Text', icon: Type, color: 'text-purple-400' },
+    { label: 'Tag', icon: Star, color: 'text-blue-400' },
   ];
+
+  const handleToolbarClick = (label: string) => {
+    switch (label) {
+      case 'Image': setShowImport(true); break;
+      case 'Note': addItem({ type: 'note', w: 200, h: 120, content: 'Add your thoughts...', color: '#fcd34d' }); break;
+      case 'Swatch': addItem({ type: 'swatch', w: 100, h: 100, content: 'Color', color: pickRandomSwatch() }); break;
+      case 'Text': addItem({ type: 'heading', w: 280, h: 56, content: 'Your Heading', color: '#f9a8d4' }); break;
+      case 'Tag': addItem({ type: 'tag', w: 140, h: 40, content: '#YourStyle', color: '#93c5fd' }); break;
+    }
+  };
 
   return (
     <div className="flex flex-col h-full select-none">
       {/* Toolbar */}
       {!isReadonly && (
         <div className="flex items-center gap-2 px-4 py-3 bg-zinc-900/80 border-b border-white/10 backdrop-blur-sm flex-wrap">
-          {toolbar.map(({ label, icon: Icon, action, color }) => (
-            <button key={label} onClick={action}
+          {toolbarButtons.map(({ label, icon: Icon, color }) => (
+            <button key={label} onClick={() => handleToolbarClick(label)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[11px] font-bold text-zinc-300 transition-all">
               <Icon className={`w-3.5 h-3.5 ${color}`} />{label}
             </button>

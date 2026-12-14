@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveTenantContext } from '@/lib/tenant';
+import { resolveSafeReturnUrl } from '@/lib/security';
 import { z } from 'zod';
 
 const depositSchema = z.object({
@@ -75,6 +76,13 @@ export async function POST(req: Request) {
     const resolvedName = String(ev.name || parsed.data.eventName || 'Event');
     const resolvedEmail = ev.client_email ? String(ev.client_email) : parsed.data.clientEmail || undefined;
 
+    const resolvedBase = resolveSafeReturnUrl(
+      returnUrl,
+      process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'
+    ).replace(/\/$/, '');
+    const successUrl = `${resolvedBase}/dashboard/events?deposit=success&event=${eventId}`;
+    const cancelUrl = `${resolvedBase}/dashboard/events?deposit=canceled&event=${eventId}`;
+
     const stripe = getStripeServer();
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -101,8 +109,8 @@ export async function POST(req: Request) {
         agency_id: String(ev.agency_id || ctx.agencyId),
         payment_type: 'event_deposit',
       },
-      success_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'}/dashboard/events?deposit=success&event=${eventId}`,
-      cancel_url: `${returnUrl || process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'}/dashboard/events?deposit=canceled&event=${eventId}`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
     });
 
     return NextResponse.json({

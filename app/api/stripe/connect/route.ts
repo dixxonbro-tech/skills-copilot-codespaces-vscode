@@ -11,31 +11,37 @@
 
 import { NextResponse } from 'next/server';
 import { createHmac } from 'node:crypto';
-import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 const STRIPE_CLIENT_ID = process.env.STRIPE_CONNECT_CLIENT_ID ?? '';
 
-function stripeStateSecret(): string {
-  return process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET || 'upque-stripe-connect-state';
+function stripeStateSecret(): string | null {
+  const secret = process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET;
+  if (!secret || secret.includes('placeholder')) return null;
+  return secret;
 }
 
-export async function GET(req: Request) {
-  // Browser navigates to this URL directly, so token comes via query param
-  const { searchParams } = new URL(req.url);
-  const queryToken = searchParams.get('token');
-  const headerToken = (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-  const token = queryToken || headerToken;
+async function buildStripeConnectUrl(req: Request) {
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  if (!ctx.isOwner && ctx.role !== 'Mastermind') {
+    return { error: NextResponse.json({ error: 'Forbidden — Agency owner required' }, { status: 403 }) };
+  }
 
-  if (!token) return NextResponse.redirect(`${APP_URL}/dashboard/settings/stripe?error=unauthorized`);
-
-  const admin = getSupabaseAdmin();
-  const { data: { user } } = await admin.auth.getUser(token);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const secret = stripeStateSecret();
+  if (!secret || !STRIPE_CLIENT_ID || STRIPE_CLIENT_ID.includes('placeholder')) {
+    return {
+      error: NextResponse.json(
+        { error: 'Stripe Connect is not configured for this environment' },
+        { status: 503 }
+      ),
+    };
+  }
 
   // Build HMAC-signed state param so callback cannot spoof userId
-  const payload = Buffer.from(JSON.stringify({ userId: user.id, ts: Date.now() })).toString('base64url');
-  const sig = createHmac('sha256', stripeStateSecret()).update(payload).digest('base64url');
+  const payload = Buffer.from(JSON.stringify({ userId: ctx.ownerId, ts: Date.now() })).toString('base64url');
+  const sig = createHmac('sha256', secret).update(payload).digest('base64url');
   const state = `${payload}.${sig}`;
 
   const params = new URLSearchParams({
@@ -47,5 +53,17 @@ export async function GET(req: Request) {
     'suggested_capabilities[]': 'transfers',
   });
 
-  return NextResponse.redirect(`https://connect.stripe.com/oauth/authorize?${params}`);
+  return { url: `https://connect.stripe.com/oauth/authorize?${params}` };
+}
+
+export async function POST(req: Request) {
+  const result = await buildStripeConnectUrl(req);
+  if (result.error) return result.error;
+  return NextResponse.json({ url: result.url });
+}
+
+export async function GET(req: Request) {
+  const result = await buildStripeConnectUrl(req);
+  if (result.error) return result.error;
+  return NextResponse.redirect(result.url!);
 }

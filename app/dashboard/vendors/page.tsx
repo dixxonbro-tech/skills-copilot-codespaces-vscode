@@ -117,7 +117,8 @@ export default function VendorsPage() {
   };
 
   const handleSendLink = (vendor: Vendor) => {
-    const link = `https://upque.app/v/${vendor.id}/portal`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://upque.app';
+    const link = `${origin}/vc/${vendor.id}`;
     navigator.clipboard?.writeText(link).catch(() => {});
     addToast(`🔗 Vendor link for ${vendor.name} copied to clipboard.`, 'success');
   };
@@ -386,7 +387,7 @@ export default function VendorsPage() {
                           className="flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/20 rounded-xl text-xs font-bold transition-all">
                           <Link2 className="w-3 h-3" /> Vendor Link
                         </button>
-                        <a href={`/dashboard/contracts?vendor=${encodeURIComponent(vendor.name)}`}
+                        <a href={`/dashboard/documents?vendor=${encodeURIComponent(vendor.name)}`}
                           className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-bold transition-all">
                           <FileText className="w-3 h-3" /> Contracts
                         </a>

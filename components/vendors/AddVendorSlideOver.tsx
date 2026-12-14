@@ -28,6 +28,26 @@ interface NewVendor {
 
 const EMPTY: NewVendor = { name: '', category: '', email: '', phone: '', location: '', tier: 'Pending', notes: '' };
 
+interface FieldProps {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}
+
+function Field({ label, error, children }: FieldProps) {
+  return (
+    <div>
+      <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">{label}</label>
+      {children}
+      {error && (
+        <p className="flex items-center gap-1 text-[10px] text-rose-400 mt-1">
+          <AlertTriangle className="w-3 h-3" />{error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -74,18 +94,6 @@ export default function AddVendorSlideOver({ open, onClose, onAdded }: Props) {
       setSaving(false);
     }
   };
-
-  const Field = ({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) => (
-    <div>
-      <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 block">{label}</label>
-      {children}
-      {error && (
-        <p className="flex items-center gap-1 text-[10px] text-rose-400 mt-1">
-          <AlertTriangle className="w-3 h-3" />{error}
-        </p>
-      )}
-    </div>
-  );
 
   return (
     <AnimatePresence>

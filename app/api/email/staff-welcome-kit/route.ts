@@ -1,19 +1,9 @@
 import { NextResponse } from 'next/server';
 import { sendEmail } from '@/lib/email';
 import type { StaffPermission, WelcomeKitTemplate } from '@/lib/eventPipeline';
-import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
+import { escapeHtml } from '@/lib/security';
 import { z } from 'zod';
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
 
 const staffWelcomeSchema = z.object({
   staffName: z.string().optional(),
@@ -170,8 +160,11 @@ function buildWelcomeKitEmail(params: {
 }
 
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(ctx.isOwner || ctx.role === 'Mastermind' || ctx.role === 'Coordinator')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   try {
     let body;
@@ -194,15 +187,15 @@ export async function POST(req: Request) {
     } = parsed.data;
 
     const html = buildWelcomeKitEmail({
-      staffName: staffName ?? 'Team Member',
-      staffRole: staffRole ?? 'Staff',
+      staffName: escapeHtml(staffName ?? 'Team Member'),
+      staffRole: escapeHtml(staffRole ?? 'Staff'),
       permission: permission ?? 'view_only',
       kitTemplate: kitTemplate ?? 'basic',
-      eventName,
-      eventDate: eventDate ?? 'TBD',
-      eventLocation: eventLocation ?? 'TBD',
-      coordinatorName: coordinatorName ?? 'Your Coordinator',
-      coordinatorEmail: coordinatorEmail ?? 'hello@upque.app',
+      eventName: escapeHtml(eventName),
+      eventDate: escapeHtml(eventDate ?? 'TBD'),
+      eventLocation: escapeHtml(eventLocation ?? 'TBD'),
+      coordinatorName: escapeHtml(coordinatorName ?? 'Your Coordinator'),
+      coordinatorEmail: escapeHtml(coordinatorEmail ?? 'hello@upque.app'),
       dashboardUrl: dashboardUrl ?? 'https://upque.app/login',
     });
 

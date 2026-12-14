@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import {
+  canWriteAgencyResource,
+  isAgencyPlanner,
+  resolveTenantContext,
+  tenantScopeOr,
+} from '@/lib/tenant';
 import { z } from 'zod';
 
 const eventSchema = z.object({
@@ -34,22 +40,13 @@ const eventUpdateSchema = eventSchema.partial().extend({
   id: z.string().uuid(),
 });
 
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
-
 // ── GET /api/events ───────────────────────────────────────────────────────────
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAgencyPlanner(ctx)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   const admin = getSupabaseAdmin();
   const { searchParams } = new URL(req.url);
@@ -57,7 +54,7 @@ export async function GET(req: Request) {
 
   if (id) {
     const { data, error } = await admin
-      .from('events').select('*').eq('id', id).eq('owner_id', user.id).single();
+      .from('events').select('*').eq('id', id).or(tenantScopeOr(ctx)).single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ event: data });
   }
@@ -65,7 +62,7 @@ export async function GET(req: Request) {
   const { data, error } = await admin
     .from('events')
     .select('*')
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .order('date', { ascending: true, nullsFirst: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -74,8 +71,11 @@ export async function GET(req: Request) {
 
 // ── POST /api/events ──────────────────────────────────────────────────────────
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   let body;
   try {
@@ -89,11 +89,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Validation failed', details: parsed.error.format() }, { status: 400 });
   }
 
-  const admin = getSupabaseAdmin();
+  const normalizedClientEmail = parsed.data.client_email
+    ? parsed.data.client_email.trim().toLowerCase()
+    : parsed.data.client_email;
 
+  const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('events')
-    .insert({ ...parsed.data, owner_id: user.id })
+    .insert({
+      ...parsed.data,
+      client_email: normalizedClientEmail,
+      owner_id: ctx.ownerId,
+      agency_id: ctx.agencyId,
+    })
     .select()
     .single();
 
@@ -103,8 +111,11 @@ export async function POST(req: Request) {
 
 // ── PATCH /api/events ─────────────────────────────────────────────────────────
 export async function PATCH(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   let body;
   try {
@@ -119,13 +130,16 @@ export async function PATCH(req: Request) {
   }
 
   const { id, ...updates } = parsed.data;
+  if (typeof updates.client_email === 'string') {
+    updates.client_email = updates.client_email.trim().toLowerCase();
+  }
 
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from('events')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .or(tenantScopeOr(ctx))
     .select()
     .single();
 
@@ -135,8 +149,11 @@ export async function PATCH(req: Request) {
 
 // ── DELETE /api/events ────────────────────────────────────────────────────────
 export async function DELETE(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -147,7 +164,7 @@ export async function DELETE(req: Request) {
     .from('events')
     .delete()
     .eq('id', id)
-    .eq('owner_id', user.id);
+    .or(tenantScopeOr(ctx));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });

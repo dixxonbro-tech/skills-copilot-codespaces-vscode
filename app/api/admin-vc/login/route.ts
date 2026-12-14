@@ -1,18 +1,24 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { z } from 'zod';
 import { verifyAdminCredentials, createSessionToken, makeSessionCookieHeader } from '@/lib/adminVCAuth';
+
+const loginSchema = z.object({
+  username: z.string().trim().min(1),
+  password: z.string().min(1),
+});
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { username, password } = body as { username?: string; password?: string };
-
-    if (!username || !password) {
+    const raw = await request.json().catch(() => null);
+    const parsed = loginSchema.safeParse(raw);
+    if (!parsed.success) {
       return NextResponse.json({ error: 'Username and password are required.' }, { status: 400 });
     }
+    const { username, password } = parsed.data;
 
     // Validate credentials against env vars — constant-time comparison
-    const valid = await verifyAdminCredentials(username.trim(), password);
+    const valid = await verifyAdminCredentials(username, password);
 
     if (!valid) {
       // Uniform error — never reveal which field was wrong
@@ -20,7 +26,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Issue signed session cookie
-    const token = await createSessionToken(username.trim());
+    const token = await createSessionToken(username);
     const cookieHeader = makeSessionCookieHeader(token);
 
     return NextResponse.json(

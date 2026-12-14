@@ -2,96 +2,33 @@
 
 export default function OfflinePage() {
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Offline | upQue</title>
-        <style>{`
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #0a0a0a;
-            color: #fafafa;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-          }
-          .container {
-            text-align: center;
-            padding: 2rem;
-            max-width: 400px;
-          }
-          .icon {
-            width: 64px; height: 64px;
-            background: linear-gradient(135deg, #6366f1, #7c3aed);
-            border-radius: 16px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 28px;
-            margin-bottom: 24px;
-          }
-          h1 { font-size: 24px; font-weight: 900; margin-bottom: 8px; }
-          p { color: #71717a; font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
-          .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 16px;
-            background: rgba(245, 158, 11, 0.1);
-            border: 1px solid rgba(245, 158, 11, 0.2);
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            color: #f59e0b;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-          }
-          .dot {
-            width: 6px; height: 6px;
-            background: #f59e0b;
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-          }
-          @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-          }
-          .retry {
-            margin-top: 24px;
-            padding: 12px 32px;
-            background: #6366f1;
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.2s;
-          }
-          .retry:hover { background: #4f46e5; }
-        `}</style>
-      </head>
-      <body>
-        <div className="container">
-          <div className="icon">✨</div>
-          <h1>You&apos;re Offline</h1>
-          <p>
-            upQue is designed for the field — your cached data is still available.
-            Reconnect to sync your latest changes.
-          </p>
-          <div className="badge">
-            <div className="dot" />
-            Offline Mode Active
-          </div>
-          <br />
-          <button className="retry" onClick={() => window.location.reload()}>
+    <main className="min-h-screen flex items-center justify-center bg-[#0a0a0a] text-[#fafafa] p-6">
+      <div className="text-center p-8 max-w-[400px]">
+        <div
+          className="w-16 h-16 rounded-2xl inline-flex items-center justify-center text-2xl mb-6"
+          style={{ background: 'linear-gradient(135deg, #6366f1, #7c3aed)' }}
+        >
+          ✨
+        </div>
+        <h1 className="text-2xl font-black mb-2">You&apos;re Offline</h1>
+        <p className="text-zinc-400 text-sm leading-relaxed mb-6">
+          upQue is designed for the field — your cached data is still available.
+          Reconnect to sync your latest changes.
+        </p>
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+          <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse" />
+          Offline Mode Active
+        </div>
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-8 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl text-sm font-bold transition-colors cursor-pointer"
+          >
             Try Again
           </button>
         </div>
-      </body>
-    </html>
+      </div>
+    </main>
   );
 }

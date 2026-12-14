@@ -27,13 +27,22 @@ interface ProfileSheetProps {
 
 export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   const router = useRouter();
-  const { role, addToast } = useAppStore();
+  const { role, userName, userEmail, agencyName, addToast, resetSessionState } = useAppStore();
   const rc = ROLE_COLORS[role];
+
+  const resolvedName = userName?.trim() || userEmail?.split('@')[0] || 'Account';
+  const initials = resolvedName
+    .split(/\s+/)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'UQ';
 
   const handleLogout = async () => {
     try {
       const supabase = getSupabase();
       await supabase.auth.signOut();
+      resetSessionState();
       onClose();
       router.push('/login');
     } catch {
@@ -85,7 +94,7 @@ export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             <div className="px-6 py-6 border-b border-white/10">
               <div className="relative inline-block mb-4">
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-2xl font-black text-white shadow-xl shadow-indigo-500/25">
-                  AR
+                  {initials}
                 </div>
                 <Link
                   href="/dashboard/settings/profile"
@@ -98,8 +107,8 @@ export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
               </div>
 
               <div className="mb-3">
-                <p className="text-lg font-black text-white">Alex R.</p>
-                <p className="text-sm text-zinc-500">dixxonbro@gmail.com</p>
+                <p className="text-lg font-black text-white">{resolvedName}</p>
+                {userEmail && <p className="text-sm text-zinc-400 truncate">{userEmail}</p>}
               </div>
 
               <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl ${rc.bg} border ${rc.border}`}>
@@ -135,9 +144,8 @@ export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
 
             {/* Member info + logout */}
             <div className="px-6 py-5 border-t border-white/10 space-y-4">
-              <div className="text-[10px] text-zinc-600 space-y-1">
-                <p>Member since <span className="text-zinc-500">January 2025</span></p>
-                <p>Agency: <span className="text-zinc-500">Eventlyn AI</span></p>
+              <div className="text-[10px] text-zinc-500 space-y-1">
+                <p>Workspace: <span className="text-zinc-300">{agencyName || 'Personal Workspace'}</span></p>
               </div>
               <button
                 onClick={handleLogout}

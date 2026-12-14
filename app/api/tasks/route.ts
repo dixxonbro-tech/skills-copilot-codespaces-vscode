@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { canWriteAgencyResource, isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tenant';
 import { z } from 'zod';
 
 const taskSchema = z.object({
   title: z.string().min(1, "Title is required").max(255),
-  status: z.string().min(1).max(50), // Could be mapped to TaskStatus enum
+  status: z.string().min(1).max(50),
   priority: z.enum(['low', 'medium', 'high']),
   is_ai_generated: z.boolean().optional(),
   description: z.string().optional().nullable(),
   event_id: z.string().uuid().optional().nullable(),
-  due_date: z.string().optional().nullable(), // ISO date
+  due_date: z.string().optional().nullable(),
 }).strict();
 
 const taskUpdateSchema = taskSchema.partial().extend({
@@ -18,21 +19,10 @@ const taskUpdateSchema = taskSchema.partial().extend({
 
 const taskPostSchema = z.union([taskSchema, z.array(taskSchema)]);
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
-
 // ── GET /api/tasks?event_id=xxx ───────────────────────────────────────────────
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const admin = getSupabaseAdmin();
   const { searchParams } = new URL(req.url);
@@ -41,7 +31,7 @@ export async function GET(req: Request) {
   let query = admin
     .from('event_tasks')
     .select('*')
-    .eq('user_id', user.id)
+    .or(isAgencyPlanner(ctx) ? tenantScopeOr(ctx) : `user_id.eq.${ctx.userId}`)
     .order('created_at', { ascending: true });
 
   if (eventId) query = query.eq('event_id', eventId);
@@ -53,8 +43,9 @@ export async function GET(req: Request) {
 
 // ── POST /api/tasks ───────────────────────────────────────────────────────────
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -70,10 +61,14 @@ export async function POST(req: Request) {
 
   const admin = getSupabaseAdmin();
 
-  // Support bulk insert (array) or single task
-  const payload = Array.isArray(parsed.data)
-    ? parsed.data.map((t: object) => ({ ...t, user_id: user.id }))
-    : { ...parsed.data, user_id: user.id };
+  const stamp = (t: object) => ({
+    ...t,
+    user_id: ctx.userId,
+    owner_id: ctx.ownerId,
+    agency_id: ctx.agencyId,
+  });
+
+  const payload = Array.isArray(parsed.data) ? parsed.data.map(stamp) : stamp(parsed.data);
 
   const { data, error } = await admin
     .from('event_tasks')
@@ -86,8 +81,9 @@ export async function POST(req: Request) {
 
 // ── PATCH /api/tasks ──────────────────────────────────────────────────────────
 export async function PATCH(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body;
   try {
@@ -108,7 +104,7 @@ export async function PATCH(req: Request) {
     .from('event_tasks')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('user_id', user.id)
+    .or(tenantScopeOr(ctx))
     .select()
     .single();
 
@@ -118,8 +114,9 @@ export async function PATCH(req: Request) {
 
 // ── DELETE /api/tasks?id=xxx ──────────────────────────────────────────────────
 export async function DELETE(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canWriteAgencyResource(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -130,7 +127,7 @@ export async function DELETE(req: Request) {
     .from('event_tasks')
     .delete()
     .eq('id', id)
-    .eq('user_id', user.id);
+    .or(tenantScopeOr(ctx));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });

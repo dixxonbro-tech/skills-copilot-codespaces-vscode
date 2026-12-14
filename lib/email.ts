@@ -3,6 +3,17 @@
  * Docs: https://resend.com/docs/send-with-nextjs
  */
 
+import { escapeHtml } from '@/lib/security';
+
+function safeHttpsHref(raw: string): string {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : 'https://upque.app';
+  } catch {
+    return 'https://upque.app';
+  }
+}
+
 export interface iQueEmailPayload {
   to: string | string[];
   subject: string;
@@ -57,13 +68,18 @@ export function guestInviteTemplate(params: {
   eventLocation: string;
   rsvpUrl: string;
 }): string {
+  const guestName = escapeHtml(params.guestName);
+  const eventName = escapeHtml(params.eventName);
+  const eventDate = escapeHtml(params.eventDate);
+  const eventLocation = escapeHtml(params.eventLocation);
+  const rsvpUrl = escapeHtml(safeHttpsHref(params.rsvpUrl));
   return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>You're Invited – ${params.eventName}</title>
+  <title>You're Invited – ${eventName}</title>
 </head>
 <body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
@@ -80,28 +96,28 @@ export function guestInviteTemplate(params: {
           <!-- Body -->
           <tr>
             <td style="padding:40px 48px;">
-              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.guestName},</h2>
+              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${guestName},</h2>
               <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
-                You've been invited to <strong style="color:#a855f7;">${params.eventName}</strong>.
+                You've been invited to <strong style="color:#a855f7;">${eventName}</strong>.
               </p>
               <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;padding:20px 24px;width:100%;box-sizing:border-box;margin:0 0 32px;">
                 <tr>
                   <td style="padding:6px 0;">
                     <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
-                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventDate}</p>
+                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${eventDate}</p>
                   </td>
                 </tr>
                 <tr>
                   <td style="padding:6px 0;border-top:1px solid #1e1e2e;">
                     <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Location</span>
-                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventLocation}</p>
+                    <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${eventLocation}</p>
                   </td>
                 </tr>
               </table>
               <table cellpadding="0" cellspacing="0" width="100%">
                 <tr>
                   <td align="center">
-                    <a href="${params.rsvpUrl}" style="display:inline-block;background:linear-gradient(135deg,#6c3bff,#a855f7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;letter-spacing:0.3px;">
+                    <a href="${rsvpUrl}" style="display:inline-block;background:linear-gradient(135deg,#6c3bff,#a855f7);color:#fff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 40px;border-radius:8px;letter-spacing:0.3px;">
                       RSVP Now
                     </a>
                   </td>
@@ -133,13 +149,18 @@ export function vendorConfirmationTemplate(params: {
   role: string;
   contactEmail: string;
 }): string {
+  const vendorName = escapeHtml(params.vendorName);
+  const eventName = escapeHtml(params.eventName);
+  const eventDate = escapeHtml(params.eventDate);
+  const role = escapeHtml(params.role);
+  const contactEmail = escapeHtml(params.contactEmail);
   return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Booking Confirmed – ${params.eventName}</title>
+  <title>Booking Confirmed – ${eventName}</title>
 </head>
 <body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:40px 0;">
@@ -154,27 +175,27 @@ export function vendorConfirmationTemplate(params: {
           </tr>
           <tr>
             <td style="padding:40px 48px;">
-              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.vendorName},</h2>
+              <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${vendorName},</h2>
               <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
-                Your booking as <strong style="color:#22c55e;">${params.role}</strong> for <strong style="color:#e2e2e8;">${params.eventName}</strong> has been confirmed.
+                Your booking as <strong style="color:#22c55e;">${role}</strong> for <strong style="color:#e2e2e8;">${eventName}</strong> has been confirmed.
               </p>
               <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;padding:20px 24px;width:100%;box-sizing:border-box;margin:0 0 32px;">
                 <tr><td style="padding:6px 0;">
                   <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Event</span>
-                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventName}</p>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${eventName}</p>
                 </td></tr>
                 <tr><td style="padding:6px 0;border-top:1px solid #1e1e2e;">
                   <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
-                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.eventDate}</p>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${eventDate}</p>
                 </td></tr>
                 <tr><td style="padding:6px 0;border-top:1px solid #1e1e2e;">
                   <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Your Role</span>
-                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${params.role}</p>
+                  <p style="margin:2px 0 0;color:#e2e2e8;font-size:15px;">${role}</p>
                 </td></tr>
               </table>
               <p style="margin:0;color:#6b6b80;font-size:13px;">
                 Questions? Reply to this email or contact your coordinator at 
-                <a href="mailto:${params.contactEmail}" style="color:#22c55e;">${params.contactEmail}</a>.
+                <a href="mailto:${contactEmail}" style="color:#22c55e;">${contactEmail}</a>.
               </p>
             </td>
           </tr>
@@ -202,6 +223,10 @@ export function paymentReceivedTemplate(params: {
   amount: string;
   date: string;
 }): string {
+  const clientName = escapeHtml(params.clientName);
+  const eventName = escapeHtml(params.eventName);
+  const amount = escapeHtml(params.amount);
+  const date = escapeHtml(params.date);
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><title>Payment Received</title></head>
@@ -214,20 +239,20 @@ export function paymentReceivedTemplate(params: {
           <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">upQue</h1>
         </td></tr>
         <tr><td style="padding:40px 48px;">
-          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Thanks, ${params.clientName}!</h2>
-          <p style="margin:0 0 28px;color:#8f8fa8;font-size:15px;line-height:1.6;">We've received your payment for <strong style="color:#e2e2e8;">${params.eventName}</strong>.</p>
+          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Thanks, ${clientName}!</h2>
+          <p style="margin:0 0 28px;color:#8f8fa8;font-size:15px;line-height:1.6;">We've received your payment for <strong style="color:#e2e2e8;">${eventName}</strong>.</p>
           <table cellpadding="0" cellspacing="0" style="background:#0f0f1a;border:1px solid #1e1e2e;border-radius:8px;width:100%;box-sizing:border-box;margin:0 0 28px;">
             <tr><td style="padding:16px 24px;border-bottom:1px solid #1e1e2e;">
               <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Amount Paid</span>
-              <p style="margin:4px 0 0;color:#10b981;font-size:28px;font-weight:800;">${params.amount}</p>
+              <p style="margin:4px 0 0;color:#10b981;font-size:28px;font-weight:800;">${amount}</p>
             </td></tr>
             <tr><td style="padding:16px 24px;border-bottom:1px solid #1e1e2e;">
               <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Event</span>
-              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${params.eventName}</p>
+              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${eventName}</p>
             </td></tr>
             <tr><td style="padding:16px 24px;">
               <span style="color:#6b6b80;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Date</span>
-              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${params.date}</p>
+              <p style="margin:4px 0 0;color:#e2e2e8;font-size:15px;">${date}</p>
             </td></tr>
           </table>
           <p style="margin:0;color:#6b6b80;font-size:13px;">Questions? <a href="mailto:support@upque.app" style="color:#10b981;">support@upque.app</a></p>
@@ -244,6 +269,7 @@ export function paymentReceivedTemplate(params: {
 // ── Payment Failed Template ───────────────────────────────────────────────────
 
 export function paymentFailedTemplate(params: { name: string }): string {
+  const name = escapeHtml(params.name);
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><title>Action Required: Payment Failed</title></head>
@@ -256,7 +282,7 @@ export function paymentFailedTemplate(params: { name: string }): string {
           <h1 style="margin:4px 0 0;color:#fff;font-size:28px;font-weight:700;">upQue</h1>
         </td></tr>
         <tr><td style="padding:40px 48px;">
-          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${params.name},</h2>
+          <h2 style="margin:0 0 8px;color:#e2e2e8;font-size:22px;">Hi ${name},</h2>
           <p style="margin:0 0 24px;color:#8f8fa8;font-size:15px;line-height:1.6;">
             We weren't able to process your upQue subscription payment. Your account is <strong style="color:#ef4444;">past due</strong>.
           </p>
@@ -282,6 +308,9 @@ export function widgetLeadConfirmationTemplate(params: {
   eventType: string;
   agencyName?: string;
 }): string {
+  const firstName = escapeHtml(params.firstName);
+  const eventType = escapeHtml(params.eventType || 'event');
+  const agencyName = params.agencyName ? escapeHtml(params.agencyName) : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><title>Inquiry Received!</title></head>
@@ -294,10 +323,10 @@ export function widgetLeadConfirmationTemplate(params: {
           <p style="margin:6px 0 0;color:rgba(255,255,255,.8);font-size:14px;">Powered by upQue</p>
         </td></tr>
         <tr><td style="padding:36px 40px;">
-          <h2 style="margin:0 0 12px;color:#111;font-size:20px;">Hi ${params.firstName}!</h2>
+          <h2 style="margin:0 0 12px;color:#111;font-size:20px;">Hi ${firstName}!</h2>
           <p style="margin:0 0 20px;color:#555;font-size:15px;line-height:1.7;">
-            Thanks for reaching out about your <strong>${params.eventType || 'event'}</strong>.
-            ${params.agencyName ? `<strong>${params.agencyName}</strong> has received your inquiry and` : 'Your coordinator'} will be in touch within <strong>24 hours</strong>.
+            Thanks for reaching out about your <strong>${eventType}</strong>.
+            ${agencyName ? `<strong>${agencyName}</strong> has received your inquiry and` : 'Your coordinator'} will be in touch within <strong>24 hours</strong>.
           </p>
           <p style="margin:0;color:#888;font-size:13px;">Feel free to reply with any additional details.</p>
         </td></tr>

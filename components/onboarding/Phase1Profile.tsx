@@ -4,8 +4,20 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { User, Mail, Phone, MapPin, Shield, ArrowRight } from 'lucide-react';
 
+export interface Phase1ProfileData {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  pronouns: string;
+  role: string;
+  email: string;
+  phone: string;
+  zipCode: string;
+  acceptedPrivacy: boolean;
+}
+
 interface Phase1ProfileProps {
-  onComplete: (data: any) => void;
+  onComplete: (data: Phase1ProfileData) => void;
 }
 
 export default function Phase1Profile({ onComplete }: Phase1ProfileProps) {
@@ -40,7 +52,7 @@ export default function Phase1Profile({ onComplete }: Phase1ProfileProps) {
     <div className="w-full max-w-2xl mx-auto bg-black/40 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-md shadow-2xl p-8">
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-white mb-2">Create Your Profile</h2>
-        <p className="text-zinc-400">Let's get started with your personal information before we set up your agency.</p>
+        <p className="text-zinc-400">Let&apos;s get started with your personal information before we set up your agency.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

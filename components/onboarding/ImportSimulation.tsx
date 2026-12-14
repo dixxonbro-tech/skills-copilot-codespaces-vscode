@@ -66,16 +66,23 @@ export default function ImportSimulation({ onComplete }: ImportSimulationProps) 
 
   // When all setup steps complete, navigate
   useEffect(() => {
-    if (currentStepIndex === SETUP_STEPS.length) {
-      setDone(true);
-      setTimeout(() => {
-        if (onComplete) {
-          onComplete();
-        } else {
-          router.push('/dashboard');
-        }
-      }, 2200);
-    }
+    if (currentStepIndex !== SETUP_STEPS.length) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setDone(true);
+    });
+    const t = setTimeout(() => {
+      if (cancelled) return;
+      if (onComplete) {
+        onComplete();
+      } else {
+        router.push('/dashboard');
+      }
+    }, 2200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [currentStepIndex, router, onComplete]);
 
   const progress = Math.min((currentStepIndex / SETUP_STEPS.length) * 100, 100);

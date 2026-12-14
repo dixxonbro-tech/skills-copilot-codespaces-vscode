@@ -31,7 +31,12 @@ export default function EditVendorSlideOver({ open, vendor, onClose, onSaved }: 
   const [form, setForm] = useState<EditableFields>({ id: '', name: '', role: '', email: '' });
 
   useEffect(() => {
-    if (vendor) setForm({ ...vendor });
+    if (!vendor) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setForm({ ...vendor });
+    });
+    return () => { cancelled = true; };
   }, [vendor]);
 
   const handleSave = () => {

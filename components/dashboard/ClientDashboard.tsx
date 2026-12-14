@@ -218,10 +218,14 @@ export default function ClientDashboard() {
   // Show tutorial on first visit
   useEffect(() => {
     const key = 'upque_moodboard_tutorial_seen';
-    if (typeof window !== 'undefined' && !localStorage.getItem(key)) {
+    if (typeof window === 'undefined' || localStorage.getItem(key)) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
       setShowTutorial(true);
       localStorage.setItem(key, '1');
-    }
+    });
+    return () => { cancelled = true; };
   }, []);
 
   const handleCopyToShowcase = (copied: BoardItem[]) => {

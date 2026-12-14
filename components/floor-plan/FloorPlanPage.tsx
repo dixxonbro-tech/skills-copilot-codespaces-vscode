@@ -131,7 +131,7 @@ export default function FloorPlanPage() {
   const addTable = (shape: TableShape) => {
     const config = SHAPE_CONFIG[shape];
     const newTable: TableItem = {
-      id: `t_${Date.now()}`,
+      id: `t_${crypto.randomUUID().slice(0, 8)}`,
       name: `Table ${tables.length + 1}`,
       shape,
       seats: config.defaultSeats,

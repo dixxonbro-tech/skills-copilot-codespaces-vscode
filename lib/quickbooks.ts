@@ -30,11 +30,11 @@ export function getQuickBooksAppCreds(): QuickBooksAppCreds | null {
 }
 
 function stateSecret(): string {
-  return (
-    process.env.QUICKBOOKS_CLIENT_SECRET ||
-    process.env.ADMIN_VC_JWT_SECRET ||
-    'upque-quickbooks-oauth-state'
-  );
+  const secret = process.env.QUICKBOOKS_CLIENT_SECRET || process.env.ADMIN_VC_JWT_SECRET;
+  if (!secret || secret.includes('placeholder')) {
+    throw new Error('QuickBooks OAuth state secret is not configured');
+  }
+  return secret;
 }
 
 export function signQuickBooksState(payload: { ownerId: string; agencyId: string }): string {

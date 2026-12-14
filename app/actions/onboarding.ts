@@ -41,7 +41,8 @@ const PREFERENCES_MAP: Record<WorkspaceType, DashboardPreferences> = {
 export async function completeOnboarding(
   workspaceType: WorkspaceType,
   accessToken?: string,
-  staffRole?: string
+  staffRole?: string,
+  inviteCode?: string
 ) {
   const supabase = getSupabaseAdmin();
 
@@ -64,9 +65,67 @@ export async function completeOnboarding(
     }
 
     const preferences = PREFERENCES_MAP[workspaceType];
-    const profileRole =
-      workspaceType === 'staff' ? (staffRole || 'Coordinator') : 'Mastermind';
+    let profileRole = 'Mastermind';
+    let resolvedAgencyId: string | undefined;
     const now = new Date().toISOString();
+
+    if (workspaceType === 'staff') {
+      const cleanCode = (inviteCode ?? '').trim().toUpperCase();
+      const allowDevDemoCode =
+        process.env.NODE_ENV !== 'production' &&
+        process.env.NEXT_PUBLIC_DEV_BYPASS === 'true' &&
+        cleanCode.startsWith('DEMO');
+
+      if (!allowDevDemoCode) {
+        if (!cleanCode) {
+          return { success: false, message: 'Please enter the team invite code sent by your agency.' };
+        }
+        const { data: invite } = await supabase
+          .from('staff')
+          .select('id, role, status, email, agency_id, invite_expires_at')
+          .eq('invite_code', cleanCode)
+          .eq('status', 'invited')
+          .maybeSingle();
+
+        if (!invite) {
+          return { success: false, message: 'Invalid or already-used invite code.' };
+        }
+        if (invite.invite_expires_at && new Date(invite.invite_expires_at) < new Date()) {
+          return { success: false, message: 'This invite code has expired. Ask your agency owner for a new one.' };
+        }
+        if (
+          invite.email &&
+          user.email &&
+          String(invite.email).trim().toLowerCase() !== String(user.email).trim().toLowerCase()
+        ) {
+          return { success: false, message: 'This invite code was issued for a different email address.' };
+        }
+
+        const mappedRole =
+          invite.role === 'DJ'
+            ? 'DJ'
+            : invite.role === 'Client'
+              ? 'Client'
+              : invite.role === 'Vendor'
+                ? 'Vendor'
+                : 'Coordinator';
+        profileRole = mappedRole;
+        resolvedAgencyId = typeof invite.agency_id === 'string' ? invite.agency_id : undefined;
+
+        await supabase
+          .from('staff')
+          .update({
+            user_id: user.id,
+            status: 'active',
+            active: true,
+            updated_at: now,
+          })
+          .eq('id', invite.id);
+      } else {
+        const allowedDevRoles = new Set(['Coordinator', 'DJ', 'Vendor', 'Client']);
+        profileRole = staffRole && allowedDevRoles.has(staffRole) ? staffRole : 'Coordinator';
+      }
+    }
 
     const { error: updateError } = await supabase
       .from('profiles')
@@ -75,6 +134,7 @@ export async function completeOnboarding(
           id: user.id,
           email: user.email ?? null,
           role: profileRole,
+          ...(resolvedAgencyId ? { agency_id: resolvedAgencyId } : {}),
           workspace_type: workspaceType,
           dashboard_preferences: preferences,
           onboarding_completed: workspaceType === 'solo_planner' || workspaceType === 'staff',

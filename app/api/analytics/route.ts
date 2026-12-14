@@ -1,30 +1,22 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
+import { isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tenant';
 
 // ── GET /api/analytics ────────────────────────────────────────────────────────
 // Read-only aggregation endpoint for the analytics dashboard.
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAgencyPlanner(ctx)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const admin = getSupabaseAdmin();
+  const scope = tenantScopeOr(ctx);
 
   // Fetch all data in parallel
   const [ledgerRes, eventsRes, vendorsRes] = await Promise.all([
-    admin.from('ledger_items').select('type, amount, status, date, category').eq('owner_id', user.id),
-    admin.from('events').select('id, pipeline_stage, event_type, budget, date').eq('owner_id', user.id),
-    admin.from('vendors').select('id, name, category, rating, status').eq('owner_id', user.id),
+    admin.from('ledger_items').select('type, amount, status, date, category').or(scope),
+    admin.from('events').select('id, pipeline_stage, event_type, budget, date').or(scope),
+    admin.from('vendors').select('id, name, category, rating, status').or(scope),
   ]);
 
   if (ledgerRes.error || eventsRes.error || vendorsRes.error) {

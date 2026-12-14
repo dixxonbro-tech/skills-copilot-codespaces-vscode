@@ -299,13 +299,31 @@ function MarkdownToolbar({ textareaRef, onChange, value }: MarkdownToolbarProps)
     });
   }, [textareaRef, value, onChange]);
 
-  const TOOLS = [
-    { icon: Bold,      label: 'Bold',      action: () => wrap('**') },
-    { icon: Italic,    label: 'Italic',    action: () => wrap('*') },
-    { icon: Hash,      label: 'Heading',   action: () => insertLine('## ') },
-    { icon: List,      label: 'List',      action: () => insertLine('- ') },
-    { icon: Minus,     label: 'Divider',   action: () => { const el = textareaRef.current; if (!el) return; const s = el.selectionStart; onChange(value.slice(0, s) + '\n---\n' + value.slice(s)); } },
-    { icon: AlignLeft, label: 'Paragraph', action: () => insertLine('') },
+  const insertDivider = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const s = el.selectionStart;
+    onChange(value.slice(0, s) + '\n---\n' + value.slice(s));
+  }, [textareaRef, value, onChange]);
+
+  const handleToolAction = (label: string) => {
+    switch (label) {
+      case 'Bold': wrap('**'); break;
+      case 'Italic': wrap('*'); break;
+      case 'Heading': insertLine('## '); break;
+      case 'List': insertLine('- '); break;
+      case 'Divider': insertDivider(); break;
+      case 'Paragraph': insertLine(''); break;
+    }
+  };
+
+  const toolButtons = [
+    { icon: Bold,      label: 'Bold' },
+    { icon: Italic,    label: 'Italic' },
+    { icon: Hash,      label: 'Heading' },
+    { icon: List,      label: 'List' },
+    { icon: Minus,     label: 'Divider' },
+    { icon: AlignLeft, label: 'Paragraph' },
   ];
 
   return (
@@ -318,10 +336,10 @@ function MarkdownToolbar({ textareaRef, onChange, value }: MarkdownToolbarProps)
       transition={{ type: 'spring', stiffness: 400, damping: 35 }}
     >
       <div className="flex items-center gap-1 px-3 py-2 overflow-x-auto scrollbar-hide">
-        {TOOLS.map(({ icon: Icon, label, action }) => (
+        {toolButtons.map(({ icon: Icon, label }) => (
           <button
             key={label}
-            onPointerDown={e => { e.preventDefault(); action(); }}
+            onPointerDown={e => { e.preventDefault(); handleToolAction(label); }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 border border-white/8 text-zinc-300 active:bg-indigo-500/20 active:border-indigo-500/30 active:text-indigo-300 transition-colors shrink-0"
             aria-label={label}
           >

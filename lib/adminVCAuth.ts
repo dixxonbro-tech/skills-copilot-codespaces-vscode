@@ -156,6 +156,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 
     // Decode and validate payload
     const payload: SessionPayload = JSON.parse(fromB64url(encodedPayload));
+    if (typeof payload.sub !== 'string' || typeof payload.exp !== 'number') return null;
     if (Math.floor(Date.now() / 1000) > payload.exp) return null;
 
     return payload;
@@ -182,5 +183,14 @@ export function makeSessionCookieHeader(token: string): string {
 }
 
 export function makeClearCookieHeader(): string {
-  return `${SESSION_COOKIE}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict`;
+  return [
+    `${SESSION_COOKIE}=`,
+    `Path=/`,
+    `Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
+    `HttpOnly`,
+    `SameSite=Strict`,
+    process.env.NODE_ENV === 'production' ? 'Secure' : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
 }

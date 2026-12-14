@@ -260,7 +260,7 @@ export default function CrownSelector({
           >
             <div className="flex items-center gap-2 mb-2">
               <LogoIcon className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-amber-300 uppercase tracking-widest">The Crown's Selection</span>
+              <span className="text-xs font-bold text-amber-300 uppercase tracking-widest">The Crown&apos;s Selection</span>
             </div>
             {top3.map((c, i) => (
               <AnimatePresence key={c.id}>

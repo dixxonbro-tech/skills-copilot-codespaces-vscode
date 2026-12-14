@@ -88,7 +88,13 @@ export function useVendors(): UseVendorsReturn {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const addVendor = useCallback(async (payload: Partial<DBVendor>): Promise<UIVendor | null> => {
     try {

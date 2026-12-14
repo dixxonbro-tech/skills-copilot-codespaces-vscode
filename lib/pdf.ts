@@ -5,6 +5,19 @@
  * Works offline (no external dependencies). Falls back gracefully.
  */
 
+function esc(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => {
+    switch (ch) {
+      case '&': return '&amp;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
+      case '"': return '&quot;';
+      case "'": return '&#39;';
+      default: return ch;
+    }
+  });
+}
+
 interface TimelineItem {
   time: string;
   label: string;
@@ -106,14 +119,17 @@ const PDF_STYLES = `
 export function exportTimelinePDF(data: TimelineExportData): void {
   const rows = data.items
     .map((item) => {
-      const statusClass = item.status ? `status-${item.status}` : '';
+      const statusClass =
+        item.status === 'done' || item.status === 'active' || item.status === 'upcoming'
+          ? `status-${item.status}`
+          : '';
       return `
       <div class="timeline-row">
-        <div class="timeline-time ${statusClass}">${item.time}</div>
+        <div class="timeline-time ${statusClass}">${esc(item.time)}</div>
         <div>
-          <div class="timeline-label">${item.label}</div>
-          ${item.assignedTo ? `<div class="timeline-meta">Assigned: ${item.assignedTo}</div>` : ''}
-          ${item.notes ? `<div class="timeline-meta">${item.notes}</div>` : ''}
+          <div class="timeline-label">${esc(item.label)}</div>
+          ${item.assignedTo ? `<div class="timeline-meta">Assigned: ${esc(item.assignedTo)}</div>` : ''}
+          ${item.notes ? `<div class="timeline-meta">${esc(item.notes)}</div>` : ''}
         </div>
       </div>`;
     })
@@ -123,10 +139,10 @@ export function exportTimelinePDF(data: TimelineExportData): void {
     <div class="header">
       <div><div class="brand">UPQUE</div><div class="brand-sub">Events Coordinated Elegantly</div></div>
       <div class="meta">
-        <div><strong>${data.eventName}</strong></div>
-        <div>${data.eventDate}</div>
-        <div>${data.venue}</div>
-        <div>Coordinator: ${data.coordinator}</div>
+        <div><strong>${esc(data.eventName)}</strong></div>
+        <div>${esc(data.eventDate)}</div>
+        <div>${esc(data.venue)}</div>
+        <div>Coordinator: ${esc(data.coordinator)}</div>
       </div>
     </div>
     <div class="section-title">Day-of Timeline</div>
@@ -146,10 +162,10 @@ export function exportInvoicePDF(data: InvoiceData): void {
     .map(
       (item) => `
     <tr>
-      <td>${item.description}</td>
-      <td style="text-align:center">${item.quantity}</td>
-      <td style="text-align:right">$${item.unitPrice.toLocaleString()}</td>
-      <td style="text-align:right">$${item.total.toLocaleString()}</td>
+      <td>${esc(item.description)}</td>
+      <td style="text-align:center">${Number(item.quantity)}</td>
+      <td style="text-align:right">$${Number(item.unitPrice).toLocaleString()}</td>
+      <td style="text-align:right">$${Number(item.total).toLocaleString()}</td>
     </tr>`
     )
     .join('');
@@ -158,28 +174,28 @@ export function exportInvoicePDF(data: InvoiceData): void {
     <div class="header">
       <div><div class="brand">UPQUE</div><div class="brand-sub">Events Coordinated Elegantly</div></div>
       <div class="meta">
-        <div><strong>Invoice ${data.invoiceNumber}</strong></div>
-        <div>Date: ${data.date}</div>
-        <div>Due: ${data.dueDate}</div>
+        <div><strong>Invoice ${esc(data.invoiceNumber)}</strong></div>
+        <div>Date: ${esc(data.date)}</div>
+        <div>Due: ${esc(data.dueDate)}</div>
       </div>
     </div>
     <div style="margin-bottom:20px">
       <div class="section-title">Bill To</div>
-      <div style="font-size:14px;font-weight:700">${data.clientName}</div>
-      <div style="font-size:12px;color:#71717a">${data.eventName}</div>
+      <div style="font-size:14px;font-weight:700">${esc(data.clientName)}</div>
+      <div style="font-size:12px;color:#71717a">${esc(data.eventName)}</div>
     </div>
     <table>
       <thead><tr><th>Description</th><th style="text-align:center">Qty</th><th style="text-align:right">Unit Price</th><th style="text-align:right">Total</th></tr></thead>
       <tbody>
         ${lineRows}
-        <tr><td colspan="3" style="text-align:right;color:#71717a">Subtotal</td><td style="text-align:right">$${data.subtotal.toLocaleString()}</td></tr>
-        <tr><td colspan="3" style="text-align:right;color:#71717a">Tax</td><td style="text-align:right">$${data.tax.toLocaleString()}</td></tr>
-        <tr class="total-row"><td colspan="3" style="text-align:right;font-size:14px">Total Due</td><td style="text-align:right;font-size:14px;color:#6366f1">$${data.total.toLocaleString()}</td></tr>
+        <tr><td colspan="3" style="text-align:right;color:#71717a">Subtotal</td><td style="text-align:right">$${Number(data.subtotal).toLocaleString()}</td></tr>
+        <tr><td colspan="3" style="text-align:right;color:#71717a">Tax</td><td style="text-align:right">$${Number(data.tax).toLocaleString()}</td></tr>
+        <tr class="total-row"><td colspan="3" style="text-align:right;font-size:14px">Total Due</td><td style="text-align:right;font-size:14px;color:#6366f1">$${Number(data.total).toLocaleString()}</td></tr>
       </tbody>
     </table>
-    ${data.notes ? `<div style="margin-top:24px;font-size:11px;color:#71717a;padding:12px;background:#fafafa;border-radius:8px"><strong>Notes:</strong> ${data.notes}</div>` : ''}
+    ${data.notes ? `<div style="margin-top:24px;font-size:11px;color:#71717a;padding:12px;background:#fafafa;border-radius:8px"><strong>Notes:</strong> ${esc(data.notes)}</div>` : ''}
     <div class="footer">
-      ${data.companyName} · Generated by upQue · ${new Date().toLocaleDateString()}
+      ${esc(data.companyName)} · Generated by upQue · ${new Date().toLocaleDateString()}
     </div>
   </body></html>`;
 
@@ -193,15 +209,15 @@ export function exportContractPDF(data: ContractExportData): void {
     <div class="header">
       <div><div class="brand">UPQUE</div><div class="brand-sub">Events Coordinated Elegantly</div></div>
       <div class="meta">
-        <div><strong>Contract: ${data.title}</strong></div>
-        <div>Status: ${data.status}</div>
-        <div>Amount: $${data.amount.toLocaleString()}</div>
+        <div><strong>Contract: ${esc(data.title)}</strong></div>
+        <div>Status: ${esc(data.status)}</div>
+        <div>Amount: $${Number(data.amount).toLocaleString()}</div>
       </div>
     </div>
     <div style="margin-bottom:20px">
       <div class="section-title">Client Information</div>
-      <div style="font-size:14px;font-weight:700">${data.clientName}</div>
-      <div style="font-size:12px;color:#71717a">${data.eventName}</div>
+      <div style="font-size:14px;font-weight:700">${esc(data.clientName)}</div>
+      <div style="font-size:12px;color:#71717a">${esc(data.eventName)}</div>
     </div>
     <div style="margin-bottom:20px">
       <div class="section-title">Terms & Conditions</div>
@@ -210,11 +226,11 @@ export function exportContractPDF(data: ContractExportData): void {
     <div style="margin-top:40px; display:flex; justify-content:space-between;">
       <div style="width: 45%;">
         <div style="border-bottom:1px solid #1a1a1a; padding-bottom:4px; margin-bottom:8px; font-weight:700; font-size:12px;">upQue Representative</div>
-        <div style="font-size:11px;color:#71717a;">Date: ${data.sentDate || new Date().toLocaleDateString()}</div>
+        <div style="font-size:11px;color:#71717a;">Date: ${esc(data.sentDate || new Date().toLocaleDateString())}</div>
       </div>
       <div style="width: 45%;">
         <div style="border-bottom:1px solid #1a1a1a; padding-bottom:4px; margin-bottom:8px; font-weight:700; font-size:12px;">Client Signature</div>
-        <div style="font-size:11px;color:#71717a;">Date: ${data.signedDate || '__________________'}</div>
+        <div style="font-size:11px;color:#71717a;">Date: ${esc(data.signedDate || '__________________')}</div>
       </div>
     </div>
     <div class="footer">
@@ -237,7 +253,7 @@ export function exportElementPDF(elementId: string, title?: string): void {
   const html = `<!DOCTYPE html><html><head><style>${PDF_STYLES}</style></head><body>
     <div class="header">
       <div><div class="brand">UPQUE</div><div class="brand-sub">Events Coordinated Elegantly</div></div>
-      <div class="meta"><strong>${title || 'Export'}</strong><div>${new Date().toLocaleDateString()}</div></div>
+      <div class="meta"><strong>${esc(title || 'Export')}</strong><div>${new Date().toLocaleDateString()}</div></div>
     </div>
     ${el.innerHTML}
     <div class="footer">Generated by upQue · Confidential</div>

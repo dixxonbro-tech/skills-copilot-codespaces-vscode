@@ -166,11 +166,17 @@ function buildWidgetScript({
     ].join('');
   }
 
+  function escapeHTML(str) {
+    return String(str || '').replace(/[&<>"']/g, function(ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
   function buildSuccessHTML(firstName) {
     return [
       '<div class="zyn-success">',
         '<div class="zyn-check">🎉</div>',
-        '<h3>Thanks, ' + firstName + '!</h3>',
+        '<h3>Thanks, ' + escapeHTML(firstName) + '!</h3>',
         '<p>Your inquiry has been received. Expect a response within 24 hours.</p>',
       '</div>',
       '<div class="zyn-footer">',
@@ -227,7 +233,7 @@ function buildWidgetScript({
         container.innerHTML = buildSuccessHTML(first);
       })
       .catch(function(err) {
-        errorBox.innerHTML = '<div class="zyn-error">' + (err.message || 'Something went wrong. Please try again.') + '</div>';
+        errorBox.innerHTML = '<div class="zyn-error">' + escapeHTML(err.message || 'Something went wrong. Please try again.') + '</div>';
         btn.disabled = false;
         btn.textContent = 'Send Inquiry';
       });

@@ -107,8 +107,14 @@ export async function POST(req: Request) {
       );
     }
 
-    // Dev bypass — allows testing the onboarding flow without real Stripe keys
+    // Dev bypass — allows testing the onboarding flow locally without real Stripe keys
     if (!process.env.STRIPE_SECRET_KEY || !priceId) {
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Stripe billing is not configured for this environment' },
+          { status: 503 }
+        );
+      }
       console.warn(
         `[Checkout] Missing Stripe key or Price ID for ${plan.code}/${interval} — returning mock URL for dev`
       );

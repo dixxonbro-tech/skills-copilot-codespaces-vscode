@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PipelineEventData, EventPipelineStage } from '@/lib/eventPipeline';
 
@@ -23,7 +23,10 @@ export type PipelineUpdate = {
 };
 
 export function usePipelineRealtime(onEventUpdate: (update: PipelineUpdate) => void) {
-  const stableCallback = useCallback(onEventUpdate, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const callbackRef = useRef(onEventUpdate);
+  useEffect(() => {
+    callbackRef.current = onEventUpdate;
+  }, [onEventUpdate]);
 
   useEffect(() => {
     const channel = supabase
@@ -55,7 +58,7 @@ export function usePipelineRealtime(onEventUpdate: (update: PipelineUpdate) => v
             update.portalCreated = Boolean(row.portal_created);
           }
 
-          stableCallback(update);
+          callbackRef.current(update);
         }
       )
       .subscribe((status) => {
@@ -67,5 +70,5 @@ export function usePipelineRealtime(onEventUpdate: (update: PipelineUpdate) => v
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [stableCallback]);
+  }, []);
 }

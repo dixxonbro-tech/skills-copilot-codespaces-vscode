@@ -6,6 +6,7 @@
  * and a sleek horizontal pill bar on mobile & tablet.
  */
 
+import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -95,8 +96,26 @@ const ALL_NAV_ITEMS: SettingsNavItem[] = SETTINGS_NAV.flatMap((g) => g.items);
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { addToast, activeEventId, setActiveEventId } = useAppStore();
+  const { role, addToast, activeEventId, setActiveEventId, resetSessionState } = useAppStore();
   const { has } = useEntitlements();
+
+  const isPersonalSettings =
+    pathname.startsWith('/dashboard/settings/profile') ||
+    pathname.startsWith('/dashboard/settings/security') ||
+    pathname.startsWith('/dashboard/settings/notifications');
+
+  const isAuthorizedForSettings =
+    role === 'Mastermind' || (role === 'Coordinator' && isPersonalSettings) || isPersonalSettings;
+
+  useEffect(() => {
+    if (!isAuthorizedForSettings) {
+      router.replace('/dashboard');
+    }
+  }, [isAuthorizedForSettings, router]);
+
+  if (!isAuthorizedForSettings) {
+    return null;
+  }
 
   const activeEvent = activeEventId ? SETTINGS_EVENT_LOOKUP[activeEventId] : null;
 
@@ -109,6 +128,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     try {
       const supabase = getSupabase();
       await supabase.auth.signOut();
+      resetSessionState();
       router.push('/login');
     } catch {
       addToast('Logout failed.', 'error');

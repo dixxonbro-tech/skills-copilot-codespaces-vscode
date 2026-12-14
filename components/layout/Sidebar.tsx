@@ -68,15 +68,24 @@ interface SidebarProps {
 export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick, liteMode }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { role, pendingChangesCount, isOnline, addToast } = useAppStore();
+  const { role, userName, activeEventId: storeEventId, pendingChangesCount, isOnline, addToast, resetSessionState } = useAppStore();
   const { has } = useEntitlements();
+
+  const resolvedName = userName?.trim() || 'Account';
+  const initials = resolvedName
+    .split(/\s+/)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'UQ';
   const rc = roleColors[role];
   const [profileOpen, setProfileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   const eventMatch = pathname.match(/^\/dashboard\/events\/([^/]+)/);
-  const activeEventId = eventMatch?.[1];
-  const insideEvent = !!activeEventId;
+  const routeEventId = eventMatch?.[1];
+  const insideEvent = !!routeEventId;
+  const displayEventId = routeEventId || storeEventId;
 
   const liteModeHidden = ['Staff & HR', 'Finance', 'Payments', 'Analytics', 'Reports', 'CRM & Leads', 'iQue AI'];
   const visibleItems = navItems.filter(item => {
@@ -95,6 +104,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
     try {
       const supabase = getSupabase();
       await supabase.auth.signOut();
+      resetSessionState();
       router.push('/login');
     } catch {
       addToast('Logout failed — please try again.', 'error');
@@ -158,7 +168,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
       {insideEvent && !isCollapsed && (
         <div className="mx-2.5 mt-2 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 shrink-0">
           <p className="text-[8.5px] font-black text-indigo-400 uppercase tracking-widest">Active Event</p>
-          <p className="text-[11px] text-white font-semibold truncate">Smith-Johnson Wedding</p>
+          <p className="text-[11px] text-white font-semibold truncate">
+            {displayEventId ? `Event #${displayEventId.slice(0, 8)}` : 'Event Workspace'}
+          </p>
           <Link
             href="/dashboard/events"
             onClick={handleNavClick}
@@ -237,10 +249,10 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, onNavClick,
             className={`flex-1 flex items-center ${isCollapsed ? 'justify-center' : 'gap-2'} px-1.5 py-1 rounded-lg hover:bg-white/5 transition-all min-w-0`}
           >
             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-[9px] font-black text-white shrink-0">
-              AR
+              {initials}
             </div>
             {!isCollapsed && (
-              <span className="text-xs font-medium text-zinc-300 truncate">Alex R.</span>
+              <span className="text-xs font-medium text-zinc-300 truncate">{resolvedName}</span>
             )}
           </button>
           {!isCollapsed && (

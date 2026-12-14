@@ -72,7 +72,13 @@ export function useInventory(category?: string): UseInventoryReturn {
     } finally { setLoading(false); }
   }, [category]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const addItem = useCallback(async (payload: Partial<DBInventoryItem>): Promise<UIInventoryItem | null> => {
     try {

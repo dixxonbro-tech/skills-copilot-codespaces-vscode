@@ -266,7 +266,7 @@ function MusicRequestList() {
         <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
         <p className="text-[11px] text-zinc-500">
           <span className="text-purple-400 font-bold">iQue:</span> Music requests automatically sync to the DJ Booth playlist.
-          {' '}"Must Play" tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
+          {' '}&ldquo;Must Play&rdquo; tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
         </p>
       </div>
     </div>
@@ -281,15 +281,39 @@ export default function RSVPPage() {
   const [guests, setGuests]       = useState<Guest[]>([]);
   const [chasing, setChasing]     = useState(false);
   const [addOpen, setAddOpen]     = useState(false);
+  const [daysUntilEvent, setDaysUntilEvent] = useState<number>(0);
   const csvImportRef              = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        setDaysUntilEvent(Math.ceil((new Date('2026-10-15').getTime() - Date.now()) / 86400000));
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (activeEventId) {
       fetch(`/api/guests?event_id=${activeEventId}`)
         .then(res => res.json())
         .then(data => {
+          type RawGuest = {
+            id: string;
+            name: string;
+            email?: string;
+            phone?: string;
+            status: Guest['status'];
+            plus_one: Guest['plusOne'];
+            plus_one_name?: string;
+            meal: Guest['meal'];
+            table_number: Guest['table'];
+            group_name?: string;
+            last_contacted?: string;
+          };
           // Map DB columns to our UI Guest format if needed
-          const mapped = (data.guests || []).map((g: any) => ({
+          const mapped = (data.guests || []).map((g: RawGuest) => ({
             id: g.id,
             name: g.name,
             email: g.email || '',
@@ -467,8 +491,8 @@ export default function RSVPPage() {
           <div className="flex-1">
             <p className="text-sm font-bold text-amber-200">iQue Intelligence: RSVP Chase Recommended</p>
             <p className="text-xs text-amber-500/80 mt-0.5">
-              <span className="font-bold text-amber-300">{pending.length} guests</span> haven't responded.
-              Your event is in {Math.ceil((new Date('2026-10-15').getTime() - Date.now()) / 86400000)} days — iQue recommends sending reminders now.
+              <span className="font-bold text-amber-300">{pending.length} guests</span> haven&apos;t responded.
+              Your event is in {daysUntilEvent} days — iQue recommends sending reminders now.
             </p>
           </div>
           <button

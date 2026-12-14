@@ -267,7 +267,7 @@ function NewDocumentModal({ onClose }: { onClose: () => void }) {
           {/* Category sidebar */}
           <div className="w-52 shrink-0 border-r border-white/10 p-4 space-y-1 overflow-y-auto">
             <button
-              onClick={() => { window.location.href = '/dashboard/documents/editor?template=blank'; onClose(); }}
+              onClick={() => { window.location.href = '/dashboard/templates/editor?template=blank'; onClose(); }}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-medium text-zinc-400 hover:bg-white/5 hover:text-white transition-colors"
             >
               <div className="w-7 h-7 rounded-lg bg-zinc-500/10 flex items-center justify-center">
@@ -324,7 +324,7 @@ function NewDocumentModal({ onClose }: { onClose: () => void }) {
                   <motion.button
                     key={template.id}
                     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}
-                    onClick={() => { window.location.href = `/dashboard/documents/editor?template=${template.id}`; onClose(); }}
+                    onClick={() => { window.location.href = `/dashboard/templates/editor?template=${template.id}`; onClose(); }}
                     className={`group text-left p-4 rounded-2xl border ${template.accentBorder} ${template.accentBg} hover:opacity-90 transition-all`}
                   >
                     <div className="flex items-start justify-between mb-3">
@@ -484,7 +484,7 @@ export default function DocumentsPage() {
   }, [templateCategory, templateSearch]);
 
   const handleSign = (contractId: string, _dataUrl: string) => {
-    contractHook.updateContract(contractId, { status: 'signed', signed_at: new Date().toISOString() } as any);
+    contractHook.updateContract(contractId, { status: 'signed' as const, signed_at: new Date().toISOString() });
     setSigningId(null);
     addToast('✅ Contract signed. Audit trail generated.', 'success');
   };
@@ -767,7 +767,7 @@ export default function DocumentsPage() {
                             <div className="flex gap-1">
                               {contract.status === 'draft' && (
                                 <button
-                                  onClick={() => { contractHook.updateContract(contract.id, { status: 'sent' } as any); addToast('📧 Contract sent for signature.', 'info'); }}
+                                  onClick={() => { contractHook.updateContract(contract.id, { status: 'sent' as const }); addToast('📧 Contract sent for signature.', 'info'); }}
                                   className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-bold">
                                   <Send className="w-3 h-3" /> Send
                                 </button>

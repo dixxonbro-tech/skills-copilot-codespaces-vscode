@@ -85,7 +85,13 @@ export function useAnalytics(): UseAnalyticsReturn {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   return { analytics, loading, error, refresh: load };
 }

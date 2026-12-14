@@ -117,6 +117,10 @@ export interface Task {
 interface UserState {
   userId: string | null;
   setUserId: (id: string | null) => void;
+  userName: string | null;
+  setUserName: (name: string | null) => void;
+  userEmail: string | null;
+  setUserEmail: (email: string | null) => void;
   role: UserRole;
   setRole: (role: UserRole) => void;
 }
@@ -195,6 +199,7 @@ interface AppState extends UserState, AgencyState, SyncState, AutomationState, P
   editingTask: Task | null;
   openTaskModal: (task?: Task | null, defaultStatus?: TaskStatus) => void;
   closeTaskModal: () => void;
+  resetSessionState: () => void;
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -221,12 +226,26 @@ function schedulePersistAutomations(automations: Record<string, unknown>) {
   }, 1000);
 }
 
+const DEV_SEED_TASKS: Task[] =
+  process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true'
+    ? [
+        { id: 't1', title: 'Finalize catering menu', description: 'Need to get final approval from Sarah on the vegan options.', status: 'Todo', dueDate: 'Oct 10, 2026', eventId: '1', isAiGenerated: true },
+        { id: 't2', title: 'Book AV equipment', status: 'In Progress', dueDate: 'Nov 01, 2026', eventId: '2', isAiGenerated: true },
+        { id: 't3', title: 'Send out invitations', status: 'Done', dueDate: 'Sep 15, 2026', eventId: '1', isAiGenerated: false },
+        { id: 't4', title: 'Confirm security detail', description: 'Coordinate with local PD for the festival perimeter.', status: 'Todo', dueDate: 'Jul 01, 2026', eventId: '3', isAiGenerated: true },
+      ]
+    : [];
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       // User state
       userId: null,
       setUserId: (userId) => set({ userId }),
+      userName: null,
+      setUserName: (userName) => set({ userName }),
+      userEmail: null,
+      setUserEmail: (userEmail) => set({ userEmail }),
       role: 'Mastermind',
       setRole: (role) => set({ role }),
 
@@ -307,12 +326,7 @@ export const useAppStore = create<AppState>()(
         set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 
       // Tasks
-      tasks: [
-        { id: 't1', title: 'Finalize catering menu', description: 'Need to get final approval from Sarah on the vegan options.', status: 'Todo', dueDate: 'Oct 10, 2026', eventId: '1', isAiGenerated: true },
-        { id: 't2', title: 'Book AV equipment', status: 'In Progress', dueDate: 'Nov 01, 2026', eventId: '2', isAiGenerated: true },
-        { id: 't3', title: 'Send out invitations', status: 'Done', dueDate: 'Sep 15, 2026', eventId: '1', isAiGenerated: false },
-        { id: 't4', title: 'Confirm security detail', description: 'Coordinate with local PD for the festival perimeter.', status: 'Todo', dueDate: 'Jul 01, 2026', eventId: '3', isAiGenerated: true },
-      ],
+      tasks: DEV_SEED_TASKS,
       setTasks: (tasks) => set({ tasks }),
       addTask: (task) => set((state) => ({ tasks: [...state.tasks, task] })),
       updateTask: (task) => set((state) => ({ tasks: state.tasks.map((t) => (t.id === task.id ? task : t)) })),
@@ -326,9 +340,54 @@ export const useAppStore = create<AppState>()(
         editingTask: task?.id ? task : { id: '', title: '', status: defaultStatus, dueDate: '', isAiGenerated: false }
       }),
       closeTaskModal: () => set({ isTaskModalOpen: false, editingTask: null }),
+      resetSessionState: () => {
+        set({
+          userId: null,
+          userName: null,
+          userEmail: null,
+          role: 'Mastermind',
+          agencyId: null,
+          agencyName: null,
+          subscriptionTier: 'none',
+          subscriptionStatus: 'inactive',
+          activeEventId: null,
+          liteMode: false,
+          dashboardPreferences: null,
+          iQueAutomations: DEFAULT_AUTOMATIONS,
+          tasks: [],
+          toasts: [],
+          isTaskModalOpen: false,
+          editingTask: null,
+          isAutomationPanelOpen: false,
+        });
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.removeItem('upque-storage');
+          } catch {
+            // ignore
+          }
+        }
+      },
     }),
     {
       name: 'upque-storage',
+      partialize: (state) => ({
+        userId: state.userId,
+        userName: state.userName,
+        userEmail: state.userEmail,
+        role: state.role,
+        agencyId: state.agencyId,
+        agencyName: state.agencyName,
+        subscriptionTier: state.subscriptionTier,
+        subscriptionStatus: state.subscriptionStatus,
+        minMarginAlertPct: state.minMarginAlertPct,
+        iQueConfidenceThreshold: state.iQueConfidenceThreshold,
+        activeEventId: state.activeEventId,
+        liteMode: state.liteMode,
+        dashboardPreferences: state.dashboardPreferences,
+        iQueAutomations: state.iQueAutomations,
+        tasks: state.tasks,
+      }),
       storage: createJSONStorage(() => {
         if (typeof window !== 'undefined') {
           return localStorage;

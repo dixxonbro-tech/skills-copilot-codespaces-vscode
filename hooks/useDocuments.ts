@@ -100,7 +100,13 @@ export function useDocuments(docType?: string): UseDocumentsReturn {
     }
   }, [docType]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const addDocument = useCallback(async (payload: Partial<DBDocument>): Promise<UIDocument | null> => {
     try {

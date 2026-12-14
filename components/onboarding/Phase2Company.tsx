@@ -5,8 +5,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Building, Users, Briefcase, Globe, ArrowRight, ExternalLink } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+export interface Phase2CompanyData {
+  companyName: string;
+  companySize: string;
+  industry: string;
+  isExistingCompany: string;
+  hasWebsite: string;
+  domainLink: string;
+  buyDomain: string;
+  freeAlias: string;
+}
+
 interface Phase2CompanyProps {
-  onComplete: (data: any) => void;
+  onComplete: (data: Phase2CompanyData) => void;
 }
 
 export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
@@ -39,7 +50,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
           <Building className="w-6 h-6 text-indigo-400" />
           Agency Setup
         </h2>
-        <p className="text-zinc-400">Payment successful! Now let's set up your global agency profile.</p>
+        <p className="text-zinc-400">Payment successful! Now let&apos;s set up your global agency profile.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
@@ -89,7 +100,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="radio" name="isExistingCompany" value="no" checked={formData.isExistingCompany === 'no'} onChange={handleChange} className="text-indigo-500 focus:ring-indigo-500/50 bg-black border-white/20" />
-                <span className="text-zinc-300">No, it's brand new</span>
+                <span className="text-zinc-300">No, it&apos;s brand new</span>
               </label>
             </div>
           </div>
@@ -131,7 +142,7 @@ export default function Phase2Company({ onComplete }: Phase2CompanyProps) {
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="buyDomain" value="no" checked={formData.buyDomain === 'no'} onChange={handleChange} className="text-indigo-500" />
-                      <span className="text-zinc-300">No, I'll use a free upQue alias</span>
+                      <span className="text-zinc-300">No, I&apos;ll use a free upQue alias</span>
                     </label>
                   </div>
                 </div>

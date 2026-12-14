@@ -3,8 +3,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams } from 'next/navigation';
-import Phase1Profile from '@/components/onboarding/Phase1Profile';
-import Phase2Company from '@/components/onboarding/Phase2Company';
+import Phase1Profile, { type Phase1ProfileData } from '@/components/onboarding/Phase1Profile';
+import Phase2Company, { type Phase2CompanyData } from '@/components/onboarding/Phase2Company';
 import PricingTiers from '@/components/onboarding/PricingTiers';
 import ImportSimulation from '@/components/onboarding/ImportSimulation';
 import IQueIntro from '@/components/onboarding/QueoIntro';
@@ -133,7 +133,7 @@ export default function OnboardingPage() {
   }, [setRole, setLiteMode, router]);
 
   // ── Profile → write profile row to Supabase ───────────────────────────────
-  const handleProfileComplete = useCallback(async (data: Record<string, string>) => {
+  const handleProfileComplete = useCallback(async (data: Phase1ProfileData) => {
     setIsSaving(true);
     setError(null);
     try {
@@ -160,7 +160,7 @@ export default function OnboardingPage() {
   }, []);
 
   // ── Company → write agency row to Supabase ────────────────────────────────
-  const handleCompanyComplete = useCallback(async (data: Record<string, string>) => {
+  const handleCompanyComplete = useCallback(async (data: Phase2CompanyData) => {
     setIsSaving(true);
     setError(null);
     try {

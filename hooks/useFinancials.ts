@@ -102,7 +102,13 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
     }
   }, [eventId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const totalIncome = useMemo(() => items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0), [items]);
   const totalExpenses = useMemo(() => items.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0), [items]);

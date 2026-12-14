@@ -32,6 +32,10 @@ import {
 } from '@/lib/ique-managed-agent';
 import { POST as managedAgentPOST } from '@/app/api/ai/managed-agent/route';
 import { GET as managedAgentFilesGET } from '@/app/api/ai/managed-agent/files/route';
+import { escapeHtml, isSafeMongoField, resolveSafeReturnUrl } from '@/lib/security';
+import { buildMongoFilter } from '@/lib/mongodb';
+import { GET as templatesGET } from '@/app/api/templates/route';
+import { POST as staffInvitePOST } from '@/app/api/staff/invite/route';
 
 type Doc = Record<string, unknown>;
 
@@ -726,6 +730,125 @@ test('Managed Agent workspace guards paths, isolates tenant environments, and ga
       })
     );
     assert.equal(vendorRes.status, 403);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Security helpers & Batch 1 route hardening prevent injection, open redirects, and tenant leaks', async () => {
+  assert.equal(
+    escapeHtml('<script>alert("x&\'y")</script>'),
+    '&lt;script&gt;alert(&quot;x&amp;&#39;y&quot;)&lt;/script&gt;'
+  );
+
+  assert.equal(isSafeMongoField('agency_id'), true);
+  assert.equal(isSafeMongoField('meta.source'), true);
+  assert.equal(isSafeMongoField('$where'), false);
+  assert.equal(isSafeMongoField('a.__proto__.polluted'), false);
+  assert.equal(isSafeMongoField('constructor.prototype'), false);
+
+  assert.equal(
+    resolveSafeReturnUrl('https://evil.com/phish', 'https://upque.app/fallback', 'https://upque.app'),
+    'https://upque.app/fallback'
+  );
+  assert.equal(
+    resolveSafeReturnUrl('//evil.com/phish', 'https://upque.app/fallback', 'https://upque.app'),
+    'https://upque.app/fallback'
+  );
+  assert.equal(
+    resolveSafeReturnUrl('/dashboard/events/evt_1', 'https://upque.app/fallback', 'https://upque.app'),
+    'https://upque.app/dashboard/events/evt_1'
+  );
+
+  assert.throws(() => buildMongoFilter([{ field: '$where', op: 'eq', value: '1==1' }]));
+  const compoundFilter = buildMongoFilter([
+    {
+      field: '$or',
+      op: 'or',
+      value: [
+        { field: 'owner_id', op: 'eq', value: 'owner_A' },
+        { field: 'is_public', op: 'eq', value: true },
+      ],
+    },
+    { field: 'deleted_at', op: 'is', value: null },
+  ]);
+  assert.deepEqual(compoundFilter, {
+    $and: [
+      { $or: [{ owner_id: 'owner_A' }, { is_public: true }] },
+      { deleted_at: { $in: [null] } },
+    ],
+  });
+
+  const { db } = createMemoryDb({
+    agencies: [
+      {
+        id: 'agency_sp1',
+        owner_id: 'owner_sp1',
+        name: 'Solo Studio',
+        subscription_tier: 'SP1',
+        subscription_status: 'active',
+      },
+      {
+        id: 'agency_A',
+        owner_id: 'owner_A',
+        name: 'Alpha Events',
+        subscription_tier: 'A1',
+        subscription_status: 'active',
+      },
+    ],
+    templates: [
+      { id: 'tpl_a', owner_id: 'owner_A', agency_id: 'agency_A', is_public: false, usage_count: 10 },
+      { id: 'tpl_b', owner_id: 'owner_B', agency_id: 'agency_B', is_public: false, usage_count: 20 },
+      { id: 'tpl_pub', owner_id: 'owner_B', agency_id: 'agency_B', is_public: true, usage_count: 5 },
+    ],
+  });
+
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+
+  try {
+    // 1. GET /api/templates requires auth
+    const unauthTpl = await templatesGET(new NextRequest('http://localhost/api/templates'));
+    assert.equal(unauthTpl.status, 401);
+
+    // 2. GET /api/templates returns only own/agency/public templates (never another agency's private template)
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'owner_A', email: 'owner@alpha.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const scopedTplRes = await templatesGET(
+      new NextRequest('http://localhost/api/templates', {
+        headers: { Authorization: 'Bearer owner-a-jwt' },
+      })
+    );
+    assert.equal(scopedTplRes.status, 200);
+    const scopedTplBody = (await scopedTplRes.json()) as { templates: Array<{ id: string }> };
+    const returnedIds = new Set(scopedTplBody.templates.map((t) => t.id));
+    assert.equal(returnedIds.has('tpl_a'), true);
+    assert.equal(returnedIds.has('tpl_pub'), true);
+    assert.equal(returnedIds.has('tpl_b'), false);
+
+    // 3. POST /api/staff/invite blocks SP1 tier with 402 Payment Required
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'owner_sp1', email: 'solo@studio.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const inviteRes = await staffInvitePOST(
+      new NextRequest('http://localhost/api/staff/invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer sp1-jwt' },
+        body: JSON.stringify({ email: 'helper@studio.com', role: 'Coordinator' }),
+      })
+    );
+    assert.equal(inviteRes.status, 402);
   } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;

@@ -235,11 +235,11 @@ export default function DJBoothPage() {
             
             <div className="flex-1 space-y-4 overflow-y-auto mb-4 pr-2">
               <div className="bg-indigo-500/10 border border-indigo-500/20 p-3 rounded-xl rounded-tl-none">
-                <p className="text-xs text-white">Miller: "The bride is ready for the bouquet toss. Give me a 30s warning."</p>
+                <p className="text-xs text-white">Miller: &ldquo;The bride is ready for the bouquet toss. Give me a 30s warning.&rdquo;</p>
                 <span className="text-[9px] text-indigo-400 mt-1 block">14:15 • Coordinator</span>
               </div>
               <div className="bg-white/5 border border-white/10 p-3 rounded-xl rounded-tr-none ml-6">
-                <p className="text-xs text-zinc-300">"Roger that, Levels is winding down. I'll cue the transition."</p>
+                <p className="text-xs text-zinc-300">&ldquo;Roger that, Levels is winding down. I&apos;ll cue the transition.&rdquo;</p>
                 <span className="text-[9px] text-zinc-500 mt-1 block">14:16 • You</span>
               </div>
             </div>
@@ -276,7 +276,7 @@ export default function DJBoothPage() {
 
             {isRequestsExpanded ? (
               <div className="flex-1 space-y-3 overflow-y-auto pr-2">
-                {([] as any[]).map((req, i) => (
+                {([] as Array<{ song: string; artist: string }>).map((req, i) => (
                   <div key={i} className="p-3 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between group">
                     <div className="flex flex-col min-w-0">
                       <span className="text-xs font-bold text-white truncate">{req.song}</span>

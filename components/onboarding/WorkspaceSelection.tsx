@@ -33,7 +33,7 @@ export default function WorkspaceSelection({ onSelect }: WorkspaceSelectionProps
           How do you run your events?
         </h1>
         <p className="text-zinc-400 text-lg max-w-2xl mx-auto">
-          We'll customize your dashboard to show you exactly what you need.
+          We&apos;ll customize your dashboard to show you exactly what you need.
         </p>
       </div>
 

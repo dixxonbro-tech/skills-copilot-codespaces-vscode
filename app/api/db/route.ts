@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Document, Filter } from 'mongodb';
+import { z } from 'zod';
 import {
   UPQUE_COLLECTIONS,
   ALLOWED_UPQUE_COLLECTIONS,
@@ -10,6 +11,7 @@ import {
   type MongoBridgeFilter,
 } from '@/lib/mongodb';
 import { isAppwriteConfigured, APPWRITE_CONFIG } from '@/lib/appwrite';
+import { isSafeMongoField } from '@/lib/security';
 import { isNonProdDevBypassEnabled, resolveTenantContext } from '@/lib/tenant';
 
 const PLANNER_ONLY_BRIDGE_COLLECTIONS = new Set([
@@ -19,7 +21,65 @@ const PLANNER_ONLY_BRIDGE_COLLECTIONS = new Set([
   'agency_settings',
   'booking_leads',
   'crm_contacts',
+  'invoices',
+  'payments',
+  'ique_environments',
 ]);
+
+const NON_PLANNER_READONLY_COLLECTIONS = new Set([
+  'agencies',
+  'vendors',
+  'events',
+  'documents',
+  'staff',
+  'event_staff_assignments',
+  'templates',
+  'run_of_show_cues',
+  'cues',
+  'dj_setlists',
+  'dj_tracks',
+]);
+
+const leafFilterSchema = z.object({
+  field: z.string().refine(isSafeMongoField, 'Unsafe filter field'),
+  op: z.enum(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'ilike', 'like', 'is', 'not_null', 'contains']),
+  value: z.unknown(),
+});
+
+const bridgeFilterSchema: z.ZodType<MongoBridgeFilter> = z.union([
+  leafFilterSchema,
+  z.object({
+    field: z.literal('$or'),
+    op: z.literal('or'),
+    value: z.array(leafFilterSchema).max(10),
+  }),
+]);
+
+const dbRequestSchema = z.object({
+  collection: z.string().min(1),
+  operation: z.enum(['select', 'insert', 'update', 'upsert', 'delete']),
+  filters: z.array(bridgeFilterSchema).max(25).optional(),
+  data: z
+    .union([
+      z.record(z.string(), z.unknown()),
+      z.array(z.record(z.string(), z.unknown())).max(100),
+    ])
+    .optional(),
+  sort: z
+    .array(
+      z.object({
+        field: z.string().refine(isSafeMongoField, 'Unsafe sort field'),
+        ascending: z.boolean(),
+      })
+    )
+    .max(5)
+    .optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+  offset: z.number().int().min(0).max(10000).optional(),
+  single: z.boolean().optional(),
+  countOnly: z.boolean().optional(),
+  onConflict: z.string().max(120).optional(),
+});
 
 /**
  * GET /api/db
@@ -125,7 +185,13 @@ function stampTenantOwnership(
   ownerId: string
 ): Record<string, unknown> {
   if (collection === 'profiles') {
-    return { ...row, id: userId };
+    const cleanProfile = { ...row };
+    delete cleanProfile.role;
+    delete cleanProfile.owner_id;
+    delete cleanProfile.agency_id;
+    delete cleanProfile.subscription_tier;
+    delete cleanProfile.subscription_status;
+    return { ...cleanProfile, id: userId };
   }
   const clean = { ...row };
   clean.owner_id = ownerId;
@@ -154,21 +220,19 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = (await req.json()) as {
-      collection: string;
-      operation: 'select' | 'insert' | 'update' | 'upsert' | 'delete';
-      filters?: MongoBridgeFilter[];
-      data?: Record<string, unknown> | Record<string, unknown>[];
-      sort?: { field: string; ascending: boolean }[];
-      limit?: number;
-      single?: boolean;
-      countOnly?: boolean;
-      onConflict?: string;
-    };
-
-    if (!body?.collection || !ALLOWED_UPQUE_COLLECTIONS.has(body.collection)) {
+    const rawBody = await req.json();
+    const parsed = dbRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { data: null, error: { message: `Invalid or unsupported collection: ${body?.collection}` } },
+        { data: null, error: { message: 'Invalid database request payload' } },
+        { status: 400 }
+      );
+    }
+    const body = parsed.data;
+
+    if (!ALLOWED_UPQUE_COLLECTIONS.has(body.collection)) {
+      return NextResponse.json(
+        { data: null, error: { message: `Invalid or unsupported collection: ${body.collection}` } },
         { status: 400 }
       );
     }
@@ -185,7 +249,7 @@ export async function POST(req: Request) {
 
     if (
       !isPlanner &&
-      (body.collection === 'agencies' || body.collection === 'vendors') &&
+      NON_PLANNER_READONLY_COLLECTIONS.has(body.collection) &&
       body.operation !== 'select'
     ) {
       return NextResponse.json(

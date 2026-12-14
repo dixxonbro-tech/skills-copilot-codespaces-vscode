@@ -1,5 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
+import { sendEmail } from '@/lib/email';
+import { escapeHtml } from '@/lib/security';
 import { z } from 'zod';
 import {
   getEntitlementsForOwner,
@@ -14,13 +18,13 @@ const inviteSchema = z.object({
   name: z.string().optional(),
 });
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
+function generateInviteCode(): string {
+  return `UQ-${randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
 export async function POST(req: Request) {
   try {
-    let body;
+    let body: unknown;
     try {
       body = await req.json();
     } catch {
@@ -33,21 +37,22 @@ export async function POST(req: Request) {
     }
 
     const { email, role, permission, name } = parsed.data;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const ctx = await resolveTenantContext(req);
+    if (!ctx) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!(ctx.isOwner || ctx.role === 'Mastermind' || (ctx.role === 'Coordinator' && ctx.staffPermission === 'event_editor'))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const admin = getSupabaseAdmin();
 
-    // This endpoint sends real invitation emails, so it must be authenticated.
-    const { data: { user }, error: authError } = await admin.auth.getUser(getToken(req));
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Invited event staff count against the agency owner's plan payroll allowance.
+    const entitlements = await getEntitlementsForOwner(admin, ctx.ownerId);
 
-    // Invited event staff count against the plan's payroll allowance, otherwise
-    // the cap on POST /api/staff could be bypassed by inviting instead.
-    const entitlements = await getEntitlementsForOwner(admin, user.id);
-
-    // Gate before the invitation email goes out — an SP1 customer must not be
-    // able to email a staff invite for a feature they cannot use.
+    // Gate before dispatching any invitation — SP1 cannot invite team staff.
     const denied = featureDenialResponse(entitlements, 'event_staff_manager');
     if (denied) return denied;
 
@@ -59,37 +64,49 @@ export async function POST(req: Request) {
       );
     }
 
-    // Invite user via Supabase Auth (sends magic link email)
-    const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app'}/auth/callback?invited=true`,
-      data: { role, invited_as: role },
-    });
+    const inviteCode = generateInviteCode();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const joinUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app'}/onboarding?code=${encodeURIComponent(inviteCode)}`;
 
-    if (inviteError && !inviteError.message.toLowerCase().includes('already')) {
-      return NextResponse.json({ error: inviteError.message }, { status: 400 });
-    }
-
-    // Add to staff table
+    // Persist invited team record in MongoDB / DB bridge (works cleanly in Student Pack + Appwrite mode)
     const { data: staffData, error: staffError } = await admin
       .from('staff')
       .insert({
-        name: name || email.split('@')[0],
-        email,
+        name: name || normalizedEmail.split('@')[0],
+        email: normalizedEmail,
         role,
-        permission,
+        permission: permission ?? 'assistant',
         status: 'invited',
         active: false,
-        // staff.owner_id is NOT NULL, so the previous `null` here made every
-        // invite insert fail after the invitation email had already been sent.
-        // The inviting mastermind owns the row until the invitee signs up.
-        owner_id: user.id,
-        agency_id: entitlements.agencyId,
+        invite_code: inviteCode,
+        invite_expires_at: expiresAt,
+        invited_by: ctx.userId,
+        owner_id: ctx.ownerId,
+        agency_id: ctx.agencyId,
       })
       .select()
       .single();
 
     if (staffError) return NextResponse.json({ error: staffError.message }, { status: 500 });
-    return NextResponse.json({ member: staffData, invited: true }, { status: 201 });
+
+    let emailSent = false;
+    if (process.env.RESEND_API_KEY && !process.env.RESEND_API_KEY.includes('placeholder')) {
+      try {
+        await sendEmail({
+          to: normalizedEmail,
+          subject: `You're invited to join an upQue team as ${role}`,
+          html: `<p>Hi ${escapeHtml(name || normalizedEmail.split('@')[0])},</p>
+<p>You have been invited to join an agency team on <strong>upQue</strong> as <strong>${escapeHtml(role)}</strong>.</p>
+<p>Your invite code is: <strong style="font-family:monospace">${escapeHtml(inviteCode)}</strong></p>
+<p><a href="${escapeHtml(joinUrl)}">Accept Invitation &amp; Complete Onboarding</a></p>`,
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn('[Staff Invite] Resend delivery failed:', mailErr instanceof Error ? mailErr.message : mailErr);
+      }
+    }
+
+    return NextResponse.json({ member: staffData, invited: true, inviteCode, emailSent }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ error: message }, { status: 500 });

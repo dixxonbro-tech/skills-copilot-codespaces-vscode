@@ -36,12 +36,11 @@ export function useTaskHydration() {
           .order('created_at', { ascending: false })
           .limit(100);
 
-        if (error || !data || data.length === 0) {
-          // Table doesn't exist or no tasks — keep default seed tasks
+        if (error || !data) {
           return;
         }
 
-        // Map DB snake_case → Zustand camelCase
+        // Map DB snake_case → Zustand camelCase (including clean empty array when user has 0 tasks)
         const hydrated: Task[] = data.map((row) => ({
           id: row.id,
           title: row.title,

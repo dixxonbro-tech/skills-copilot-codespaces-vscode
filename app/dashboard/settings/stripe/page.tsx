@@ -12,7 +12,7 @@ function PayoutMethodsInner() {
   const { addToast } = useAppStore();
   const searchParams = useSearchParams();
   const [selected, setSelected] = useState<PayoutMethod>(() =>
-    searchParams.get('connected') === '1' ? 'stripe' : 'stripe'
+    searchParams.get('connected') === '1' ? 'stripe' : 'none'
   );
   const [connecting, setConnecting] = useState(false);
 
@@ -44,7 +44,17 @@ function PayoutMethodsInner() {
         setConnecting(false);
         return;
       }
-      window.location.href = `/api/stripe/connect?token=${session.access_token}`;
+      const res = await fetch('/api/stripe/connect', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const json = await res.json().catch(() => null) as { url?: string; error?: string } | null;
+      if (!res.ok || !json?.url) {
+        addToast(json?.error || 'Could not initiate Stripe Connect.', 'warning');
+        setConnecting(false);
+        return;
+      }
+      window.location.href = json.url;
     } catch {
       addToast('Could not initiate Stripe Connect. Try again.', 'warning');
       setConnecting(false);

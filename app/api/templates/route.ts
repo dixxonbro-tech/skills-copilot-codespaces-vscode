@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
 import { z } from 'zod';
 
 const templateSchema = z.object({
@@ -15,24 +16,17 @@ const templateSchema = z.object({
 }).strict();
 
 const templateUpdateSchema = templateSchema.partial().extend({
-  id: z.string().uuid(),
+  id: z.string().min(1),
 });
 
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
+function isPlanner(role: string, isOwner: boolean): boolean {
+  return isOwner || role === 'Mastermind' || role === 'Coordinator';
 }
 
 // ── GET /api/templates ────────────────────────────────────────────────────────
 export async function GET(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const admin = getSupabaseAdmin();
   const { searchParams } = new URL(req.url);
@@ -41,7 +35,7 @@ export async function GET(req: Request) {
   let query = admin
     .from('templates')
     .select('*')
-    .or(`owner_id.eq.${user.id},is_public.eq.true`)
+    .or(`owner_id.eq.${ctx.ownerId},agency_id.eq.${ctx.agencyId},is_public.eq.true`)
     .order('usage_count', { ascending: false });
 
   if (category) query = query.eq('category', category);
@@ -53,8 +47,11 @@ export async function GET(req: Request) {
 
 // ── POST /api/templates ───────────────────────────────────────────────────────
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isPlanner(ctx.role, ctx.isOwner)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   let body;
   try {
@@ -72,7 +69,7 @@ export async function POST(req: Request) {
 
   const { data, error } = await admin
     .from('templates')
-    .insert({ ...parsed.data, owner_id: user.id })
+    .insert({ ...parsed.data, owner_id: ctx.ownerId, agency_id: ctx.agencyId })
     .select()
     .single();
 
@@ -82,8 +79,11 @@ export async function POST(req: Request) {
 
 // ── PATCH /api/templates ──────────────────────────────────────────────────────
 export async function PATCH(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isPlanner(ctx.role, ctx.isOwner)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   let body;
   try {
@@ -104,7 +104,7 @@ export async function PATCH(req: Request) {
     .from('templates')
     .update({ ...updates, updated_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('owner_id', user.id)
+    .or(`owner_id.eq.${ctx.ownerId},agency_id.eq.${ctx.agencyId}`)
     .select()
     .single();
 
@@ -114,8 +114,11 @@ export async function PATCH(req: Request) {
 
 // ── DELETE /api/templates?id=xxx ──────────────────────────────────────────────
 export async function DELETE(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isPlanner(ctx.role, ctx.isOwner)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -126,7 +129,7 @@ export async function DELETE(req: Request) {
     .from('templates')
     .delete()
     .eq('id', id)
-    .eq('owner_id', user.id);
+    .or(`owner_id.eq.${ctx.ownerId},agency_id.eq.${ctx.agencyId}`);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });

@@ -25,10 +25,16 @@ export default function RunOfShowRoute() {
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 1023px)');
-    setIsMobile(mql.matches);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setIsMobile(mql.matches);
+    });
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
+    return () => {
+      cancelled = true;
+      mql.removeEventListener('change', handler);
+    };
   }, []);
 
   // Avoid SSR flash — render nothing until we know the viewport

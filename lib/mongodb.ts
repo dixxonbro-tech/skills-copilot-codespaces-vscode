@@ -1,4 +1,5 @@
 import { MongoClient, ObjectId, type Db, type Collection, type Document, type Filter } from 'mongodb';
+import { isSafeMongoField } from '@/lib/security';
 import type {
   IQueChatMode,
   IQueVisibilityRole,
@@ -121,7 +122,10 @@ export async function getMongoClient(): Promise<MongoClient> {
       minPoolSize: 1,
       serverSelectionTimeoutMS: 5000,
     });
-    globalThis.__upqueMongoClientPromise = client.connect();
+    globalThis.__upqueMongoClientPromise = client.connect().catch((err) => {
+      globalThis.__upqueMongoClientPromise = undefined;
+      throw err;
+    });
   }
 
   return globalThis.__upqueMongoClientPromise;
@@ -157,58 +161,72 @@ export function normalizeMongoDoc<T extends Record<string, unknown>>(doc: T | nu
 
 export interface MongoBridgeFilter {
   field: string;
-  op: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'ilike';
+  op: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'ilike' | 'like' | 'is' | 'not_null' | 'contains' | 'or';
   value: unknown;
 }
 
-export function buildMongoFilter(filters: MongoBridgeFilter[] = []): Filter<Document> {
-  const query: Record<string, unknown> = {};
-  for (const f of filters) {
-    switch (f.op) {
-      case 'eq':
-        if (f.field === 'id' && typeof f.value === 'string' && ObjectId.isValid(f.value)) {
-          const orCondition = { $or: [{ id: f.value }, { _id: new ObjectId(f.value) }] };
-          if (query.$or) {
-            const existingAnd = Array.isArray(query.$and) ? query.$and : [];
-            query.$and = [...existingAnd, orCondition];
-          } else {
-            query.$or = orCondition.$or;
-          }
-        } else {
-          query[f.field] = f.value;
-        }
-        break;
-      case 'neq':
-        query[f.field] = { $ne: f.value };
-        break;
-      case 'gt':
-        query[f.field] = { ...(query[f.field] as object), $gt: f.value };
-        break;
-      case 'gte':
-        query[f.field] = { ...(query[f.field] as object), $gte: f.value };
-        break;
-      case 'lt':
-        query[f.field] = { ...(query[f.field] as object), $lt: f.value };
-        break;
-      case 'lte':
-        query[f.field] = { ...(query[f.field] as object), $lte: f.value };
-        break;
-      case 'in':
-        query[f.field] = { $in: Array.isArray(f.value) ? f.value : [f.value] };
-        break;
-      case 'ilike': {
-        const escaped = String(f.value)
-          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-          .replace(/%/g, '.*');
-        query[f.field] = {
-          $regex: `^${escaped}$`,
-          $options: 'i',
-        };
-        break;
+function buildSingleMongoCondition(f: MongoBridgeFilter): Filter<Document> | null {
+  if (f.op === 'or' && Array.isArray(f.value)) {
+    const subConds = (f.value as MongoBridgeFilter[])
+      .map((sub) => buildSingleMongoCondition(sub))
+      .filter((c): c is Filter<Document> => c !== null);
+    return subConds.length > 0 ? { $or: subConds } : null;
+  }
+
+  if (!isSafeMongoField(f.field)) {
+    throw new Error(`Invalid filter field: ${f.field}`);
+  }
+
+  switch (f.op) {
+    case 'eq':
+      if (f.field === 'id' && typeof f.value === 'string' && ObjectId.isValid(f.value)) {
+        return { $or: [{ id: f.value }, { _id: new ObjectId(f.value) }] };
       }
+      return { [f.field]: f.value };
+    case 'neq':
+      return { [f.field]: { $ne: f.value } };
+    case 'is':
+      return f.value === null ? { [f.field]: { $in: [null] } } : { [f.field]: f.value };
+    case 'not_null':
+      return { [f.field]: { $ne: null } };
+    case 'gt':
+      return { [f.field]: { $gt: f.value } };
+    case 'gte':
+      return { [f.field]: { $gte: f.value } };
+    case 'lt':
+      return { [f.field]: { $lt: f.value } };
+    case 'lte':
+      return { [f.field]: { $lte: f.value } };
+    case 'in':
+      return { [f.field]: { $in: Array.isArray(f.value) ? f.value : [f.value] } };
+    case 'contains':
+      return {
+        [f.field]: Array.isArray(f.value) ? { $all: f.value } : { $in: [f.value] },
+      };
+    case 'ilike':
+    case 'like': {
+      const escaped = String(f.value ?? '')
+        .slice(0, 200)
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/%/g, '.*');
+      return {
+        [f.field]: {
+          $regex: `^${escaped}$`,
+          ...(f.op === 'ilike' ? { $options: 'i' } : {}),
+        },
+      };
     }
   }
-  return query;
+  return null;
+}
+
+export function buildMongoFilter(filters: MongoBridgeFilter[] = []): Filter<Document> {
+  const conditions = filters
+    .map((f) => buildSingleMongoCondition(f))
+    .filter((c): c is Filter<Document> => c !== null);
+  if (conditions.length === 0) return {};
+  if (conditions.length === 1) return conditions[0];
+  return { $and: conditions };
 }
 
 /**
@@ -222,6 +240,7 @@ export async function executeMongoBridgeOperation(params: {
   data?: Record<string, unknown> | Record<string, unknown>[];
   sort?: { field: string; ascending: boolean }[];
   limit?: number;
+  offset?: number;
   single?: boolean;
   countOnly?: boolean;
   onConflict?: string;
@@ -262,6 +281,7 @@ export async function executeMongoBridgeOperation(params: {
 
       let cursor = col.find(filter);
       if (Object.keys(sortSpec).length > 0) cursor = cursor.sort(sortSpec);
+      if (params.offset && params.offset > 0) cursor = cursor.skip(params.offset);
       if (params.limit && params.limit > 0) cursor = cursor.limit(params.limit);
 
       const docs = await cursor.toArray();
@@ -278,17 +298,18 @@ export async function executeMongoBridgeOperation(params: {
       const now = new Date().toISOString();
       if (Array.isArray(payload)) {
         const rows = payload.map((item) => ({
-          id: (item.id as string) || crypto.randomUUID(),
-          created_at: (item.created_at as string) || now,
           ...item,
+          id: typeof item.id === 'string' && item.id ? item.id : crypto.randomUUID(),
+          created_at: typeof item.created_at === 'string' && item.created_at ? item.created_at : now,
         }));
         await col.insertMany(rows);
-        return { data: params.single ? rows[0] : rows, error: null };
+        const normalized = rows.map((r) => normalizeMongoDoc(r));
+        return { data: params.single ? normalized[0] : normalized, error: null };
       } else if (payload) {
         const row = {
-          id: (payload.id as string) || crypto.randomUUID(),
-          created_at: (payload.created_at as string) || now,
           ...payload,
+          id: typeof payload.id === 'string' && payload.id ? payload.id : crypto.randomUUID(),
+          created_at: typeof payload.created_at === 'string' && payload.created_at ? payload.created_at : now,
         };
         await col.insertOne(row);
         return { data: params.single ? normalizeMongoDoc(row) : [normalizeMongoDoc(row)], error: null };
@@ -965,7 +986,15 @@ export async function resolveIQueTenant(
     automations: null,
     integrations: null,
   };
-  if (!dbOverride && !isMongoConfigured()) return fallback;
+  const failClosedTenant: IQueTenant = {
+    ...fallback,
+    isOwner: false,
+    userRole: 'Client',
+    staffPermission: 'view_only',
+  };
+  if (!dbOverride && !isMongoConfigured()) {
+    return process.env.NODE_ENV !== 'production' ? fallback : failClosedTenant;
+  }
 
   try {
     const db = dbOverride ?? (await getMongoDb());
@@ -1091,7 +1120,7 @@ export async function resolveIQueTenant(
           : null,
     };
   } catch {
-    return fallback;
+    return failClosedTenant;
   }
 }
 /**

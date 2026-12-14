@@ -1,22 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from '@/lib/supabase';
+import { resolveTenantContext } from '@/lib/tenant';
 import { z } from 'zod';
 import {
   sendEmail,
   guestInviteTemplate,
   vendorConfirmationTemplate,
 } from "@/lib/email";
-
-function getToken(req: Request) {
-  return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
-}
-
-async function getUser(req: Request) {
-  const admin = getSupabaseAdmin();
-  const { data: { user }, error } = await admin.auth.getUser(getToken(req));
-  if (error || !user) return null;
-  return user;
-}
 
 const emailSchema = z.discriminatedUnion("type", [
   z.object({
@@ -40,8 +29,11 @@ const emailSchema = z.discriminatedUnion("type", [
 ]);
 
 export async function POST(req: Request) {
-  const user = await getUser(req);
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const ctx = await resolveTenantContext(req);
+  if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!(ctx.isOwner || ctx.role === 'Mastermind' || ctx.role === 'Coordinator')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   try {
     let body;

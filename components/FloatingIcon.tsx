@@ -22,11 +22,18 @@ export function FloatingIcon() {
   const BOTTOM_NAV_H = 80; // height of mobile bottom nav (64px + insets)
 
   useEffect(() => {
-    setIsMounted(true);
+    let cancelled = false;
     const updateSize = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
-    updateSize();
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setIsMounted(true);
+      updateSize();
+    });
     window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", updateSize);
+    };
   }, []);
 
   useEffect(() => {
@@ -49,7 +56,7 @@ export function FloatingIcon() {
     if (isOpen) setTimeout(() => inputRef.current?.focus(), 300);
   }, [isOpen]);
 
-  const handleDragEnd = (_: any, info: any) => {
+  const handleDragEnd = (_: unknown, info: { point: { x: number; y: number } }) => {
     const { point } = info;
     const isLeft = point.x < windowSize.width / 2;
     const isTop = point.y < windowSize.height / 2;
@@ -134,7 +141,7 @@ export function FloatingIcon() {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 scroll-smooth">
-              {messages.map((msg: any) => (
+              {messages.map((msg) => (
                 <div key={msg.id} className={`flex gap-2 ${msg.from === "user" ? "justify-end" : ""}`}>
                   {msg.from === "iQue" && (
                     <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow">

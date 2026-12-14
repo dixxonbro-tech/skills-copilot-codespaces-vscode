@@ -73,10 +73,16 @@ export function useActivityFeed(limit = 10) {
   }, [limit]);
 
   useEffect(() => {
-    fetchActivity();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchActivity();
+    });
     // Poll every 60 seconds to keep feed fresh
     const id = setInterval(fetchActivity, 60_000);
-    return () => clearInterval(id);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
   }, [fetchActivity]);
 
   // Real-time subscription for instant updates (skipped in demo mode)

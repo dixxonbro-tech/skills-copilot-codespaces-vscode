@@ -22,19 +22,23 @@ export default function NewContractRoute() {
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 1023px)');
-    setIsMobile(mql.matches);
+    const sync = () => setIsMobile(mql.matches);
+    const id = requestAnimationFrame(sync);
     const h = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     mql.addEventListener('change', h);
-    return () => mql.removeEventListener('change', h);
+    return () => {
+      cancelAnimationFrame(id);
+      mql.removeEventListener('change', h);
+    };
   }, []);
 
-  if (isMobile === null) return null;
+  useEffect(() => {
+    if (isMobile === false) {
+      router.replace('/dashboard/documents');
+    }
+  }, [isMobile, router]);
 
-  // Desktop → send to the full contract editor
-  if (!isMobile) {
-    router.replace('/dashboard/contracts');
-    return null;
-  }
+  if (isMobile !== true) return null;
 
   return <MobileDocEditor />;
 }

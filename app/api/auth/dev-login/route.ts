@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { safeTimingEqual } from '@/lib/security';
 
 /**
  * POST /api/auth/dev-login
@@ -17,15 +18,18 @@ import { cookies } from 'next/headers';
  */
 export async function POST(request: NextRequest) {
   const isEnabled = process.env.ENABLE_DEV_LOGIN === 'true';
-  const isVercelProd = process.env.VERCEL_ENV === 'production';
+  const isProd =
+    process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
   const devAccessSecret = process.env.DEV_ACCESS_SECRET;
 
   const url = new URL(request.url);
-  const reqSecret = request.headers.get('x-dev-secret') || url.searchParams.get('dev_key');
-  const hasValidSecret = Boolean(devAccessSecret && reqSecret === devAccessSecret);
+  const reqSecret = request.headers.get('x-dev-secret') || '';
+  const hasValidSecret = Boolean(
+    devAccessSecret && reqSecret && safeTimingEqual(reqSecret, devAccessSecret)
+  );
 
   // Guard 1 & 2: Production safety gate
-  if (!isEnabled || (isVercelProd && !hasValidSecret)) {
+  if (!isEnabled || (isProd && !hasValidSecret)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
@@ -79,16 +83,18 @@ export async function POST(request: NextRequest) {
       try {
         cookieStore.set('sb-dev-demo-token', 'mock-session-active', {
           path: '/',
-          httpOnly: false,
+          httpOnly: true,
           sameSite: 'lax',
+          secure: isProd,
           maxAge: 86400,
         });
       } catch {}
     }
     res.cookies.set('sb-dev-demo-token', 'mock-session-active', {
       path: '/',
-      httpOnly: false,
+      httpOnly: true,
       sameSite: 'lax',
+      secure: isProd,
       maxAge: 86400,
     });
 

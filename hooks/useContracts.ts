@@ -65,7 +65,13 @@ export function useContracts(): UseContractsReturn {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const addContract = useCallback(async (payload: Partial<DBContract>): Promise<UIContract | null> => {
     try {

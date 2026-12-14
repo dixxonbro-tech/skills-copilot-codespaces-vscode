@@ -97,12 +97,19 @@ export default function GlobalSearch({ children }: GlobalSearchProps) {
 
   // Focus input when opened
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
       setQuery('');
       setResults([]);
       setSelected(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
+    });
+    const t = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [open]);
 
   // ── Search across all data sources ─────────────────────────────────────────
@@ -203,10 +210,24 @@ export default function GlobalSearch({ children }: GlobalSearchProps) {
   // Debounce search
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!query.trim()) { setResults([]); setLoading(false); return; }
-    setLoading(true);
+    let cancelled = false;
+    if (!query.trim()) {
+      void Promise.resolve().then(() => {
+        if (!cancelled) {
+          setResults([]);
+          setLoading(false);
+        }
+      });
+      return () => { cancelled = true; };
+    }
+    void Promise.resolve().then(() => {
+      if (!cancelled) setLoading(true);
+    });
     debounceRef.current = setTimeout(() => runSearch(query), 280);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    return () => {
+      cancelled = true;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [query, runSearch]);
 
   // ── Keyboard navigation ─────────────────────────────────────────────────────
@@ -335,7 +356,7 @@ export default function GlobalSearch({ children }: GlobalSearchProps) {
                       <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-3">
                         <Search className="w-5 h-5 text-zinc-600" />
                       </div>
-                      <p className="text-sm font-semibold text-zinc-400">No results for <span className="text-white">"{query}"</span></p>
+                      <p className="text-sm font-semibold text-zinc-400">No results for <span className="text-white">&ldquo;{query}&rdquo;</span></p>
                       <p className="text-xs text-zinc-600 mt-1">Try a different search term</p>
                     </div>
                   ) : (

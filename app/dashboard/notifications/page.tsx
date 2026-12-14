@@ -103,9 +103,14 @@ export default function NotificationsPage() {
 
   // Load readIds from localStorage on mount
   useEffect(() => {
-    const stored = loadReadIds();
-    setReadIds(stored);
-    setMounted(true);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      const stored = loadReadIds();
+      setReadIds(stored);
+      setMounted(true);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;

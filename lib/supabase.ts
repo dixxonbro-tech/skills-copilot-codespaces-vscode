@@ -2,6 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   isAppwriteConfigured,
+  APPWRITE_CONFIG,
   getAppwriteBrowser,
   subscribeToAppwriteChannel,
   uploadAppwriteFile,
@@ -25,7 +26,8 @@ import { getSiteUrl } from '@/lib/authUrls';
  * calls across all 55+ pages.
  */
 
-const IS_DEV_BYPASS = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+const IS_DEV_BYPASS =
+  process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
 const BACKEND_MODE = process.env.NEXT_PUBLIC_BACKEND_MODE || 'student-pack';
 
 export function getActiveBackendStack() {
@@ -126,6 +128,7 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
   let countOnly = false;
   let isSingle = false;
   let limitCount: number | undefined;
+  let offsetCount: number | undefined;
   const filters: MongoBridgeFilter[] = [];
   const sortList: { field: string; ascending: boolean }[] = [];
 
@@ -150,12 +153,15 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
           data: payload,
           sort: sortList,
           limit: limitCount,
+          offset: offsetCount,
           single: isSingle,
           countOnly,
           onConflict: conflictTarget,
         });
       }
-      return mockFallback();
+      return IS_DEV_BYPASS
+        ? mockFallback()
+        : { data: isSingle ? null : [], count: 0, error: { message: 'Database bridge unavailable' } };
     }
 
     // Browser execution via /api/db
@@ -175,21 +181,32 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
           data: payload,
           sort: sortList,
           limit: limitCount,
+          offset: offsetCount,
           single: isSingle,
           countOnly,
           onConflict: conflictTarget,
         }),
       });
       if (!res.ok) {
-        return mockFallback();
+        if (IS_DEV_BYPASS) return mockFallback();
+        const errJson = await res.json().catch(() => null) as { error?: { message?: string } | string } | null;
+        const msg =
+          typeof errJson?.error === 'string'
+            ? errJson.error
+            : errJson?.error?.message || `Request failed (${res.status})`;
+        return { data: null, error: { message: msg } };
       }
       const json = await res.json();
       if (json.mode === 'dev-mock') {
-        return mockFallback();
+        return IS_DEV_BYPASS ? mockFallback() : { data: isSingle ? null : [], count: 0, error: null };
       }
       return json;
-    } catch {
-      return mockFallback();
+    } catch (err) {
+      if (IS_DEV_BYPASS) return mockFallback();
+      return {
+        data: null,
+        error: { message: err instanceof Error ? err.message : 'Network error' },
+      };
     }
   };
 
@@ -274,9 +291,53 @@ function createStudentPackQueryBuilder(table: string, useMongoBridge: boolean) {
     then: (resolve: (v: unknown) => void, reject?: (e: unknown) => void) => {
       return execute().then(resolve, reject);
     },
+    like: (field: string, value: unknown) => {
+      filters.push({ field, op: 'like', value });
+      return builder;
+    },
+    is: (field: string, value: unknown) => {
+      filters.push({ field, op: 'is', value });
+      return builder;
+    },
+    not: (field: string, op: string, value: unknown) => {
+      if (op === 'is' && value === null) {
+        filters.push({ field, op: 'not_null', value: null });
+      } else if (op === 'eq') {
+        filters.push({ field, op: 'neq', value });
+      }
+      return builder;
+    },
+    or: (expr: string) => {
+      const subFilters: MongoBridgeFilter[] = [];
+      for (const rawClause of expr.split(',')) {
+        const parts = rawClause.trim().split('.');
+        if (parts.length < 3) continue;
+        const field = parts[0];
+        const op = parts[1];
+        const rawVal = parts.slice(2).join('.');
+        const val =
+          rawVal === 'true' ? true : rawVal === 'false' ? false : rawVal === 'null' ? null : rawVal;
+        if (op === 'eq' || op === 'neq' || op === 'ilike' || op === 'like' || op === 'is') {
+          subFilters.push({ field, op, value: val });
+        }
+      }
+      if (subFilters.length > 0) {
+        filters.push({ field: '$or', op: 'or', value: subFilters });
+      }
+      return builder;
+    },
+    contains: (field: string, value: unknown) => {
+      filters.push({ field, op: 'contains', value });
+      return builder;
+    },
+    range: (from: number, to: number) => {
+      offsetCount = Math.max(0, from);
+      limitCount = Math.max(1, to - from + 1);
+      return builder;
+    },
   };
 
-  const passthroughMethods = ['like', 'is', 'not', 'or', 'and', 'filter', 'range', 'match', 'textSearch', 'contains', 'containedBy', 'overlaps'];
+  const passthroughMethods = ['and', 'filter', 'match', 'textSearch', 'containedBy', 'overlaps'];
   for (const m of passthroughMethods) {
     builder[m] = () => builder;
   }
@@ -292,8 +353,11 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
   const client = {
     auth: {
       getSession: async () => {
-        if (!appwriteReady || typeof window === 'undefined') {
+        if (IS_DEV_BYPASS) {
           return { data: { session: DEV_MOCK_SESSION }, error: null };
+        }
+        if (!appwriteReady || typeof window === 'undefined') {
+          return { data: { session: null }, error: null };
         }
         try {
           const { account } = getAppwriteBrowser();
@@ -475,9 +539,15 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         }
       },
       exchangeCodeForSession: async () => {
+        if (IS_DEV_BYPASS) {
+          return {
+            data: { session: DEV_MOCK_SESSION, user: DEV_MOCK_SESSION.user },
+            error: null,
+          };
+        }
         return {
-          data: { session: DEV_MOCK_SESSION, user: DEV_MOCK_SESSION.user },
-          error: null,
+          data: { session: null, user: null },
+          error: { message: 'Code exchange unavailable in Appwrite mode' },
         };
       },
       signOut: async () => {
@@ -528,7 +598,7 @@ function createStudentPackClient(useMongoBridge = true): SupabaseClient {
         ) => {
           if (appwriteReady && typeof window !== 'undefined') {
             unsubscribeFn = subscribeToAppwriteChannel(
-              `databases.upque-realtime.collections.${channelName}.documents`,
+              `databases.${APPWRITE_CONFIG.databaseId}.collections.${channelName}.documents`,
               (msg) => {
                 callback({
                   new: msg.payload,

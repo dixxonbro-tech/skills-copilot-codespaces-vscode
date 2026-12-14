@@ -101,6 +101,8 @@ export async function GET(req: Request) {
       }
     }
 
+    const dayKey = now.toISOString().slice(0, 10);
+
     // 2. Missing COI / W-9 compliance chaser inside T-30d
     if (isAutomationEnabled(automations, 'communications', 'vendor_reminder')) {
       const upcoming = await db
@@ -113,12 +115,20 @@ export async function GET(req: Request) {
         const docs = await db.collection('documents').find({ ...tenantScope, event_id: evId }).toArray();
         const types = new Set(docs.map((d) => String(d.type ?? '').toLowerCase()));
         if (!types.has('coi') || !types.has('w9')) {
+          const already = await db.collection('activity_log').findOne({
+            agency_id: agencyId,
+            event_id: evId,
+            type: 'cron_missing_compliance',
+            day_key: dayKey,
+          });
+          if (already) continue;
           summary.complianceAlerts += 1;
           await db.collection('activity_log').insertOne({
             id: crypto.randomUUID(),
             agency_id: agencyId,
             event_id: evId,
             type: 'cron_missing_compliance',
+            day_key: dayKey,
             message: `Missing vendor compliance docs for ${String(ev.name ?? 'Event')}`,
             created_at: now.toISOString(),
           });
@@ -137,14 +147,23 @@ export async function GET(req: Request) {
         })
         .limit(25)
         .toArray();
-      summary.overdueNudges += overdue.length;
       for (const inv of overdue) {
+        const invId = String(inv.id ?? inv._id);
+        const already = await db.collection('activity_log').findOne({
+          agency_id: agencyId,
+          invoice_id: invId,
+          type: 'cron_overdue_invoice',
+          day_key: dayKey,
+        });
+        if (already) continue;
+        summary.overdueNudges += 1;
         await db.collection('activity_log').insertOne({
           id: crypto.randomUUID(),
           agency_id: agencyId,
           event_id: inv.event_id ? String(inv.event_id) : null,
           type: 'cron_overdue_invoice',
-          invoice_id: String(inv.id ?? inv._id),
+          invoice_id: invId,
+          day_key: dayKey,
           created_at: now.toISOString(),
         });
       }
@@ -160,13 +179,22 @@ export async function GET(req: Request) {
       })
       .limit(20)
       .toArray();
-    summary.holdAlerts += expiringHolds.length;
     for (const ev of expiringHolds) {
+      const evId = String(ev.id ?? ev._id);
+      const already = await db.collection('activity_log').findOne({
+        agency_id: agencyId,
+        event_id: evId,
+        type: 'cron_hold_expiring',
+        day_key: dayKey,
+      });
+      if (already) continue;
+      summary.holdAlerts += 1;
       await db.collection('activity_log').insertOne({
         id: crypto.randomUUID(),
         agency_id: agencyId,
-        event_id: String(ev.id ?? ev._id),
+        event_id: evId,
         type: 'cron_hold_expiring',
+        day_key: dayKey,
         message: `Venue hold expiring within 48h for ${String(ev.name ?? 'Event')}`,
         created_at: now.toISOString(),
       });

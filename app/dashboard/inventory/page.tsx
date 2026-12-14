@@ -243,12 +243,12 @@ export default function InventoryManagerPage() {
       {/* Tabs */}
       <div className="flex gap-2">
         {[
-          { id: 'inventory', label: 'All Inventory', icon: Package  },
-          { id: 'kits',      label: 'Decor Kits',    icon: Palette  },
+          { id: 'inventory' as const, label: 'All Inventory', icon: Package  },
+          { id: 'kits' as const,      label: 'Decor Kits',    icon: Palette  },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
-            onClick={() => setTab(id as any)}
+            onClick={() => setTab(id)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
               tab === id
                 ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
@@ -292,7 +292,7 @@ export default function InventoryManagerPage() {
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
-                  onClick={() => setCategory(cat as any)}
+                  onClick={() => setCategory(cat as ItemCategory | 'All')}
                   className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
                     category === cat
                       ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'

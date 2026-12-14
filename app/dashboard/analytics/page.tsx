@@ -284,7 +284,7 @@ export default function AnalyticsPage() {
               <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Strong Signal</span>
             </div>
             <p className="text-sm text-zinc-300 leading-relaxed">
-              Wedding margin is up <span className="text-emerald-400 font-bold">5.3%</span> this quarter. Primary driver: optimized vendor sourcing with Elite Catering's new bulk-rate agreement.
+              Wedding margin is up <span className="text-emerald-400 font-bold">5.3%</span> this quarter. Primary driver: optimized vendor sourcing with Elite Catering&apos;s new bulk-rate agreement.
             </p>
           </div>
           <div className="p-4 bg-black/30 rounded-xl border border-white/5">

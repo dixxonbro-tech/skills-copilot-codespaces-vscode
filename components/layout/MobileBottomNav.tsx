@@ -55,10 +55,10 @@ const TABS_COORDINATOR: Tab[] = [
 
 const TABS_DJ: Tab[] = [
   { id: 'home',     label: 'Home',     href: '/dashboard',             icon: LayoutDashboard },
+  { id: 'events',   label: 'Events',   href: '/dashboard/events',      icon: CalendarDays    },
   { id: 'ros',      label: 'Live',     href: '/dashboard/run-of-show', icon: ListOrdered     },
   { id: 'booth',    label: 'Booth',    href: '/dashboard/dj-booth',    icon: Music2          },
   { id: 'msgs',     label: 'Messages', href: '/dashboard/support',     icon: MessageSquare   },
-  { id: 'settings', label: 'Settings', href: '/dashboard/settings',    icon: Settings        },
 ];
 
 const TABS_CLIENT: Tab[] = [
@@ -66,15 +66,13 @@ const TABS_CLIENT: Tab[] = [
   { id: 'portal',   label: 'My Event', href: '/dashboard/client-portal', icon: Heart           },
   { id: 'msgs',     label: 'Messages', href: '/dashboard/support',       icon: MessageSquare   },
   { id: 'payments', label: 'Payments', href: '/dashboard/payments',      icon: DollarSign      },
-  { id: 'settings', label: 'Settings', href: '/dashboard/settings',      icon: Settings        },
 ];
 
 const TABS_VENDOR: Tab[] = [
   { id: 'home',     label: 'Home',     href: '/dashboard',          icon: LayoutDashboard },
   { id: 'events',   label: 'Events',   href: '/dashboard/events',   icon: CalendarDays    },
-  { id: 'staff',    label: 'Staff',    href: '/dashboard/staff',    icon: Users           },
-  { id: 'msgs',     label: 'Messages', href: '/dashboard/support',   icon: MessageSquare   },
-  { id: 'settings', label: 'Settings', href: '/dashboard/settings',  icon: Settings        },
+  { id: 'vendors',  label: 'Vendors',  href: '/dashboard/vendors',  icon: Package         },
+  { id: 'msgs',     label: 'Messages', href: '/dashboard/support',  icon: MessageSquare   },
 ];
 
 const ROLE_TABS: Record<UserRole, Tab[]> = {

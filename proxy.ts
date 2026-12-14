@@ -25,9 +25,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // ── 2. admin-dev.upque.app → VC Admin portal (session-protected) ─────────
-  if (hostname.includes('admin-dev.upque.app')) {
-    // Let API routes through without rewrite
+  // ── 2. /admin-vc OR admin-dev.upque.app → VC Admin portal (session-protected) ─
+  if (hostname.includes('admin-dev.upque.app') || pathname.startsWith('/admin-vc')) {
     if (pathname.startsWith('/api/admin-vc')) return NextResponse.next();
 
     const isAuthPage   = pathname.startsWith('/admin-vc/login');

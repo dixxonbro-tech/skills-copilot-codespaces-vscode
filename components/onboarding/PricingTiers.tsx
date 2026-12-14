@@ -75,7 +75,7 @@ export default function PricingTiers({ onSelect, initialPlanId }: PricingTiersPr
       });
       const data = await res.json();
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       } else {
         console.error('[PricingTiers] No checkout URL returned:', data.error);
         setLoadingTier(null);
