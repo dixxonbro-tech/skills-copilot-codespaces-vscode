@@ -18,16 +18,19 @@ export interface Phase1ProfileData {
 
 interface Phase1ProfileProps {
   onComplete: (data: Phase1ProfileData) => void;
+  defaultEmail?: string;
+  defaultName?: string;
 }
 
-export default function Phase1Profile({ onComplete }: Phase1ProfileProps) {
+export default function Phase1Profile({ onComplete, defaultEmail = '', defaultName = '' }: Phase1ProfileProps) {
+  const nameParts = defaultName.trim().split(/\s+/).filter(Boolean);
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    displayName: '',
+    firstName: nameParts[0] ?? '',
+    lastName: nameParts.slice(1).join(' '),
+    displayName: defaultName,
     pronouns: '',
     role: 'Owner',
-    email: '',
+    email: defaultEmail,
     phone: '',
     zipCode: '',
     acceptedPrivacy: false

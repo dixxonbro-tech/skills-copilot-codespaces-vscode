@@ -19,8 +19,7 @@
  */
 
 import { NextResponse } from 'next/server';
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+import { resolveAppOrigin } from '@/lib/security';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -31,7 +30,7 @@ export async function GET(req: Request) {
   // Sanitise color (must be valid hex)
   const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#6366f1';
 
-  const js = buildWidgetScript({ agencyId, color: safeColor, leadTime, appUrl: APP_URL });
+  const js = buildWidgetScript({ agencyId, color: safeColor, leadTime, appUrl: resolveAppOrigin(req) });
 
   return new NextResponse(js, {
     status: 200,

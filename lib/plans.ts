@@ -245,7 +245,9 @@ export function normalizeTier(value: string | null | undefined): SubscriptionTie
 export function priceIdFor(code: PlanCode, interval: BillingInterval): string | undefined {
   const plan = PLANS.find((p) => p.code === code);
   if (!plan) return undefined;
-  return process.env[interval === 'annual' ? plan.annual.envVar : plan.monthly.envVar];
+  const val = process.env[interval === 'annual' ? plan.annual.envVar : plan.monthly.envVar]?.trim();
+  if (!val || val.includes('placeholder')) return undefined;
+  return val;
 }
 
 /** Reverse lookup: which plan and interval does this Stripe Price ID represent? */

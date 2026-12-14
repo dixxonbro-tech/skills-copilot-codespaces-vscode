@@ -97,15 +97,58 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setDisplayName(fullMetaName.split(' ')[0]);
         setAuthReady(true);
 
+        // Restore any pending post-OAuth destination stored before signInWithOAuth
+        if (typeof window !== 'undefined') {
+          const savedNext = localStorage.getItem('upque_auth_next');
+          if (savedNext) {
+            localStorage.removeItem('upque_auth_next');
+            if (savedNext.startsWith('/') && !savedNext.startsWith('//') && savedNext !== '/dashboard') {
+              router.replace(savedNext);
+              return;
+            }
+          }
+        }
+
         // Fetch the user's real profile to get their role + workspace settings
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('role, workspace_type, agency_id')
+          .select('role, workspace_type, agency_id, onboarding_completed')
           .eq('id', session.user.id)
           .single();
 
-        if (error) {
-          console.warn('[Dashboard] Could not fetch profile:', error.message);
+        if (error || !profile) {
+          // Brand-new Planner sign-up without an existing profile/agency/staff/client association goes to onboarding
+          if (pathname?.startsWith('/dashboard/client-portal')) {
+            return;
+          }
+          const userEmailLower = session.user.email?.trim().toLowerCase() ?? '';
+          const [{ data: existingAgency }, { data: staffMatch }] = await Promise.all([
+            supabase
+              .from('agencies')
+              .select('id, subscription_status')
+              .eq('owner_id', session.user.id)
+              .maybeSingle(),
+            userEmailLower
+              ? supabase.from('staff').select('id').eq('email', userEmailLower).maybeSingle()
+              : Promise.resolve({ data: null }),
+          ]);
+          if (staffMatch) {
+            return;
+          }
+          if (!existingAgency) {
+            router.replace('/onboarding');
+            return;
+          }
+          if (existingAgency.subscription_status === 'active') {
+            router.replace('/onboarding?step=profile&paid=1');
+            return;
+          }
+          console.warn('[Dashboard] Could not fetch profile:', error?.message);
+          return;
+        }
+
+        if (profile.role === 'Mastermind' && profile.onboarding_completed === false) {
+          router.replace('/onboarding');
           return;
         }
 

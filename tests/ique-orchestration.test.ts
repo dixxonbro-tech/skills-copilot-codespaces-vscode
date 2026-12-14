@@ -32,10 +32,11 @@ import {
 } from '@/lib/ique-managed-agent';
 import { POST as managedAgentPOST } from '@/app/api/ai/managed-agent/route';
 import { GET as managedAgentFilesGET } from '@/app/api/ai/managed-agent/files/route';
-import { escapeHtml, isSafeMongoField, resolveSafeReturnUrl } from '@/lib/security';
+import { escapeHtml, isSafeMongoField, resolveAppOrigin, resolveSafeReturnUrl } from '@/lib/security';
 import { buildMongoFilter } from '@/lib/mongodb';
 import { GET as templatesGET } from '@/app/api/templates/route';
 import { POST as staffInvitePOST } from '@/app/api/staff/invite/route';
+import { POST as checkoutPOST } from '@/app/api/checkout_sessions/route';
 
 type Doc = Record<string, unknown>;
 
@@ -850,6 +851,75 @@ test('Security helpers & Batch 1 route hardening prevent injection, open redirec
     );
     assert.equal(inviteRes.status, 402);
   } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('resolveAppOrigin strips retired zyntune.site env URLs and checkout auto-provisions starter workspace before info entry', async () => {
+  const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalStripeKey = process.env.STRIPE_SECRET_KEY;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalFetch = globalThis.fetch;
+
+  try {
+    process.env.NEXT_PUBLIC_APP_URL = 'https://zyntune.site';
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+
+    assert.equal(resolveAppOrigin(), 'https://upque.app');
+    assert.equal(
+      resolveAppOrigin(new NextRequest('https://user.upque.app/api/checkout_sessions')),
+      'https://upque.app'
+    );
+    assert.equal(
+      resolveAppOrigin(new NextRequest('http://localhost:3000/api/checkout_sessions')),
+      'http://localhost:3000'
+    );
+    assert.equal(
+      resolveSafeReturnUrl('https://zyntune.site/onboarding/success', 'https://upque.app/onboarding/success'),
+      'https://upque.app/onboarding/success'
+    );
+
+    const { db } = createMemoryDb({
+      agencies: [],
+      profiles: [],
+    });
+    globalThis.__upqueTestDb = db as unknown as Db;
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    delete process.env.STRIPE_SECRET_KEY;
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'new_user_1', email: 'newplanner@example.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const checkoutRes = await checkoutPOST(
+      new NextRequest('https://upque.app/api/checkout_sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer new-user-jwt' },
+        body: JSON.stringify({ plan: 'sp1', interval: 'monthly', workspaceType: 'solo_planner' }),
+      })
+    );
+    assert.equal(checkoutRes.status, 200);
+    const checkoutBody = (await checkoutRes.json()) as { url: string };
+    assert.equal(checkoutBody.url.includes('zyntune.site'), false);
+    assert.equal(checkoutBody.url.startsWith('https://upque.app/onboarding/success'), true);
+
+    const createdAgency = await db.collection('agencies').findOne({ owner_id: 'new_user_1' });
+    assert.equal(Boolean(createdAgency), true);
+    assert.equal(createdAgency?.workspace_type, 'solo_planner');
+  } finally {
+    if (originalAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = originalAppUrl;
+    if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
+    if (originalStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = originalStripeKey;
+    void originalNodeEnv;
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;
     globalThis.__upqueTestDb = undefined;

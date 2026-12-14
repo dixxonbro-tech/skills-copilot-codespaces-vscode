@@ -9,6 +9,7 @@ import {
   signQuickBooksState,
   verifyQuickBooksState,
 } from '@/lib/quickbooks';
+import { resolveAppOrigin } from '@/lib/security';
 
 function getToken(req: Request) {
   return (req.headers.get('authorization') ?? '').replace('Bearer ', '');
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
           { upsert: true }
         );
       }
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+      const appUrl = resolveAppOrigin(req);
       return NextResponse.redirect(`${appUrl}/dashboard/financials?qbo=connected`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'QuickBooks OAuth failed';

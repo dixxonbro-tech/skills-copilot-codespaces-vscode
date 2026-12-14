@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveTenantContext } from '@/lib/tenant';
 import { sendEmail } from '@/lib/email';
-import { escapeHtml } from '@/lib/security';
+import { escapeHtml, resolveAppOrigin } from '@/lib/security';
 import { z } from 'zod';
 import {
   getEntitlementsForOwner,
@@ -66,7 +66,8 @@ export async function POST(req: Request) {
 
     const inviteCode = generateInviteCode();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const joinUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app'}/onboarding?code=${encodeURIComponent(inviteCode)}`;
+    const appUrl = resolveAppOrigin(req);
+    const joinUrl = `${appUrl}/onboarding?code=${encodeURIComponent(inviteCode)}`;
 
     // Persist invited team record in MongoDB / DB bridge (works cleanly in Student Pack + Appwrite mode)
     const { data: staffData, error: staffError } = await admin

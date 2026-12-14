@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveIQueTenant, getMongoDb, isMongoConfigured } from '@/lib/mongodb';
 import { createPayPalOrder, encodePayPalCustomId, resolvePayPalCredentials } from '@/lib/paypal';
-import { resolveSafeReturnUrl } from '@/lib/security';
+import { resolveAppOrigin, resolveSafeReturnUrl } from '@/lib/security';
 import { z } from 'zod';
 
 const createOrderSchema = z
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   }
 
   const { payment_type, event_id, invoice_id, amount_cents, return_url, cancel_url } = parsed.data;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+  const appUrl = resolveAppOrigin(req);
 
   let amountInCents = amount_cents ?? 0;
   let description = 'upQue Event Payment';

@@ -10,6 +10,7 @@ import {
   pushEventToMicrosoftCalendar,
 } from '@/lib/calendarSync';
 import { z } from 'zod';
+import { resolveAppOrigin } from '@/lib/security';
 
 const syncActionSchema = z
   .object({
@@ -53,7 +54,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+  const appUrl = resolveAppOrigin(req);
   return NextResponse.json({
     googleEnabled: Boolean(tenant.integrations?.google_calendar?.enabled),
     microsoftEnabled: Boolean(tenant.integrations?.microsoft_calendar?.enabled),
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
         { upsert: true }
       );
     }
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+    const appUrl = resolveAppOrigin(req);
     return NextResponse.json({
       success: true,
       icsFeedUrl: `${appUrl}/api/calendar/ics/${newToken}`,

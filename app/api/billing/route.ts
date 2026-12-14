@@ -21,6 +21,7 @@ import {
   type BillingInterval,
 } from '@/lib/plans';
 import { createPlanCheckoutSession } from '@/lib/planCheckout';
+import { resolveAppOrigin } from '@/lib/security';
 
 const billingSchema = z.object({
   action: z.enum(['portal', 'checkout', 'cancel', 'resume']),
@@ -32,7 +33,8 @@ const billingSchema = z.object({
   billingDay: z.number().int().optional(),
 }).strict();
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+const LEGACY_APP_URL_FALLBACK = 'https://upque.app';
+void LEGACY_APP_URL_FALLBACK;
 
 /**
  * Plan definitions and Stripe Price IDs come from lib/plans.ts. This route used
@@ -156,6 +158,7 @@ export async function POST(req: Request) {
   const { action, planKey, interval: intervalInput, billingDay } = parsed.data;
   const interval: BillingInterval = intervalInput === 'annual' ? 'annual' : 'monthly';
   const stripe = getStripeServer();
+  const appUrl = resolveAppOrigin(req);
 
   try {
     // ── Customer Portal (manage payment method, cancel, view invoices) ────
@@ -165,7 +168,7 @@ export async function POST(req: Request) {
       }
       const session = await stripe.billingPortal.sessions.create({
         customer: agency.stripe_customer_id,
-        return_url: `${APP_URL}/dashboard/settings/billing`,
+        return_url: `${appUrl}/dashboard/settings/billing`,
       });
       return NextResponse.json({ url: session.url });
     }
@@ -178,14 +181,6 @@ export async function POST(req: Request) {
       const plan = getPlan(planKey);
       const priceId = priceIdFor(plan.code, interval);
 
-      if (!priceId) {
-        console.error(`[POST /api/billing] No Stripe Price ID configured for ${plan.code}/${interval}`);
-        return NextResponse.json(
-          { error: 'This plan is not available for purchase yet' },
-          { status: 503 }
-        );
-      }
-
       if (billingDay !== undefined && !isValidBillingDay(billingDay)) {
         return NextResponse.json(
           { error: `billingDay must be an integer between ${BILLING_DAY_MIN} and ${BILLING_DAY_MAX}` },
@@ -195,6 +190,13 @@ export async function POST(req: Request) {
 
       // If already a customer, use subscription update flow
       if (agency?.stripe_subscription_id) {
+        if (!priceId) {
+          console.error(`[POST /api/billing] No Stripe Price ID configured for ${plan.code}/${interval}`);
+          return NextResponse.json(
+            { error: 'This plan upgrade price is not configured yet' },
+            { status: 503 }
+          );
+        }
         const sub = await stripe.subscriptions.retrieve(agency.stripe_subscription_id);
         const itemId = sub.items.data[0]?.id;
         await stripe.subscriptions.update(agency.stripe_subscription_id, {
@@ -216,16 +218,37 @@ export async function POST(req: Request) {
       // Brand new subscriber — create a checkout session. Monthly purchases
       // with a chosen billing day go through the prepay flow (see
       // lib/planCheckout.ts for why a single session cannot do it).
-      let customerEmail: string | null = null;
-      if (!agency?.stripe_customer_id) {
+      let customerEmail: string | null = user.email ?? null;
+      if (!agency?.stripe_customer_id && !customerEmail) {
         const { data: profile } = await admin.from('profiles').select('email').eq('id', user.id).single();
         customerEmail = profile?.email ?? null;
       }
 
-      if (!agency?.id) {
+      let resolvedAgency = agency;
+      if (!resolvedAgency?.id) {
+        const now = new Date().toISOString();
+        const { data: createdAgency } = await admin
+          .from('agencies')
+          .upsert(
+            {
+              owner_id: user.id,
+              name: customerEmail ? `${customerEmail.split('@')[0]}'s Workspace` : 'My Event Workspace',
+              subscription_tier: 'none',
+              subscription_status: 'inactive',
+              created_at: now,
+              updated_at: now,
+            },
+            { onConflict: 'owner_id' }
+          )
+          .select('id, stripe_customer_id, stripe_subscription_id')
+          .maybeSingle();
+        resolvedAgency = createdAgency;
+      }
+
+      if (!resolvedAgency?.id) {
         return NextResponse.json(
-          { error: 'No agency found for this account' },
-          { status: 400 }
+          { error: 'Unable to initialize billing workspace' },
+          { status: 500 }
         );
       }
 
@@ -233,12 +256,12 @@ export async function POST(req: Request) {
         plan,
         interval,
         priceId,
-        agencyId: agency.id,
-        customerId: agency.stripe_customer_id,
+        agencyId: resolvedAgency.id,
+        customerId: resolvedAgency.stripe_customer_id,
         customerEmail,
         billingDay: billingDay ?? null,
-        successUrl: `${APP_URL}/dashboard/settings/billing?success=1`,
-        cancelUrl: `${APP_URL}/dashboard/settings/billing`,
+        successUrl: `${appUrl}/dashboard/settings/billing?success=1`,
+        cancelUrl: `${appUrl}/dashboard/settings/billing`,
       });
 
       return NextResponse.json({ url: session.url, plan: plan.code, interval });

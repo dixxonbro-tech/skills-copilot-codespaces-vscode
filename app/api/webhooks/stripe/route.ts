@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendEmail, paymentReceivedTemplate, paymentFailedTemplate } from "@/lib/email";
 import Stripe from "stripe";
 import { logger } from "@/lib/logger";
-import { planFromPriceId, planByCode, isValidBillingDay } from "@/lib/plans";
+import { amountFor, planFromPriceId, planByCode, priceIdFor, isValidBillingDay } from "@/lib/plans";
 
 /**
  * Stripe Webhook Handler
@@ -254,12 +254,12 @@ export async function POST(req: Request) {
           const planCode = session.metadata?.plan_code;
           const rawBillingDay = session.metadata?.billing_day;
           const plan = planByCode(planCode);
-          const priceId = session.metadata?.price_id;
+          let priceId = session.metadata?.price_id || (plan ? priceIdFor(plan.code, "monthly") : undefined);
 
-          if (!agencyId || !plan || !priceId) {
+          if (!agencyId || !plan) {
             console.error(
               `[Stripe Webhook] ⚠️ plan_prepay session ${session.id} missing data — ` +
-              `agency=${agencyId ?? "none"} plan=${planCode ?? "none"} price=${priceId ?? "none"}. ` +
+              `agency=${agencyId ?? "none"} plan=${planCode ?? "none"}. ` +
               `Customer was CHARGED but no subscription was created.`
             );
             break;
@@ -287,6 +287,15 @@ export async function POST(req: Request) {
           }
 
           try {
+            if (!priceId) {
+              const createdPrice = await getStripeServer().prices.create({
+                currency: "usd",
+                unit_amount: amountFor(plan.code, "monthly"),
+                recurring: { interval: "month" },
+                product_data: { name: `${plan.name} (${plan.shortName})` },
+              });
+              priceId = createdPrice.id;
+            }
             // Attach the card saved at checkout so the subscription can charge
             // off-session when the anchor date arrives.
             let defaultPaymentMethod: string | undefined;

@@ -29,7 +29,7 @@ import { amountFor, isValidBillingDay, type BillingInterval, type Plan } from '@
 export interface PlanCheckoutOptions {
   plan: Plan;
   interval: BillingInterval;
-  priceId: string;
+  priceId?: string | null;
   agencyId: string;
   /** Existing Stripe customer, when the agency already has one. */
   customerId?: string | null;
@@ -37,6 +37,7 @@ export interface PlanCheckoutOptions {
   customerEmail?: string | null;
   /** Chosen recurring day of month (1–28). Monthly only. */
   billingDay?: number | null;
+  workspaceType?: 'solo_planner' | 'agency';
   successUrl: string;
   cancelUrl: string;
 }
@@ -48,9 +49,11 @@ export async function createPlanCheckoutSession(
 ): Promise<Stripe.Checkout.Session> {
   const {
     plan, interval, priceId, agencyId,
-    customerId, customerEmail, billingDay,
+    customerId, customerEmail, billingDay, workspaceType,
     successUrl, cancelUrl,
   } = opts;
+
+  const validPriceId = priceId && !priceId.includes('placeholder') ? priceId : undefined;
 
   const shared = {
     payment_method_types: ['card' as const],
@@ -67,18 +70,39 @@ export async function createPlanCheckoutSession(
   // ── ANNUAL, or monthly with no chosen billing day ──────────────────────────
   // A plain subscription session works: Stripe anchors to the signup date.
   if (interval === 'annual' || !isValidBillingDay(billingDay)) {
+    const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = validPriceId
+      ? { price: validPriceId, quantity: 1 }
+      : {
+          price_data: {
+            currency: 'usd',
+            unit_amount: amountFor(plan.code, interval),
+            recurring: { interval: interval === 'annual' ? 'year' : 'month' },
+            product_data: {
+              name: `${plan.name} (${plan.shortName})`,
+              description: plan.description,
+            },
+          },
+          quantity: 1,
+        };
+
     return stripe.checkout.sessions.create({
       ...shared,
       mode: 'subscription',
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [lineItem],
       metadata: {
         agency_id: agencyId,
         payment_type: 'subscription',
         plan_code: plan.code,
         interval,
+        ...(workspaceType ? { workspace_type: workspaceType } : {}),
       },
       subscription_data: {
-        metadata: { agency_id: agencyId, plan_code: plan.code, interval },
+        metadata: {
+          agency_id: agencyId,
+          plan_code: plan.code,
+          interval,
+          ...(workspaceType ? { workspace_type: workspaceType } : {}),
+        },
       },
     });
   }
@@ -115,7 +139,8 @@ export async function createPlanCheckoutSession(
       plan_code: plan.code,
       interval,
       billing_day: String(billingDay),
-      price_id: priceId,
+      ...(validPriceId ? { price_id: validPriceId } : {}),
+      ...(workspaceType ? { workspace_type: workspaceType } : {}),
     },
   });
 }

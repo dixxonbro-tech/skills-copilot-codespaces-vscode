@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveTenantContext } from '@/lib/tenant';
-import { resolveSafeReturnUrl } from '@/lib/security';
+import { resolveAppOrigin, resolveSafeReturnUrl } from '@/lib/security';
 import { z } from 'zod';
 
 const invoiceSchema = z.object({
@@ -114,10 +114,8 @@ export async function POST(req: Request) {
     resolvedEmail = (clientEmail || undefined) ?? eventRecord?.client_email ?? undefined;
     resolvedName = (clientName || undefined) ?? eventRecord?.client_name ?? undefined;
 
-    const safeBase = resolveSafeReturnUrl(
-      returnUrl,
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'
-    ).replace(/\/$/, '');
+    const appOrigin = resolveAppOrigin(req);
+    const safeBase = resolveSafeReturnUrl(returnUrl, appOrigin, appOrigin).replace(/\/$/, '');
     const stripe = getStripeServer();
 
     const session = await stripe.checkout.sessions.create({

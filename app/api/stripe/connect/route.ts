@@ -12,8 +12,8 @@
 import { NextResponse } from 'next/server';
 import { createHmac } from 'node:crypto';
 import { resolveTenantContext } from '@/lib/tenant';
+import { resolveAppOrigin } from '@/lib/security';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
 const STRIPE_CLIENT_ID = process.env.STRIPE_CONNECT_CLIENT_ID ?? '';
 
 function stripeStateSecret(): string | null {
@@ -44,11 +44,12 @@ async function buildStripeConnectUrl(req: Request) {
   const sig = createHmac('sha256', secret).update(payload).digest('base64url');
   const state = `${payload}.${sig}`;
 
+  const appUrl = resolveAppOrigin(req);
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: STRIPE_CLIENT_ID,
     scope: 'read_write',
-    redirect_uri: `${APP_URL}/api/stripe/connect/callback`,
+    redirect_uri: `${appUrl}/api/stripe/connect/callback`,
     state,
     'suggested_capabilities[]': 'transfers',
   });

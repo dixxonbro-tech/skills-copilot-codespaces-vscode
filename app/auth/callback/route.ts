@@ -25,12 +25,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { resolveAppOrigin } from '@/lib/security';
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = resolveAppOrigin(request);
   const code = searchParams.get('code');
   // 'next' can come from the redirectTo query param we embed during signInWithOAuth
-  const next = searchParams.get('next') ?? '/dashboard';
+  const rawNext = searchParams.get('next') ?? '/dashboard';
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/dashboard';
 
   // In Student Pack (Appwrite + MongoDB) or Dev Bypass mode, Appwrite manages OAuth2 sessions
   // natively on the client/redirect target without needing a Supabase PKCE exchange.

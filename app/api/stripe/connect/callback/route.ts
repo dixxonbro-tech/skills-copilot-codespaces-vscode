@@ -13,8 +13,7 @@ import { NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+import { resolveAppOrigin } from '@/lib/security';
 
 function stripeStateSecret(): string {
   const secret = process.env.STRIPE_SECRET_KEY || process.env.ADMIN_VC_JWT_SECRET;
@@ -44,6 +43,7 @@ function verifyStripeConnectState(state: string): string | null {
 }
 
 export async function GET(req: Request) {
+  const appUrl = resolveAppOrigin(req);
   const { searchParams } = new URL(req.url);
   const code  = searchParams.get('code');
   const state = searchParams.get('state');
@@ -51,11 +51,11 @@ export async function GET(req: Request) {
 
   // User denied access
   if (error) {
-    return NextResponse.redirect(`${APP_URL}/dashboard/settings/stripe?error=denied`);
+    return NextResponse.redirect(`${appUrl}/dashboard/settings/stripe?error=denied`);
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(`${APP_URL}/dashboard/settings/stripe?error=invalid`);
+    return NextResponse.redirect(`${appUrl}/dashboard/settings/stripe?error=invalid`);
   }
 
   try {
@@ -84,9 +84,9 @@ export async function GET(req: Request) {
 
     if (dbError) throw new Error(dbError.message);
 
-    return NextResponse.redirect(`${APP_URL}/dashboard/settings/stripe?connected=1`);
+    return NextResponse.redirect(`${appUrl}/dashboard/settings/stripe?connected=1`);
   } catch (err) {
     console.error('[Stripe Connect Callback]', err);
-    return NextResponse.redirect(`${APP_URL}/dashboard/settings/stripe?error=failed`);
+    return NextResponse.redirect(`${appUrl}/dashboard/settings/stripe?error=failed`);
   }
 }

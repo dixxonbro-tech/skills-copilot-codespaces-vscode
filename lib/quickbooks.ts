@@ -7,6 +7,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { TenantIntegrationConfig } from './ique-orchestration';
+import { resolveAppOrigin } from './security';
 
 export interface QuickBooksAppCreds {
   clientId: string;
@@ -19,7 +20,7 @@ export function getQuickBooksAppCreds(): QuickBooksAppCreds | null {
   const clientId = process.env.QUICKBOOKS_CLIENT_ID || '';
   const clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET || '';
   if (!clientId || !clientSecret) return null;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://upque.app';
+  const appUrl = resolveAppOrigin();
   return {
     clientId,
     clientSecret,

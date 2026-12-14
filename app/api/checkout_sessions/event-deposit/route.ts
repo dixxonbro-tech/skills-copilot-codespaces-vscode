@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStripeServer } from '@/lib/stripe';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { resolveTenantContext } from '@/lib/tenant';
-import { resolveSafeReturnUrl } from '@/lib/security';
+import { resolveAppOrigin, resolveSafeReturnUrl } from '@/lib/security';
 import { z } from 'zod';
 
 const depositSchema = z.object({
@@ -76,10 +76,8 @@ export async function POST(req: Request) {
     const resolvedName = String(ev.name || parsed.data.eventName || 'Event');
     const resolvedEmail = ev.client_email ? String(ev.client_email) : parsed.data.clientEmail || undefined;
 
-    const resolvedBase = resolveSafeReturnUrl(
-      returnUrl,
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://upque.app'
-    ).replace(/\/$/, '');
+    const appOrigin = resolveAppOrigin(req);
+    const resolvedBase = resolveSafeReturnUrl(returnUrl, appOrigin, appOrigin).replace(/\/$/, '');
     const successUrl = `${resolvedBase}/dashboard/events?deposit=success&event=${eventId}`;
     const cancelUrl = `${resolvedBase}/dashboard/events?deposit=canceled&event=${eventId}`;
 

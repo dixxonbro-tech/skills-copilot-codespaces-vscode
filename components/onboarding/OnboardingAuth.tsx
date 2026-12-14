@@ -16,11 +16,21 @@ import { getOAuthCallbackUrl } from '@/lib/authUrls';
 
 interface OnboardingAuthProps {
   onComplete: () => void;
+  embedded?: boolean;
+  selectedSummary?: string | null;
+  onBeforeOAuth?: () => void;
+  ctaLabel?: string;
 }
 
 type AuthMode = 'signup' | 'signin';
 
-export default function OnboardingAuth({ onComplete }: OnboardingAuthProps) {
+export default function OnboardingAuth({
+  onComplete,
+  embedded = false,
+  selectedSummary,
+  onBeforeOAuth,
+  ctaLabel,
+}: OnboardingAuthProps) {
   const [mode, setMode] = useState<AuthMode>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,10 +45,10 @@ export default function OnboardingAuth({ onComplete }: OnboardingAuthProps) {
     setGoogleLoading(true);
     setError(null);
     try {
-      // Embed the post-auth destination as a query param on the callback URL.
-      // The server-side Route Handler at /auth/callback reads ?next= and redirects
-      // there after exchanging the PKCE code. This replaces the localStorage approach
-      // which doesn't work with server-side Route Handlers.
+      onBeforeOAuth?.();
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('upque_auth_next', '/onboarding');
+      }
       const callbackUrl = `${getOAuthCallbackUrl()}?next=/onboarding`;
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -131,20 +141,24 @@ export default function OnboardingAuth({ onComplete }: OnboardingAuthProps) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="w-full max-w-md mx-auto py-4"
+      className={embedded ? 'w-full' : 'w-full max-w-md mx-auto py-4'}
     >
       {/* Header */}
-      <div className="text-center mb-8">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/25">
-          <LogoIcon className="w-6 h-6 text-white" />
-        </div>
-        <h2 className="text-3xl font-bold text-white tracking-tight">
+      <div className={embedded ? 'text-center mb-6' : 'text-center mb-8'}>
+        {!embedded && (
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/25">
+            <LogoIcon className="w-6 h-6 text-white" />
+          </div>
+        )}
+        <h2 className={embedded ? 'text-2xl font-bold text-white tracking-tight' : 'text-3xl font-bold text-white tracking-tight'}>
           {mode === 'signup' ? 'Create your account' : 'Welcome back'}
         </h2>
         <p className="text-zinc-400 mt-1.5 text-sm">
-          {mode === 'signup'
-            ? 'Set up your upQue workspace in minutes.'
-            : 'Sign in to continue your setup.'}
+          {selectedSummary
+            ? selectedSummary
+            : mode === 'signup'
+              ? 'Sign up to lock in your plan and proceed to secure checkout.'
+              : 'Sign in to continue to checkout.'}
         </p>
       </div>
 
@@ -239,7 +253,11 @@ export default function OnboardingAuth({ onComplete }: OnboardingAuthProps) {
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <>
-              <span>{mode === 'signup' ? 'Create Account' : 'Sign In'}</span>
+              <span>
+                {mode === 'signup'
+                  ? (ctaLabel ?? 'Create Account & Continue to Payment')
+                  : 'Sign In & Continue'}
+              </span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </>
           )}

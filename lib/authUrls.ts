@@ -36,13 +36,23 @@
  *   (optional preview) https://*-<vercel-team-slug>.vercel.app/**
  */
 
+function sanitizeEnvOrigin(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    if (/(^|\.)zyntune\./i.test(parsed.hostname)) return '';
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
 /** Returns the canonical site origin, never trailing-slash. */
 export function getSiteUrl(): string {
-  const envUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    ''
-  ).replace(/\/+$/, '');
+  const envUrl =
+    sanitizeEnvOrigin(process.env.NEXT_PUBLIC_SITE_URL) ||
+    sanitizeEnvOrigin(process.env.NEXT_PUBLIC_APP_URL);
 
   // Server-side (SSR / Server Actions / API routes)
   if (typeof window === 'undefined') {

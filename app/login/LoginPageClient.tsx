@@ -9,7 +9,7 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { BrandName } from '@/components/ui/BrandName';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -31,9 +31,16 @@ export default function LoginPageClient() {
   const searchParams = useSearchParams();
   const roleParam = searchParams.get('role');
   const nextParam  = searchParams.get('next') ?? '';
+  const modeParam  = searchParams.get('mode');
 
   const [stage, setStage] = useState<Stage>(roleParam === 'client' ? 'form' : 'role-select');
   const [role, setRole] = useState<Role>(roleParam === 'client' ? 'client' : 'planner');
+
+  useEffect(() => {
+    if (modeParam === 'signup') {
+      router.replace('/onboarding');
+    }
+  }, [modeParam, router]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -93,15 +100,19 @@ export default function LoginPageClient() {
       const userId = data.user?.id;
       if (!userId) { clearTimeout(safetyTimer); setError('Auth failed.'); setLoading(false); return; }
 
-      // Role validation (non-blocking — 3s timeout)
+      // Role & onboarding validation (non-blocking — 3s timeout)
       let userRole = '';
+      let onboardingCompleted: boolean | undefined;
       try {
         const result = await Promise.race([
-          supabase.from('profiles').select('role').eq('id', userId).single(),
+          supabase.from('profiles').select('role, onboarding_completed').eq('id', userId).single(),
           new Promise<null>((r) => setTimeout(() => r(null), 3000)),
         ]);
-        if (result && 'data' in result && result.data?.role) {
-          userRole = result.data.role as string;
+        if (result && 'data' in result && result.data) {
+          if (result.data.role) userRole = result.data.role as string;
+          if (typeof result.data.onboarding_completed === 'boolean') {
+            onboardingCompleted = result.data.onboarding_completed;
+          }
         }
       } catch { /* non-blocking */ }
 
@@ -119,6 +130,10 @@ export default function LoginPageClient() {
       clearTimeout(safetyTimer);
       isMounted.current = false;
       setLoading(false);
+      if (role === 'planner' && (!userRole || (userRole === 'Mastermind' && onboardingCompleted === false))) {
+        router.replace('/onboarding');
+        return;
+      }
       router.replace(getRedirect());
     } catch {
       clearTimeout(safetyTimer);
@@ -235,12 +250,17 @@ export default function LoginPageClient() {
                 <DevDemoLoginButton nextUrl={nextParam} />
               </div>
 
-              <p className="mt-8 text-center text-[13px] text-white/25">
-                New to upQue?{' '}
-                <Link href="/onboarding" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
-                  Get started free
+              <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <span className="text-[13px] text-white/40">New to upQue?</span>
+                <Link
+                  href="/onboarding"
+                  id="login-signup-cta"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-indigo-600/90 to-violet-600/90 hover:from-indigo-500 hover:to-violet-500 text-white text-[13px] font-semibold shadow-md shadow-indigo-500/20 transition-all"
+                >
+                  <span>Sign Up &amp; Pick a Plan</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-              </p>
+              </div>
             </motion.div>
           )}
 
@@ -364,10 +384,10 @@ export default function LoginPageClient() {
               </div>
 
               {role === 'planner' && (
-                <p className="mt-6 text-center text-[13px] text-white/25">
-                  New to upQue?{' '}
-                  <Link href="/onboarding" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
-                    Get started free
+                <p className="mt-6 text-center text-[13px] text-white/40">
+                  Don&apos;t have an account?{' '}
+                  <Link href="/onboarding" id="login-form-signup-link" className="text-violet-400 hover:text-violet-300 font-semibold transition-colors">
+                    Sign Up →
                   </Link>
                 </p>
               )}
