@@ -123,6 +123,8 @@ interface UserState {
   setUserEmail: (email: string | null) => void;
   role: UserRole;
   setRole: (role: UserRole) => void;
+  isDevSandbox: boolean;
+  setIsDevSandbox: (isDevSandbox: boolean) => void;
 }
 
 interface AgencyState {
@@ -248,6 +250,8 @@ export const useAppStore = create<AppState>()(
       setUserEmail: (userEmail) => set({ userEmail }),
       role: 'Mastermind',
       setRole: (role) => set({ role }),
+      isDevSandbox: false,
+      setIsDevSandbox: (isDevSandbox) => set({ isDevSandbox }),
 
       // Agency state
       agencyId: null,
@@ -346,6 +350,7 @@ export const useAppStore = create<AppState>()(
           userName: null,
           userEmail: null,
           role: 'Mastermind',
+          isDevSandbox: false,
           agencyId: null,
           agencyName: null,
           subscriptionTier: 'none',
@@ -376,6 +381,7 @@ export const useAppStore = create<AppState>()(
         userName: state.userName,
         userEmail: state.userEmail,
         role: state.role,
+        isDevSandbox: state.isDevSandbox,
         agencyId: state.agencyId,
         agencyName: state.agencyName,
         subscriptionTier: state.subscriptionTier,

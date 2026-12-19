@@ -25,10 +25,36 @@ interface ProfileSheetProps {
   onClose: () => void;
 }
 
+const PROFILE_ROLES: UserRole[] = ['Mastermind', 'Coordinator', 'DJ', 'Client', 'Vendor'];
+const IS_DEV =
+  process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+
 export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   const router = useRouter();
-  const { role, userName, userEmail, agencyName, addToast, resetSessionState } = useAppStore();
+  const { role, setRole, isDevSandbox, userName, userEmail, agencyName, addToast, resetSessionState } = useAppStore();
   const rc = ROLE_COLORS[role];
+
+  const handleSwitchProfile = async (nextRole: UserRole) => {
+    setRole(nextRole);
+    if (isDevSandbox) {
+      try {
+        const { data: { session } } = await getSupabase().auth.getSession();
+        if (session?.access_token) {
+          await fetch('/api/onboarding/dev-role', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ role: nextRole }),
+          });
+        }
+      } catch {
+        // non-blocking
+      }
+    }
+    onClose();
+  };
 
   const resolvedName = userName?.trim() || userEmail?.split('@')[0] || 'Account';
   const initials = resolvedName
@@ -142,8 +168,31 @@ export default function ProfileSheet({ open, onClose }: ProfileSheetProps) {
               ))}
             </nav>
 
-            {/* Member info + logout */}
+            {/* Member info + developer profile switcher + logout */}
             <div className="px-6 py-5 border-t border-white/10 space-y-4">
+              {(isDevSandbox || IS_DEV) && (
+                <div className="space-y-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                    Developer Sandbox Profile
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PROFILE_ROLES.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => void handleSwitchProfile(r)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                          role === r
+                            ? 'bg-indigo-600 border-indigo-500 text-white'
+                            : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="text-[10px] text-zinc-500 space-y-1">
                 <p>Workspace: <span className="text-zinc-300">{agencyName || 'Personal Workspace'}</span></p>
               </div>

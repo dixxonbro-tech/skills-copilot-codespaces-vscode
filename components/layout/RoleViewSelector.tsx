@@ -6,6 +6,7 @@ import {
   Crown, Users, Music2, UserRound, Truck, ChevronDown, Eye,
 } from 'lucide-react';
 import { useAppStore, UserRole } from '@/lib/store';
+import { getSupabase } from '@/lib/supabase';
 
 /* ── Role metadata ─────────────────────────────────────────────────────────── */
 const ROLES: {
@@ -76,16 +77,18 @@ const ROLES: {
   },
 ];
 
-const IS_DEV = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+const IS_DEV =
+  process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
 
 export default function RoleViewSelector() {
-  const { role, setRole } = useAppStore();
+  const { role, setRole, isDevSandbox } = useAppStore();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const enabled = IS_DEV || isDevSandbox;
 
   // All hooks must be called before any conditional returns (Rules of Hooks)
   useEffect(() => {
-    if (!IS_DEV) return;
+    if (!enabled) return;
     function handleOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
@@ -93,16 +96,33 @@ export default function RoleViewSelector() {
     }
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+  }, [enabled]);
 
-  // In production (DEV_BYPASS off) this component is not rendered
-  if (!IS_DEV) return null;
+  // Hidden for non-developer production accounts
+  if (!enabled) return null;
 
   const current = ROLES.find((r) => r.role === role) ?? ROLES[0];
 
-  function select(r: UserRole) {
+  async function select(r: UserRole) {
     setRole(r);
     setOpen(false);
+    if (isDevSandbox) {
+      try {
+        const { data: { session } } = await getSupabase().auth.getSession();
+        if (session?.access_token) {
+          await fetch('/api/onboarding/dev-role', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ role: r }),
+          });
+        }
+      } catch {
+        // non-blocking
+      }
+    }
   }
 
   return (
@@ -135,7 +155,7 @@ export default function RoleViewSelector() {
         {/* Dev badge */}
         <span className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[9px] font-bold text-amber-400 uppercase tracking-widest">
           <Eye className="w-2.5 h-2.5" />
-          Preview
+          {isDevSandbox ? 'Dev Sandbox' : 'Preview'}
         </span>
 
         <ChevronDown
@@ -159,10 +179,12 @@ export default function RoleViewSelector() {
               <div className="px-4 pt-4 pb-3 border-b border-white/[0.06]">
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-[0.12em] flex items-center gap-1.5">
                   <Eye className="w-3 h-3" />
-                  Role View Preview
+                  Switch Profile View
                 </p>
                 <p className="text-[12px] text-zinc-400 mt-1">
-                  Toggle between role perspectives. Auth is bypassed in dev.
+                  {isDevSandbox
+                    ? 'Toggle between developer sandbox role perspectives.'
+                    : 'Toggle between role perspectives. Auth is bypassed in dev.'}
                 </p>
               </div>
 

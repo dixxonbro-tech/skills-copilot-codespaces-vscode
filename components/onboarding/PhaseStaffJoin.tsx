@@ -2,25 +2,29 @@
 
 import { useState } from 'react';
 import { Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { UserRole } from '@/lib/store';
+import { UserRole, useAppStore } from '@/lib/store';
 import { completeOnboarding } from '@/app/actions/onboarding';
-import { useAppStore } from '@/lib/store';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 
 const STAFF_ROLES: { id: UserRole; label: string; desc: string }[] = [
+  { id: 'Mastermind', label: 'Mastermind (Owner)', desc: 'Full developer & agency dashboard, settings, billing, and automations.' },
   { id: 'Coordinator', label: 'Coordinator', desc: 'Manage events, clients, and day-of timelines.' },
   { id: 'DJ', label: 'DJ / Talent', desc: 'Access setlists, run-of-shows, and equipment lists.' },
   { id: 'Vendor', label: 'Vendor', desc: 'View delivery schedules and upload requirements.' },
   { id: 'Client', label: 'Client', desc: 'Client portal view for approvals and chat.' },
 ];
 
-export default function PhaseStaffJoin() {
-  const router = useRouter();
-  const { setRole, setLiteMode } = useAppStore();
+interface PhaseStaffJoinProps {
+  initialCode?: string;
+}
 
-  const [inviteCode, setInviteCode] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('Coordinator');
+export default function PhaseStaffJoin({ initialCode = '' }: PhaseStaffJoinProps) {
+  const router = useRouter();
+  const { setRole, setLiteMode, setIsDevSandbox, setAgencyId, setAgencyName } = useAppStore();
+
+  const [inviteCode, setInviteCode] = useState(initialCode.trim().toUpperCase());
+  const [selectedRole, setSelectedRole] = useState<UserRole>('Mastermind');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +40,7 @@ export default function PhaseStaffJoin() {
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      
+
       const result = await completeOnboarding(
         'staff',
         session?.access_token ?? undefined,
@@ -48,6 +52,9 @@ export default function PhaseStaffJoin() {
         const verifiedRole = (result.role as UserRole | undefined) ?? selectedRole;
         setRole(verifiedRole);
         setLiteMode(false);
+        setIsDevSandbox(Boolean(result.isDevSandbox));
+        if (result.agencyId) setAgencyId(result.agencyId);
+        if (result.agencyName) setAgencyName(result.agencyName);
         router.replace('/dashboard');
       } else if (result?.message) {
         setError(result.message);
@@ -63,7 +70,9 @@ export default function PhaseStaffJoin() {
     <div className="w-full max-w-2xl mx-auto py-10">
       <div className="text-center mb-10">
         <h2 className="text-3xl font-black text-white tracking-tight">Join a Team</h2>
-        <p className="text-zinc-400 mt-2">Enter your invite code to link with your agency.</p>
+        <p className="text-zinc-400 mt-2">
+          Enter your invite code (or developer sandbox invite code) to link with a workspace.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
@@ -73,15 +82,17 @@ export default function PhaseStaffJoin() {
             type="text"
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            placeholder="e.g. DEMO-123"
-            className="w-full h-12 px-4 rounded-xl border border-white/10 bg-white/5 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 uppercase"
+            placeholder="e.g. UQ-XXXXXXXX or Developer Code"
+            className="w-full h-12 px-4 rounded-xl border border-white/10 bg-white/5 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 uppercase font-mono tracking-wider"
             required
           />
-          <p className="text-xs text-zinc-500">For testing, you can enter any code here (e.g. &ldquo;DEMO&rdquo;).</p>
+          <p className="text-xs text-zinc-500">
+            Single-use staff codes lock to your invited role; multi-use developer sandbox codes let you switch between all 5 profile views inside the dashboard.
+          </p>
         </div>
 
         <div className="space-y-4">
-          <label className="text-sm font-semibold text-zinc-300">Select Role (For Testing)</label>
+          <label className="text-sm font-semibold text-zinc-300">Starting Profile View</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {STAFF_ROLES.map((role) => {
               const isSelected = selectedRole === role.id;

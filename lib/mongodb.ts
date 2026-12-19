@@ -1010,10 +1010,21 @@ export async function resolveIQueTenant(
     let rawRole: string | null = profileRole;
     let staffPermission: StaffPermission = 'event_editor';
 
-    const ownedAgency = await db.collection('agencies').findOne({ owner_id: user.id });
+    const isDevSandboxProfile =
+      profile?.dev_sandbox === true && profile?.agency_id === 'dev-sandbox-upque';
+
+    const ownedAgency = isDevSandboxProfile
+      ? null
+      : await db.collection('agencies').findOne({ owner_id: user.id });
     if (ownedAgency) {
       agencyId = String(ownedAgency.id ?? ownedAgency._id);
       isOwner = true;
+    } else if (isDevSandboxProfile) {
+      agencyId = 'dev-sandbox-upque';
+      ownerId = 'dev-sandbox-owner';
+      rawRole = profileRole ?? 'Mastermind';
+      isOwner = rawRole === 'Mastermind';
+      staffPermission = rawRole === 'Mastermind' || rawRole === 'Coordinator' ? 'event_editor' : 'view_only';
     } else {
       const assignmentFilter: Record<string, unknown> = {
         $or: [{ staff_id: user.id }, { user_id: user.id }, ...(emailRe ? [{ email: emailRe }] : [])],

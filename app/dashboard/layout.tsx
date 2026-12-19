@@ -42,7 +42,7 @@ function useDebounce<T>(value: T, delay: number): T {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const isDevBypass =
     process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
-  const { role, agencyName, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setUserName, setUserEmail, setAgencyId } = useAppStore();
+  const { role, agencyName, isOnline, lastSyncedAt, openTaskModal, setAutomationPanelOpen, iQueAutomations, toggleSection, toggleAutomation, setRole, setLiteMode, setUserId, setUserName, setUserEmail, setAgencyId, setAgencyName, setIsDevSandbox } = useAppStore();
   const { mode: viewportMode, isManualOverride, setMode: setViewportMode, taskbarHidden } = useViewportMode();
   const [authReady, setAuthReady] = useState(isDevBypass);
   const [displayName, setDisplayName] = useState(isDevBypass ? 'Planner' : '');
@@ -70,6 +70,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setUserId('dev-user-00000000-0000-0000-0000-000000000000');
       setRole('Mastermind' as import('@/lib/store').UserRole);
       setLiteMode(false);
+      setIsDevSandbox(true);
       return;
     }
 
@@ -112,7 +113,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // Fetch the user's real profile to get their role + workspace settings
         const { data: profile, error } = await supabase
           .from('profiles')
-          .select('role, workspace_type, agency_id, onboarding_completed')
+          .select('role, workspace_type, agency_id, onboarding_completed, dev_sandbox')
           .eq('id', session.user.id)
           .single();
 
@@ -162,6 +163,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
         if (profile?.agency_id) {
           setAgencyId(profile.agency_id);
+        }
+        const sandboxFlag = Boolean(
+          profile?.dev_sandbox || profile?.agency_id === 'dev-sandbox-upque'
+        );
+        setIsDevSandbox(sandboxFlag);
+        if (sandboxFlag) {
+          setAgencyName('upQue Developer Studio');
         }
       } catch (err) {
         console.error('[Dashboard] Auth hydration error:', err);
@@ -489,8 +497,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
 
-            {/* Role View Selector — hidden on mobile */}
-            <div className="hidden lg:block">
+            {/* Role / Profile Selector — rendered when DEV_BYPASS or Developer Sandbox is active */}
+            <div>
               <RoleViewSelector />
             </div>
 

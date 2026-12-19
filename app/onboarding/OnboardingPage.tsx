@@ -171,16 +171,7 @@ export default function OnboardingPage() {
 
       if (cancelled) return;
 
-      if (profile?.onboarding_completed || (profile?.role && profile.role !== 'Mastermind')) {
-        router.replace('/dashboard');
-        return;
-      }
-
-      const hasActivePaidSub =
-        Boolean(agency?.subscription_status === 'active' || agency?.subscription_status === 'trialing') &&
-        Boolean(agency?.subscription_tier && agency.subscription_tier !== 'none');
-
-      // Invited staff flow takes precedence if ?code= or stored flag exists
+      // Invited staff flow takes precedence (even if developer previously completed onboarding)
       const hadPendingStaff =
         Boolean(codeParam) ||
         (typeof window !== 'undefined' && localStorage.getItem(PENDING_STAFF_JOIN_KEY) === '1');
@@ -191,6 +182,15 @@ export default function OnboardingPage() {
         setAuthChecked(true);
         return;
       }
+
+      if (profile?.onboarding_completed || (profile?.role && profile.role !== 'Mastermind')) {
+        router.replace('/dashboard');
+        return;
+      }
+
+      const hasActivePaidSub =
+        Boolean(agency?.subscription_status === 'active' || agency?.subscription_status === 'trialing') &&
+        Boolean(agency?.subscription_tier && agency.subscription_tier !== 'none');
 
       // Paid users advance directly to inserting their Profile & Agency info
       if (paidParam || stepParam === 'profile' || hasActivePaidSub) {
@@ -610,7 +610,7 @@ export default function OnboardingPage() {
                 />
               </div>
             ) : (
-              <PhaseStaffJoin />
+              <PhaseStaffJoin initialCode={codeParam ?? ''} />
             )}
           </motion.div>
         )}

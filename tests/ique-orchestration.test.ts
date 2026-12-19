@@ -37,6 +37,8 @@ import { buildMongoFilter } from '@/lib/mongodb';
 import { GET as templatesGET } from '@/app/api/templates/route';
 import { POST as staffInvitePOST } from '@/app/api/staff/invite/route';
 import { POST as checkoutPOST } from '@/app/api/checkout_sessions/route';
+import { POST as devRolePOST } from '@/app/api/onboarding/dev-role/route';
+import { completeOnboarding } from '@/app/actions/onboarding';
 
 type Doc = Record<string, unknown>;
 
@@ -920,6 +922,85 @@ test('resolveAppOrigin strips retired zyntune.site env URLs and checkout auto-pr
     if (originalStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = originalStripeKey;
     void originalNodeEnv;
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Multi-use developer invite code UQ-DEV-8472-HUB allows multiple users to join dev sandbox and switch profile roles', async () => {
+  const { db } = createMemoryDb({
+    agencies: [
+      { id: 'agency_cust', owner_id: 'cust_owner_1', name: 'Real Customer Agency', subscription_tier: 'A1', subscription_status: 'active' },
+    ],
+    profiles: [
+      { id: 'cust_user_1', email: 'cust@example.com', role: 'Mastermind', agency_id: 'agency_cust' },
+    ],
+    staff: [],
+    events: [],
+  });
+
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+
+  try {
+    // 1. First developer redeems UQ-DEV-8472-HUB as Mastermind
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'dev_u1', email: 'ian@upque.app' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const join1 = await completeOnboarding('staff', 'jwt-dev-1', 'Mastermind', 'UQ-DEV-8472-HUB');
+    assert.equal(join1.success, true);
+    assert.equal(join1.isDevSandbox, true);
+    assert.equal(join1.agencyId, 'dev-sandbox-upque');
+    assert.equal(join1.role, 'Mastermind');
+
+    // 2. Second developer (or same code reused) redeems UQ-DEV-8472-HUB as DJ
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'dev_u2', email: 'agent@upque.app' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const join2 = await completeOnboarding('staff', 'jwt-dev-2', 'DJ', 'uq-dev-8472-hub');
+    assert.equal(join2.success, true);
+    assert.equal(join2.isDevSandbox, true);
+    assert.equal(join2.agencyId, 'dev-sandbox-upque');
+    assert.equal(join2.role, 'DJ');
+
+    // 3. Sandbox member can switch profile views via /api/onboarding/dev-role and resolveIQueTenant respects it
+    const switchRes = await devRolePOST(
+      new NextRequest('https://upque.app/api/onboarding/dev-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jwt-dev-2' },
+        body: JSON.stringify({ role: 'Client' }),
+      })
+    );
+    assert.equal(switchRes.status, 200);
+    const tenantAfter = await resolveIQueTenant({ id: 'dev_u2', email: 'agent@upque.app' }, null, db as unknown as Db);
+    assert.equal(tenantAfter.agencyId, 'dev-sandbox-upque');
+    assert.equal(tenantAfter.userRole, 'Client');
+
+    // 4. Non-sandbox customer account cannot use /api/onboarding/dev-role (403 Forbidden)
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'cust_user_1', email: 'cust@example.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const blockedSwitch = await devRolePOST(
+      new NextRequest('https://upque.app/api/onboarding/dev-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer cust-jwt' },
+        body: JSON.stringify({ role: 'Coordinator' }),
+      })
+    );
+    assert.equal(blockedSwitch.status, 403);
+  } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;
     globalThis.__upqueTestDb = undefined;

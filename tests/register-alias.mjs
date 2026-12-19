@@ -28,9 +28,9 @@ export async function resolve(specifier, context, nextResolve) {
     const resolved = tryResolveTs(path.resolve(root, specifier.slice(2)));
     if (resolved) return { url: resolved, shortCircuit: true };
   }
-  if (specifier === 'next/server') {
-    const nextSrv = path.resolve(root, 'node_modules/next/server.js');
-    return { url: pathToFileURL(nextSrv).href, shortCircuit: true };
+  if (specifier === 'next/server' || specifier === 'next/cache') {
+    const nextFile = path.resolve(root, 'node_modules', specifier + '.js');
+    return { url: pathToFileURL(nextFile).href, shortCircuit: true };
   }
   if ((specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.startsWith('file:')) {
     const parentDir = path.dirname(fileURLToPath(context.parentURL));
