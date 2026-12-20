@@ -42,7 +42,7 @@
     "eslint-config-next": "16.3.1",
     "pg": "^8.22.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "allowScripts": {
     "sharp@0.34.5": true,
