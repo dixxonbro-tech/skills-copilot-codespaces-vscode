@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -20,6 +20,10 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useAppStore } from '@/lib/store';
 import { useViewportMode } from '@/components/layout/ViewportModeProvider';
 import { supabase } from '@/lib/supabase';
+import { isDemoHost } from '@/lib/demo-data';
+import { generateIQueDemoResponse } from '@/lib/ique-demo';
+
+const emptySubscribe = () => () => {};
 
 interface WorkspaceFile {
   name: string;
@@ -58,6 +62,11 @@ export default function IQue() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const canUseWorkspace = role === 'Mastermind' || role === 'Coordinator';
+  const isDemoSite = useSyncExternalStore(
+    emptySubscribe,
+    () => isDemoHost(window.location.hostname),
+    () => false
+  );
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -154,6 +163,21 @@ export default function IQue() {
     try {
       const history = [...messages, userMsg].map(m => ({ from: m.from, text: m.text }));
       const { data: { session } } = await supabase.auth.getSession();
+      if (isDemoSite || (!session?.access_token && typeof window !== 'undefined' && isDemoHost(window.location.hostname))) {
+        const previewReply = generateIQueDemoResponse({
+          message: text,
+          role,
+          engineMode: activeEngine,
+          pathname,
+        });
+        setMessages(prev =>
+          prev.map(m =>
+            m.id === iQueId ? { ...m, text: previewReply, streaming: false, stepLabel: undefined } : m
+          )
+        );
+        return;
+      }
+
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (session?.access_token) {
         headers.Authorization = `Bearer ${session.access_token}`;
@@ -285,7 +309,7 @@ export default function IQue() {
     } finally {
       setLoading(false);
     }
-  }, [message, messages, loading, pathname, role, activeEventId, canUseWorkspace, engineMode]);
+  }, [message, messages, loading, pathname, role, activeEventId, canUseWorkspace, engineMode, isDemoSite]);
 
   const hasMessages = messages.length > 0;
 
@@ -318,9 +342,18 @@ export default function IQue() {
                     <LogoIcon className="w-full h-full object-cover" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-white">iQue</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-xs font-bold text-white">iQue</h3>
+                      {isDemoSite && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider text-amber-300">
+                          Demo Mode
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[10px] text-zinc-400 font-medium">
-                      {engineMode === 'workspace' && canUseWorkspace
+                      {isDemoSite
+                        ? 'Paid Capabilities Preview (Read-Only)'
+                        : engineMode === 'workspace' && canUseWorkspace
                         ? 'Antigravity Sandbox Workspace'
                         : 'Your AI Event Expert'}
                     </p>
@@ -390,94 +423,139 @@ export default function IQue() {
                     <LogoIcon className="w-full h-full object-cover" />
                   </div>
                   <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl rounded-tl-sm p-3 text-xs text-zinc-200">
-                    <p>Hello! 👋 I&apos;m <strong>iQue</strong>, your AI event expert.</p>
-                    <ul className="mt-2 space-y-1 text-[11px] text-zinc-400">
-                      <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Generating ROS schedules</li>
-                      <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Drafting client contracts</li>
-                      <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Managing vendor budgets</li>
-                      <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Automating task assignment</li>
-                    </ul>
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      <button
-                        onClick={() => openTaskModal(null, 'Todo')}
-                        className="px-2.5 py-1 bg-indigo-500/20 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300 hover:bg-indigo-500/30 transition-all flex items-center gap-1"
-                      >
-                        <Plus className="w-3 h-3" /> Create Task
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setMessage(
-                            engineMode === 'workspace'
-                              ? 'Create an Adobe PDF Run of Show packet for my upcoming event.'
-                              : 'Draft a professional event coordination contract template.'
-                          )
-                        }
-                        className="px-2.5 py-1 bg-purple-500/20 border border-purple-500/30 rounded-lg text-[10px] font-bold text-purple-300 hover:bg-purple-500/30 transition-all flex items-center gap-1"
-                      >
-                        <FileText className="w-3 h-3" />
-                        {engineMode === 'workspace' ? 'Build ROS PDF' : 'Draft Contract'}
-                      </button>
-                      {engineMode === 'workspace' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMessage(
-                                'Create a printable Event Flyer for our flagship upcoming event with midnight gold styling.'
-                              )
-                            }
-                            className="px-2.5 py-1 bg-amber-500/20 border border-amber-500/30 rounded-lg text-[10px] font-bold text-amber-300 hover:bg-amber-500/30 transition-all flex items-center gap-1"
+                    {isDemoSite ? (
+                      <>
+                        <p>
+                          Hello! 👋 I&apos;m <strong>iQue</strong> in <strong>Demo Mode</strong>.
+                        </p>
+                        <p className="mt-1.5 text-[11px] text-zinc-300 leading-relaxed">
+                          Here in the sandbox I&apos;m limited to describing what I can execute for you in the real paid versions on{' '}
+                          <a
+                            href="https://upque.app/onboarding"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-300 underline hover:text-white"
                           >
-                            <Sparkles className="w-3 h-3" /> Event Flyer
+                            upque.app
+                          </a>
+                          :
+                        </p>
+                        <ul className="mt-2 space-y-1 text-[11px] text-zinc-400">
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Workspace PDF, Word, PPTX, Chart &amp; Flyer exports</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Live Run of Show &amp; cascade delay alerts</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Stripe/PayPal links &amp; change-order billing</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Vendor COI chasers &amp; crew shift sweeps</li>
+                        </ul>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {[
+                            ['Workspace PDFs & Docs', 'What PDF, Word, PowerPoint, chart, flyer, and printable tools does iQ Workspace run in the paid version?'],
+                            ['ROS & Delays', 'How does iQ manage Run of Show schedules and cascade delays?'],
+                            ['Payments & Margin', 'How does iQ handle budgets, payment links, and change orders?'],
+                            ['Vendors & Crew', 'How does iQ chase COIs, schedule staff, and sync the DJ Booth?'],
+                          ].map(([label, prompt]) => (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => setMessage(prompt)}
+                              className="px-2.5 py-1 bg-amber-500/15 border border-amber-500/25 rounded-lg text-[10px] font-bold text-amber-200 hover:bg-amber-500/25 transition-all"
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p>Hello! 👋 I&apos;m <strong>iQue</strong>, your AI event expert.</p>
+                        <ul className="mt-2 space-y-1 text-[11px] text-zinc-400">
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Generating ROS schedules</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Drafting client contracts</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Managing vendor budgets</li>
+                          <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-indigo-400" /> Automating task assignment</li>
+                        </ul>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          <button
+                            onClick={() => openTaskModal(null, 'Todo')}
+                            className="px-2.5 py-1 bg-indigo-500/20 border border-indigo-500/30 rounded-lg text-[10px] font-bold text-indigo-300 hover:bg-indigo-500/30 transition-all flex items-center gap-1"
+                          >
+                            <Plus className="w-3 h-3" /> Create Task
                           </button>
                           <button
                             type="button"
                             onClick={() =>
                               setMessage(
-                                'Create a PowerPoint presentation deck summarizing the event vision, timeline, and budget tiers.'
+                                engineMode === 'workspace'
+                                  ? 'Create an Adobe PDF Run of Show packet for my upcoming event.'
+                                  : 'Draft a professional event coordination contract template.'
                               )
                             }
-                            className="px-2.5 py-1 bg-rose-500/20 border border-rose-500/30 rounded-lg text-[10px] font-bold text-rose-300 hover:bg-rose-500/30 transition-all flex items-center gap-1"
+                            className="px-2.5 py-1 bg-purple-500/20 border border-purple-500/30 rounded-lg text-[10px] font-bold text-purple-300 hover:bg-purple-500/30 transition-all flex items-center gap-1"
                           >
-                            <Terminal className="w-3 h-3" /> Slide Deck
+                            <FileText className="w-3 h-3" />
+                            {engineMode === 'workspace' ? 'Build ROS PDF' : 'Draft Contract'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMessage(
-                                'Generate a bar chart SVG breaking down my event budget categories.'
-                              )
-                            }
-                            className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 transition-all flex items-center gap-1"
-                          >
-                            <Terminal className="w-3 h-3" /> Budget Chart
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMessage(
-                                'Create an editable Word (.docx) client proposal and scope of work document.'
-                              )
-                            }
-                            className="px-2.5 py-1 bg-sky-500/20 border border-sky-500/30 rounded-lg text-[10px] font-bold text-sky-300 hover:bg-sky-500/30 transition-all flex items-center gap-1"
-                          >
-                            <FileText className="w-3 h-3" /> Word Doc
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMessage(
-                                'Generate a clean white-paper printable Run of Show & contract sheet for my current event.'
-                              )
-                            }
-                            className="px-2.5 py-1 bg-zinc-500/20 border border-zinc-500/30 rounded-lg text-[10px] font-bold text-zinc-200 hover:bg-zinc-500/30 transition-all flex items-center gap-1"
-                          >
-                            <Printer className="w-3 h-3" /> Printable Sheet
-                          </button>
-                        </>
-                      )}
-                    </div>
+                          {engineMode === 'workspace' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMessage(
+                                    'Create a printable Event Flyer for our flagship upcoming event with midnight gold styling.'
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-amber-500/20 border border-amber-500/30 rounded-lg text-[10px] font-bold text-amber-300 hover:bg-amber-500/30 transition-all flex items-center gap-1"
+                              >
+                                <Sparkles className="w-3 h-3" /> Event Flyer
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMessage(
+                                    'Create a PowerPoint presentation deck summarizing the event vision, timeline, and budget tiers.'
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-rose-500/20 border border-rose-500/30 rounded-lg text-[10px] font-bold text-rose-300 hover:bg-rose-500/30 transition-all flex items-center gap-1"
+                              >
+                                <Terminal className="w-3 h-3" /> Slide Deck
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMessage(
+                                    'Generate a bar chart SVG breaking down my event budget categories.'
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 transition-all flex items-center gap-1"
+                              >
+                                <Terminal className="w-3 h-3" /> Budget Chart
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMessage(
+                                    'Create an editable Word (.docx) client proposal and scope of work document.'
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-sky-500/20 border border-sky-500/30 rounded-lg text-[10px] font-bold text-sky-300 hover:bg-sky-500/30 transition-all flex items-center gap-1"
+                              >
+                                <FileText className="w-3 h-3" /> Word Doc
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMessage(
+                                    'Generate a clean white-paper printable Run of Show & contract sheet for my current event.'
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-zinc-500/20 border border-zinc-500/30 rounded-lg text-[10px] font-bold text-zinc-200 hover:bg-zinc-500/30 transition-all flex items-center gap-1"
+                              >
+                                <Printer className="w-3 h-3" /> Printable Sheet
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -589,7 +667,9 @@ export default function IQue() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={
-                    engineMode === 'workspace' && canUseWorkspace
+                    isDemoSite
+                      ? 'Ask what iQ can do in the paid version…'
+                      : engineMode === 'workspace' && canUseWorkspace
                       ? 'Ask iQue for PDFs, Word docs, slides, charts, flyers, printables…'
                       : 'Ask iQue anything…'
                   }

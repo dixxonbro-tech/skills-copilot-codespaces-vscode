@@ -70,6 +70,11 @@ export function getSiteUrl(): string {
     return 'https://upque.app';
   }
 
+  // Canonicalize upque.dev / *.upque.dev demo domain
+  if (host === 'upque.dev' || host.endsWith('.upque.dev')) {
+    return 'https://upque.dev';
+  }
+
   return (envUrl && !envUrl.includes('localhost')) ? envUrl : window.location.origin;
 }
 

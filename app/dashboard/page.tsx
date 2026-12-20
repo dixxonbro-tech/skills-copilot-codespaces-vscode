@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useActivityFeed } from '@/hooks/useActivityFeed';
+import { isDemoModeClient } from '@/lib/demo-data';
 import dynamic from 'next/dynamic';
 
 const NewEventModal = dynamic(() => import('@/components/events/NewEventModal'));
@@ -218,7 +219,17 @@ function MastermindDashboard() {
   const [usingMockData, setUsingMockData] = useState(false);
 
   const fetchDashboardData = useCallback(async () => {
+    const demoMode = isDevBypass || isDemoModeClient();
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session && demoMode) {
+        setMetrics(MOCK_METRICS);
+        setLeads(MOCK_LEADS);
+        setLiveEvents([...ACTIVE_EVENTS]);
+        setUsingMockData(true);
+        return;
+      }
+
       const now = new Date();
       const yearStart = new Date(now.getFullYear(), 0, 1).toISOString();
 
@@ -284,7 +295,7 @@ function MastermindDashboard() {
           })));
         }
         setUsingMockData(false);
-      } else if (isDevBypass) {
+      } else if (demoMode) {
         setMetrics(MOCK_METRICS);
         setLeads(MOCK_LEADS);
         setLiveEvents([...ACTIVE_EVENTS]);
@@ -311,7 +322,7 @@ function MastermindDashboard() {
         setUsingMockData(false);
       }
     } catch {
-      if (isDevBypass) {
+      if (demoMode) {
         setMetrics(MOCK_METRICS);
         setLeads(MOCK_LEADS);
         setLiveEvents([...ACTIVE_EVENTS]);

@@ -39,6 +39,9 @@ import { POST as staffInvitePOST } from '@/app/api/staff/invite/route';
 import { POST as checkoutPOST } from '@/app/api/checkout_sessions/route';
 import { POST as devRolePOST } from '@/app/api/onboarding/dev-role/route';
 import { completeOnboarding } from '@/app/actions/onboarding';
+import { isDemoHost } from '@/lib/demo-data';
+import { proxy } from '@/proxy';
+import { generateIQueDemoResponse } from '@/lib/ique-demo';
 
 type Doc = Record<string, unknown>;
 
@@ -1240,6 +1243,138 @@ test('iQ Workspace artifact tools create downloadable PDF, Word, PowerPoint, Cha
     );
     assert.equal(wsRes.status, 200);
     assert.match(wsRes.headers.get('content-type') ?? '', /text\/event-stream/);
+  } finally {
+    if (originalGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalGemini;
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('upque.dev routes directly to developer demo dashboard without open-redirect or spoofed host bypass', async () => {
+  assert.equal(isDemoHost('upque.dev'), true);
+  assert.equal(isDemoHost('www.upque.dev'), true);
+  assert.equal(isDemoHost('upque.dev:3000'), true);
+  assert.equal(isDemoHost('upque.app'), false);
+  assert.equal(isDemoHost('evil-upque.dev'), false);
+  assert.equal(isDemoHost('upque.dev.attacker.com'), false);
+
+  assert.equal(
+    resolveAppOrigin(new NextRequest('https://upque.dev/events')),
+    'https://upque.dev'
+  );
+  assert.equal(
+    resolveSafeReturnUrl('https://upque.dev/events', 'https://upque.app'),
+    'https://upque.dev/events'
+  );
+
+  // Proxy rewrites upque.dev/ -> /dashboard
+  const rootRes = await proxy(
+    new NextRequest('https://upque.dev/', { headers: { host: 'upque.dev' } })
+  );
+  assert.equal(rootRes.headers.get('x-upque-demo-host'), '1');
+  assert.match(rootRes.headers.get('x-middleware-rewrite') ?? '', /\/dashboard$/);
+
+  // Proxy rewrites upque.dev/events -> /dashboard/events
+  const subRes = await proxy(
+    new NextRequest('https://upque.dev/events', { headers: { host: 'upque.dev' } })
+  );
+  assert.match(subRes.headers.get('x-middleware-rewrite') ?? '', /\/dashboard\/events$/);
+
+  // Proxy leaves /dashboard/vendors and /api/events untouched on upque.dev
+  const dashRes = await proxy(
+    new NextRequest('https://upque.dev/dashboard/vendors', { headers: { host: 'upque.dev' } })
+  );
+  assert.equal(dashRes.headers.get('x-upque-demo-host'), '1');
+  assert.equal(dashRes.headers.get('x-middleware-rewrite'), null);
+
+  const apiRes = await proxy(
+    new NextRequest('https://upque.dev/api/events', { headers: { host: 'upque.dev' } })
+  );
+  assert.equal(apiRes.headers.get('x-middleware-rewrite'), null);
+});
+
+test('iQ Demo Mode locks tools and limits responses to explaining paid capabilities', async () => {
+  // 1. Server-side tool declaration list is strictly empty in demo mode
+  assert.deepEqual(getToolDeclarationsForRole('demo', 'event_editor'), []);
+
+  // 2. Direct tool execution is blocked in demo mode
+  const blockedExec = await executeIQueTool({
+    name: 'create_pdf_document',
+    args: { title: 'Test PDF', sections: [{ body: 'Nope' }] },
+    ctx: {
+      agencyId: 'dev-sandbox-upque',
+      ownerId: 'dev_owner',
+      userId: 'dev_user',
+      userRole: 'Mastermind',
+      staffPermission: 'event_editor',
+      mode: 'demo',
+    },
+  });
+  assert.equal(blockedExec.ok, false);
+  assert.match(String(blockedExec.error), /not authorized/);
+
+  // 3. Capability guide explains real paid features without executing tools
+  const pdfGuide = generateIQueDemoResponse({
+    message: 'Create a PowerPoint deck and Adobe PDF',
+    role: 'Mastermind',
+    engineMode: 'workspace',
+  });
+  assert.match(pdfGuide, /Demo Mode/i);
+  assert.match(pdfGuide, /upque\.app\/onboarding/);
+  assert.match(pdfGuide, /Adobe PDF/);
+
+  // 4. Backend /api/ai/chat & /api/ai/managed-agent force Demo Mode when called on upque.dev
+  const { db } = createMemoryDb({
+    agencies: [{ id: 'ag_1', owner_id: 'own_1', name: 'Live Studio', subscription_tier: 'A1', subscription_status: 'active' }],
+    profiles: [{ id: 'own_1', email: 'own@events.co', role: 'Mastermind', agency_id: 'ag_1' }],
+  });
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalGemini = process.env.GEMINI_API_KEY;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+  process.env.GEMINI_API_KEY = 'dummy-key';
+
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_1', email: 'own@events.co' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const chatDemoRes = await chatPOST(
+      new NextRequest('https://upque.dev/api/ai/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          host: 'upque.dev',
+          Authorization: 'Bearer dev-jwt',
+        },
+        body: JSON.stringify({ message: 'How does Run of Show delay handling work?' }),
+      })
+    );
+    assert.equal(chatDemoRes.status, 200);
+    const chatSse = await chatDemoRes.text();
+    assert.match(chatSse, /"mode":"demo"/);
+    assert.match(chatSse, /cascade delay/i);
+
+    const wsDemoRes = await managedAgentPOST(
+      new NextRequest('https://upque.dev/api/ai/managed-agent', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          host: 'upque.dev',
+          Authorization: 'Bearer dev-jwt',
+        },
+        body: JSON.stringify({ message: 'Generate a Word doc contract' }),
+      })
+    );
+    assert.equal(wsDemoRes.status, 200);
+    const wsSse = await wsDemoRes.text();
+    assert.match(wsSse, /"mode":"demo"/);
+    assert.match(wsSse, /Demo Mode/);
   } finally {
     if (originalGemini === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalGemini;

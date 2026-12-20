@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import type { DBVendor } from '@/lib/db/vendors';
+import { DEMO_VENDORS, isDemoModeClient } from '@/lib/demo-data';
 
 // ── UI-shaped vendor ──────────────────────────────────────────────────────────
 
@@ -66,6 +67,23 @@ export function useVendors(): UseVendorsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
+        if (isDemoModeClient()) {
+          setVendors(
+            DEMO_VENDORS.map((v) => ({
+              id: v.id,
+              name: v.name,
+              category: v.category,
+              email: v.email,
+              phone: '(305) 555-0190',
+              website: '',
+              status: v.status === 'preferred' ? 'active' : (v.status as UIVendor['status']),
+              notes: `${v.events_count} completed events`,
+              rating: v.rating,
+              createdAt: new Date().toISOString(),
+            }))
+          );
+          return;
+        }
         setVendors([]);
         return;
       }

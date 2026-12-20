@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { IS_DEMO, DEMO_ACTIVITY } from '@/lib/demo-data';
+import { IS_DEMO, DEMO_ACTIVITY, isDemoModeClient } from '@/lib/demo-data';
 
 export interface ActivityItem {
   id: string;
@@ -42,9 +42,14 @@ export function useActivityFeed(limit = 10) {
   const [loading, setLoading] = useState(!IS_DEMO);
 
   const fetchActivity = useCallback(async () => {
-    // ── Demo mode: return static fixtures, skip Supabase ──
+    // ── Demo mode: return static fixtures on local demo or upque.dev visitors ──
     if (IS_DEMO) { setItems(DEMO_ACTIVITY.slice(0, limit)); setLoading(false); return; }
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session && isDemoModeClient()) {
+        setItems(DEMO_ACTIVITY.slice(0, limit));
+        return;
+      }
       const { data, error } = await supabase
         .from('activity_log')
         .select('id, description, created_at, type')
@@ -87,7 +92,7 @@ export function useActivityFeed(limit = 10) {
 
   // Real-time subscription for instant updates (skipped in demo mode)
   useEffect(() => {
-    if (IS_DEMO) return;
+    if (IS_DEMO || isDemoModeClient()) return;
     const channel = supabase
       .channel('activity_log_feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, (payload) => {

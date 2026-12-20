@@ -51,8 +51,10 @@ function toUI(e: APIEventRecord): UIEvent {
   };
 }
 
-// ── Demo bypass ──────────────────────────────────────────────────────────────
-import { IS_DEMO, DEMO_EVENTS } from '@/lib/demo-data';
+// ── Demo bypass & upque.dev sandbox ──────────────────────────────────────────
+import { IS_DEMO, DEMO_EVENTS, isDemoModeClient } from '@/lib/demo-data';
+
+let demoEventsCache: UIEvent[] = [...DEMO_EVENTS];
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
@@ -72,8 +74,8 @@ export function useEvents(): UseEventsReturn {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    // ── Demo mode: return static fixtures, skip API calls ──
-    if (IS_DEMO) { setEvents(DEMO_EVENTS); setLoading(false); return; }
+    // ── Demo mode: return static fixtures when IS_DEMO or unauthenticated on upque.dev ──
+    if (IS_DEMO) { setEvents(demoEventsCache); setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -81,6 +83,10 @@ export function useEvents(): UseEventsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
+        if (isDemoModeClient()) {
+          setEvents(demoEventsCache);
+          return;
+        }
         setEvents([]);
         return;
       }
@@ -121,6 +127,10 @@ export function useEvents(): UseEventsReturn {
   const updateStage = useCallback(async (id: string, stage: EventPipelineStage) => {
     // Optimistic update (works in demo too for interactivity)
     setEvents(prev => prev.map(e => e.id === id ? { ...e, stage } : e));
+    if (IS_DEMO || isDemoModeClient()) {
+      demoEventsCache = demoEventsCache.map(e => e.id === id ? { ...e, stage } : e);
+      window.dispatchEvent(new CustomEvent('upque:events-changed'));
+    }
     if (IS_DEMO) return;
     try {
       const sb = getSupabase();
@@ -143,7 +153,7 @@ export function useEvents(): UseEventsReturn {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
       if (!session) {
-        if (IS_DEMO) {
+        if (IS_DEMO || isDemoModeClient()) {
           const mockRecord: APIEventRecord = {
             id: `demo_${Date.now()}`,
             owner_id: 'demo',
@@ -169,7 +179,9 @@ export function useEvents(): UseEventsReturn {
             updated_at: new Date().toISOString(),
           };
           const ui = toUI(mockRecord);
-          setEvents(prev => [ui, ...prev]);
+          demoEventsCache = [ui, ...demoEventsCache];
+          setEvents(demoEventsCache);
+          window.dispatchEvent(new CustomEvent('upque:events-changed'));
           return ui;
         }
         return null;
@@ -193,10 +205,16 @@ export function useEvents(): UseEventsReturn {
 
   const deleteEvent = useCallback(async (id: string) => {
     setEvents(prev => prev.filter(e => e.id !== id));
+    if (IS_DEMO || isDemoModeClient()) {
+      demoEventsCache = demoEventsCache.filter(e => e.id !== id);
+    }
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return;
+      if (!session) {
+        if (isDemoModeClient()) window.dispatchEvent(new CustomEvent('upque:events-changed'));
+        return;
+      }
       await fetch(`/api/events?id=${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },

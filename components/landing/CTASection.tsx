@@ -4,6 +4,7 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { DEMO_DOMAIN_URL } from '@/lib/demo-data';
 
 export default function CTASection() {
   return (
@@ -41,13 +42,13 @@ export default function CTASection() {
               <span>Get Started Free</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
-            <Link
-              href="/onboarding?plan=enterprise"
+            <a
+              href={DEMO_DOMAIN_URL}
               id="cta-bottom-demo"
               className="flex-1 sm:flex-initial inline-flex h-11 sm:h-12 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.03] px-5 sm:px-7 text-[14px] sm:text-[15px] font-medium text-zinc-200 hover:text-white hover:bg-white/[0.06] hover:border-indigo-500/30 transition-all active:scale-[0.98]"
             >
-              Schedule a Demo
-            </Link>
+              Start Demo
+            </a>
           </div>
 
           <div className="mt-4 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[12px] text-zinc-500">

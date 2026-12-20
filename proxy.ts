@@ -1,19 +1,51 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/adminVCAuth';
+import { isDemoHost } from '@/lib/demo-data';
 
 /**
  * upQue Proxy (Next.js 16 — the single routing/auth file)
  *
  * Handles in order:
- *  1. Subdomain routing (vc.upque.app, admin-dev.upque.app, plan.upque.app, user.upque.app)
- *  2. VC Admin session guard (admin-dev.upque.app)
- *  3. Supabase session refresh + dashboard auth guard (main app)
+ *  1. Subdomain & secondary domain routing:
+ *     - upque.dev / *.upque.dev → Live Developer Demo Dashboard (/dashboard)
+ *     - vc.upque.app → Vendor Community public directory
+ *     - admin-dev.upque.app → VC Admin session-protected portal
+ *     - plan.upque.app → /dashboard
+ *     - user.upque.app → /dashboard/client-portal
+ *  2. Supabase session refresh + dashboard auth guard (main app)
  */
 export async function proxy(request: NextRequest) {
   const url      = request.nextUrl.clone();
-  const hostname = request.headers.get('host') ?? '';
+  const fwdHost  = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const rawHost  = fwdHost || request.headers.get('host') || '';
+  const hostname = rawHost.toLowerCase();
   const { pathname } = url;
+
+  // ── 0. upque.dev (and *.upque.dev) → Live Developer & Public Demo Dashboard ─
+  if (isDemoHost(hostname)) {
+    const passthrough =
+      pathname.startsWith('/api') ||
+      pathname.startsWith('/auth') ||
+      pathname.startsWith('/login') ||
+      pathname.startsWith('/onboarding') ||
+      pathname.startsWith('/vc') ||
+      pathname === '/manifest.json' ||
+      pathname === '/sw.js' ||
+      pathname === '/robots.txt' ||
+      pathname === '/sitemap.xml';
+
+    if (!passthrough && !pathname.startsWith('/dashboard')) {
+      url.pathname = `/dashboard${pathname === '/' ? '' : pathname}`;
+      const res = NextResponse.rewrite(url);
+      res.headers.set('x-upque-demo-host', '1');
+      return res;
+    }
+
+    const res = NextResponse.next({ request: { headers: request.headers } });
+    res.headers.set('x-upque-demo-host', '1');
+    return res;
+  }
 
   // ── 1. vc.upque.app → Vendor Community public directory ──────────────────
   if (hostname.includes('vc.upque.app')) {

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { ArrowRight, Play } from 'lucide-react';
+import { DEMO_DOMAIN_URL } from '@/lib/demo-data';
 
 // Defer heavy dashboard illustration JS until after hero copy paints
 const DashboardPreview = dynamic(() => import('@/components/landing/DashboardPreview'), {
@@ -85,12 +86,12 @@ export default function HeroSection() {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <a
-              href="#how-it-works"
+              href={DEMO_DOMAIN_URL}
               id="hero-cta-demo"
               className="group flex-1 sm:flex-initial inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.03] px-5 sm:px-7 text-[14px] sm:text-[15px] font-medium text-zinc-200 hover:text-white hover:bg-white/[0.06] hover:border-indigo-500/30 transition-all active:scale-[0.98]"
             >
               <Play className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Watch Demo</span>
+              <span>Start Demo</span>
             </a>
           </motion.div>
 

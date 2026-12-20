@@ -31,6 +31,8 @@ import {
 } from '@/lib/ique-managed-agent';
 import { createIQueSSEStream } from '@/lib/ique-stream';
 import { getToolDeclarationsForRole } from '@/lib/ique-tools';
+import { isDemoHost } from '@/lib/demo-data';
+import { generateIQueDemoResponse } from '@/lib/ique-demo';
 
 const managedAgentRequestSchema = z.object({
   message: z.string().min(1, 'Prompt message is required').max(4000),
@@ -40,6 +42,7 @@ const managedAgentRequestSchema = z.object({
   environmentId: z.string().max(200).optional().nullable(),
   useSavedAgent: z.boolean().optional().default(true),
   syncAgent: z.boolean().optional().default(false),
+  demoMode: z.boolean().optional().default(false),
 });
 
 function canUseManagedWorkspace(role: string, isOwner: boolean, staffPermission: string): boolean {
@@ -71,6 +74,7 @@ export async function POST(req: NextRequest) {
     environmentId,
     useSavedAgent,
     syncAgent,
+    demoMode,
   } = parsed.data;
 
   const tenantCtx = await resolveTenantContext(req, eventId);
@@ -83,6 +87,33 @@ export async function POST(req: NextRequest) {
       { error: 'Forbidden: Managed workspace mode requires Mastermind or Coordinator access' },
       { status: 403 }
     );
+  }
+
+  const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const requestHost = fwdHost || req.headers.get('host') || '';
+  if (demoMode || isDemoHost(requestHost)) {
+    const encoder = new TextEncoder();
+    const demoReply = generateIQueDemoResponse({
+      message,
+      role: tenantCtx.role,
+      engineMode: 'workspace',
+      pathname,
+    });
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ meta: { mode: 'demo', verifiedRole: tenantCtx.role } })}\n\n`
+          )
+        );
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: demoReply })}\n\n`));
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+    });
   }
 
   if (environmentId && environmentId !== 'remote') {

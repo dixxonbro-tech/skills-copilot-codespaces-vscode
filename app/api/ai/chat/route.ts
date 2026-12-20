@@ -28,6 +28,8 @@ import {
 } from '@/lib/ique-orchestration';
 import { getToolDeclarationsForRole } from '@/lib/ique-tools';
 import { createIQueSSEStream } from '@/lib/ique-stream';
+import { isDemoHost } from '@/lib/demo-data';
+import { generateIQueDemoResponse } from '@/lib/ique-demo';
 import { z } from 'zod';
 
 function getToken(req: Request) {
@@ -69,7 +71,7 @@ const chatSchema = z.object({
   eventId: z.string().max(120).optional().nullable(),
   // `role` from POST body is ignored for permissions; verified server-side only.
   role: z.string().max(40).optional(),
-  mode: z.enum(['prospect', 'lead', 'client', 'vendor', 'staff', 'planner']).optional(),
+  mode: z.enum(['prospect', 'lead', 'client', 'vendor', 'staff', 'planner', 'demo']).optional(),
   plannerApproved: z.boolean().optional(),
   previousInteractionId: z.string().max(200).optional().nullable(),
 });
@@ -112,6 +114,48 @@ export async function POST(req: NextRequest) {
 
     const { message, history, pathname, eventId, previousInteractionId, mode: requestedMode, plannerApproved } =
       parsed.data;
+
+    const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const requestHost = fwdHost || req.headers.get('host') || '';
+    const forceDemoMode = requestedMode === 'demo' || isDemoHost(requestHost);
+
+    // Resolve tenant, verified UserRole, and StaffPermission strictly server-side
+    const tenant = await resolveIQueTenant({ id: user.id, email: user.email }, eventId);
+    const mode = resolveChatMode({
+      userRole: tenant.userRole,
+      profileRole: tenant.profileRole,
+      isTenantOwner: tenant.isOwner,
+      requestedMode,
+      forceDemoMode,
+    });
+
+    // When running in Demo Mode, keep iQ strictly limited to explaining paid capabilities
+    // with zero live tool execution and zero tenant Atlas retrieval.
+    if (mode === 'demo') {
+      const encoder = new TextEncoder();
+      const demoText = generateIQueDemoResponse({
+        message,
+        role: tenant.userRole,
+        engineMode: 'chat',
+        pathname,
+      });
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ meta: { mode: 'demo', verifiedRole: tenant.userRole } })}\n\n`
+            )
+          );
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: demoText })}\n\n`));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+      });
+    }
+
     const readiness = getIQueReadiness();
 
     if (!isGeminiConfigured()) {
@@ -136,15 +180,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Resolve tenant, verified UserRole, and StaffPermission strictly server-side
     const queryEmbedding = await generateIQueEmbedding(message);
-    const tenant = await resolveIQueTenant({ id: user.id, email: user.email }, eventId);
-    const mode = resolveChatMode({
-      userRole: tenant.userRole,
-      profileRole: tenant.profileRole,
-      isTenantOwner: tenant.isOwner,
-      requestedMode,
-    });
 
     const callerRole = visibilityRoleForCaller(mode, tenant.userRole);
     const [atlasRes, iqRes, fallbackVoice] = await Promise.all([

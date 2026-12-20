@@ -32,6 +32,9 @@ function sanitizeCandidateOrigin(raw: string | null | undefined): string | null 
     if (parsed.hostname === 'upque.app' || parsed.hostname.endsWith('.upque.app')) {
       return 'https://upque.app';
     }
+    if (parsed.hostname === 'upque.dev' || parsed.hostname.endsWith('.upque.dev')) {
+      return 'https://upque.dev';
+    }
     return parsed.origin;
   } catch {
     return null;
@@ -62,6 +65,8 @@ export function resolveAppOrigin(req?: Request): string {
           host === '127.0.0.1' ||
           host === 'upque.app' ||
           host.endsWith('.upque.app') ||
+          host === 'upque.dev' ||
+          host.endsWith('.upque.dev') ||
           host.endsWith('.vercel.app')
         ) {
           return parsedReq;
@@ -105,7 +110,7 @@ export function resolveSafeReturnUrl(
     if (RETIRED_HOST_RE.test(parsed.hostname)) {
       return safeFallback;
     }
-    const allowedOrigins = new Set<string>([baseOrigin, 'https://upque.app']);
+    const allowedOrigins = new Set<string>([baseOrigin, 'https://upque.app', 'https://upque.dev']);
     if (process.env.NODE_ENV !== 'production') {
       allowedOrigins.add('http://localhost:3000');
       allowedOrigins.add('http://127.0.0.1:3000');

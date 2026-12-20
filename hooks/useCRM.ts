@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import type { DBCRMContact, CRMStage } from '@/lib/db/crm';
+import { DEMO_LEADS, isDemoModeClient } from '@/lib/demo-data';
 
 export interface UICRMContact {
   id: string;
@@ -58,7 +59,31 @@ export function useCRM(): UseCRMReturn {
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) { setContacts([]); return; }
+      if (!session) {
+        if (isDemoModeClient()) {
+          setContacts(
+            DEMO_LEADS.map((lead, idx) => ({
+              id: lead.id,
+              name: lead.name,
+              email: `lead${idx + 1}@example.com`,
+              phone: '(305) 555-0140',
+              company: lead.name,
+              type: 'lead',
+              source: 'upQue Booking Widget',
+              score: 88 - idx * 6,
+              stage: lead.stage,
+              eventTypeInterest: lead.event_type,
+              estimatedBudget: lead.estimated_value,
+              notes: 'Demo sandbox prospect lead',
+              lastContactedAt: lead.created_at,
+              tags: ['demo', lead.event_type],
+            }))
+          );
+          return;
+        }
+        setContacts([]);
+        return;
+      }
       const res = await fetch('/api/crm', { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();

@@ -26,6 +26,7 @@ import GuidedTour from '@/components/onboarding/GuidedTour';
 import DemoBanner from '@/components/ui/DemoBanner';
 import { useViewportMode } from '@/components/layout/ViewportModeProvider';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
+import { isDemoHost } from '@/lib/demo-data';
 
 // Add debouncer for notifications syncing
 function useDebounce<T>(value: T, delay: number): T {
@@ -76,13 +77,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     const hydrateFromSupabase = async () => {
       try {
+        const isPublicDemoDomain =
+          typeof window !== 'undefined' && isDemoHost(window.location.hostname);
+
         let { data: { session } } = await supabase.auth.getSession();
         if (!session) {
-          await new Promise((r) => setTimeout(r, 450));
+          await new Promise((r) => setTimeout(r, isPublicDemoDomain ? 120 : 450));
           const retryRes = await supabase.auth.getSession();
           session = retryRes.data.session;
         }
         if (!session) {
+          // Live developer & public demo domain (upque.dev): open sandbox dashboard immediately
+          // without forcing a login wall, and unlock the 5-role preview selector.
+          if (isPublicDemoDomain) {
+            setUserId('demo-visitor');
+            setUserEmail('demo@upque.dev');
+            setUserName('Demo Explorer');
+            setDisplayName('Demo');
+            setRole('Mastermind' as import('@/lib/store').UserRole);
+            setLiteMode(false);
+            setAgencyId('dev-sandbox-upque');
+            setAgencyName('upQue Live Demo Studio');
+            setIsDevSandbox(true);
+            setAuthReady(true);
+            return;
+          }
           router.replace('/login?next=/dashboard');
           return;
         }
@@ -165,13 +184,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           setAgencyId(profile.agency_id);
         }
         const sandboxFlag = Boolean(
-          profile?.dev_sandbox || profile?.agency_id === 'dev-sandbox-upque'
+          isPublicDemoDomain ||
+            profile?.dev_sandbox ||
+            profile?.agency_id === 'dev-sandbox-upque'
         );
         setIsDevSandbox(sandboxFlag);
         if (sandboxFlag) {
           setAgencyName('upQue Developer Studio');
         }
       } catch (err) {
+        if (typeof window !== 'undefined' && isDemoHost(window.location.hostname)) {
+          setUserId('demo-visitor');
+          setUserEmail('demo@upque.dev');
+          setUserName('Demo Explorer');
+          setDisplayName('Demo');
+          setRole('Mastermind' as import('@/lib/store').UserRole);
+          setIsDevSandbox(true);
+          setAuthReady(true);
+          return;
+        }
         console.error('[Dashboard] Auth hydration error:', err);
         router.replace('/login?next=/dashboard');
       }

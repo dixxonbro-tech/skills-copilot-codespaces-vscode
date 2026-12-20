@@ -629,6 +629,9 @@ export function getToolDeclarationsForRole(
         'escalate_to_planner'
       );
       break;
+    case 'demo':
+      // Strictly read-only capability guide: zero executable tools in Demo Mode
+      break;
   }
   return names.map((n) => ALL_TOOL_DEFS[n]).filter(Boolean);
 }

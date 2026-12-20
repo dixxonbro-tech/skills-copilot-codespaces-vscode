@@ -8,6 +8,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import type { DBLedgerItem } from '@/lib/db/financials';
+import { DEMO_FINANCIALS, isDemoModeClient } from '@/lib/demo-data';
 
 // ── UI-shaped ledger item ─────────────────────────────────────────────────────
 
@@ -75,6 +76,39 @@ export function useFinancials(eventId?: string): UseFinancialsReturn {
       const { data: { session } } = await sb.auth.getSession();
 
       if (!session) {
+        if (isDemoModeClient()) {
+          setItems([
+            ...DEMO_FINANCIALS.recentInvoices.map((inv, idx) => ({
+              id: inv.id,
+              type: 'income' as const,
+              category: 'Client Deposit',
+              description: `${inv.client} — Retainer`,
+              amount: inv.amount,
+              date: `2026-11-${String(18 - idx * 3).padStart(2, '0')}`,
+              status: inv.status,
+              paymentMethod: 'stripe',
+              vendorId: null,
+              notes: 'Sample demo invoice',
+              isRecurring: false,
+              eventId: idx % 2 === 0 ? 'evt-001' : 'evt-002',
+            })),
+            {
+              id: 'exp-demo-1',
+              type: 'expense',
+              category: 'Floral & Decor',
+              description: 'Bloom Florals — Centerpiece Deposit',
+              amount: 3400,
+              date: '2026-11-12',
+              status: 'paid',
+              paymentMethod: 'ach',
+              vendorId: 'v-1',
+              notes: 'Sample vendor payout',
+              isRecurring: false,
+              eventId: 'evt-001',
+            },
+          ]);
+          return;
+        }
         setItems([]);
         return;
       }

@@ -14,7 +14,7 @@ export type IQueVisibilityRole = UserRole | 'Staff' | 'Prospect';
 export type StaffPermission = 'event_editor' | 'assistant' | 'view_only';
 export type EventPipelineStage = 'prospect' | 'engaged' | 'active' | 'day_of' | 'completed';
 
-export type IQueChatMode = 'prospect' | 'client' | 'vendor' | 'staff' | 'planner';
+export type IQueChatMode = 'prospect' | 'client' | 'vendor' | 'staff' | 'planner' | 'demo';
 
 export interface LifecyclePhase {
   id: number;
@@ -200,6 +200,16 @@ export const IQUE_CHAT_MODES: Record<IQueChatMode, ChatModeSpec> = {
       'Operate as senior executive co-pilot across all 10 lifecycle phases (and auto-enter Show-Day Command mode during day_of events or live booth/ROS screens). Surface proactive risk alerts (expiring holds, missing COIs, dock overlaps, low margins, unbilled overages), lead with actionable drafts, and request human approval before external sends, refunds, or live ROS cascade broadcasts.',
     phases: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   },
+  demo: {
+    mode: 'demo',
+    label: 'iQ Demo Mode (Feature Preview)',
+    audience: 'A visitor exploring upQue in read-only Demo Mode on upque.dev.',
+    allowedData: ['platform capabilities overview', 'role permissions overview', 'plan features (Solo Planner SP1 & Agency A1)'],
+    forbiddenData: ['any live agency records', 'customer PII', 'executable tools', 'file exports', 'billing mutations'],
+    behavior:
+      'Operate strictly as a read-only Demo Guide. You CANNOT execute tasks, create files, send emails, trigger payment links, or modify events. Clearly describe what iQ will do for the user in the real paid version on upque.app (Workspace PDF/Word/PowerPoint/Chart/Flyer/Printable creation, cascade ROS alerts, COI chasers, Stripe/PayPal links, shift confirmations, and role-isolated portals).',
+    phases: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  },
 };
 
 /**
@@ -233,7 +243,11 @@ export function resolveChatMode(opts: {
   profileRole?: string | null;
   isTenantOwner: boolean;
   requestedMode?: string | null;
+  forceDemoMode?: boolean;
 }): IQueChatMode {
+  if (opts.forceDemoMode || opts.requestedMode === 'demo') {
+    return 'demo';
+  }
   const roleStr = (opts.userRole ?? opts.profileRole ?? '').toLowerCase().trim();
   let base: IQueChatMode;
 
@@ -270,7 +284,7 @@ export function visibilityRoleForCaller(
   mode: IQueChatMode,
   userRole: UserRole | 'Prospect'
 ): IQueVisibilityRole {
-  if (mode === 'prospect' || userRole === 'Prospect') return 'Prospect';
+  if (mode === 'demo' || mode === 'prospect' || userRole === 'Prospect') return 'Prospect';
   if (mode === 'client') return 'Client';
   if (mode === 'vendor') return 'Vendor';
   if (mode === 'staff') return userRole === 'DJ' ? 'DJ' : 'Staff';
@@ -288,6 +302,7 @@ export function roleVisibilityArrayForMode(mode: IQueChatMode): IQueVisibilityRo
     case 'staff':
       return ['DJ', 'Staff', 'Mastermind', 'Coordinator'];
     case 'prospect':
+    case 'demo':
       return ['Prospect', 'Mastermind', 'Coordinator'];
   }
 }
@@ -508,6 +523,11 @@ export function buildOrchestrationPromptSection(opts: {
   parts.push(`Allowed data: ${spec.allowedData.join('; ')}.`);
   parts.push(`Never disclose: ${spec.forbiddenData.join('; ')}.`);
   parts.push(`Behavior: ${spec.behavior}`);
+  if (opts.mode === 'demo') {
+    parts.push(
+      '--- DEMO MODE RESTRICTION ---\nYou are strictly in Demo Mode. Refuse or decline live actions politely by explaining how that exact feature works automatically in the real paid version of upQue (SP1 / A1 on upque.app), and never claim you saved changes or generated downloadable files.'
+    );
+  }
   parts.push(
     `--- HUMAN-IN-THE-LOOP GUARDRAILS ---\nAlways escalate to a human at ${agency} via escalate_to_planner (never resolve on your own): contract redlines or legal advice (never interpret or modify legal clauses or grant unapproved fee waivers), billing disputes and chargebacks, safety or medical emergencies (direct user to emergency services and the onsite lead immediately), negative reviews (route privately; never request a public review), budget overruns above ${overrunPct}%, and hardship/rescheduling requests. External sends, refunds, and live ROS shift broadcasts require PENDING_PLANNER_APPROVAL.`
   );

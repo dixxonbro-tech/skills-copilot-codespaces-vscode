@@ -1,11 +1,13 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { BrandName } from '@/components/ui/BrandName';
 import Link from 'next/link';
+import { DEMO_DOMAIN_URL } from '@/lib/demo-data';
 
 const footerLinks = {
   Product: [
     { label: 'Features', href: '/#features' },
     { label: 'Pricing', href: '/#pricing' },
+    { label: 'Start Demo', href: DEMO_DOMAIN_URL },
     { label: 'Integrations', href: '/integrations' },
     { label: 'Changelog', href: '/changelog' },
   ],

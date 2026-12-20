@@ -1,15 +1,37 @@
 /**
  * lib/demo-data.ts
  *
- * Static fixtures for the passwordless demo deployment (user.upque.app).
- * All data is fictional. No Supabase calls are made when IS_DEMO is true.
+ * Static fixtures for the passwordless demo deployment (upque.dev & local dev).
+ * All data is fictional. No live DB writes are required when browsing as a demo visitor.
  */
 
 import type { ActivityItem } from '@/hooks/useActivityFeed';
 import type { UIEvent } from '@/hooks/useEvents';
 
-// ── Flag ────────────────────────────────────────────────────────────────────
+// ── Flags & Host Detection ──────────────────────────────────────────────────
 export const IS_DEMO = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
+export const DEMO_DOMAIN_URL = 'https://upque.dev';
+
+/**
+ * Returns true when the given hostname belongs to the live developer/public
+ * demo domain (`upque.dev` or any `*.upque.dev` subdomain).
+ */
+export function isDemoHost(hostname?: string | null): boolean {
+  const host = (hostname ?? '').toLowerCase().split(':')[0].trim();
+  return host === 'upque.dev' || host.endsWith('.upque.dev');
+}
+
+/**
+ * Client-safe runtime check for demo sandbox mode:
+ * true in local DEV_BYPASS, on upque.dev, or on /demo routes.
+ */
+export function isDemoModeClient(): boolean {
+  if (IS_DEMO) return true;
+  if (typeof window !== 'undefined') {
+    return isDemoHost(window.location.hostname) || window.location.pathname.startsWith('/demo');
+  }
+  return false;
+}
 
 // ── Activity Feed ────────────────────────────────────────────────────────────
 export const DEMO_ACTIVITY: ActivityItem[] = [
