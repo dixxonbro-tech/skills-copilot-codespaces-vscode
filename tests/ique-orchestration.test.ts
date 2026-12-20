@@ -42,6 +42,7 @@ import { completeOnboarding } from '@/app/actions/onboarding';
 import { isDemoHost } from '@/lib/demo-data';
 import { proxy } from '@/proxy';
 import { generateIQueDemoResponse } from '@/lib/ique-demo';
+import { GET as portalGET, PATCH as portalPATCH } from '@/app/api/portal/route';
 
 type Doc = Record<string, unknown>;
 
@@ -1378,6 +1379,135 @@ test('iQ Demo Mode locks tools and limits responses to explaining paid capabilit
   } finally {
     if (originalGemini === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalGemini;
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('/api/portal supports customizable Mood Board & Client Portal state with strict tenant/client isolation', async () => {
+  const { db } = createMemoryDb({
+    agencies: [
+      { id: 'ag_1', owner_id: 'own_1', name: 'Studio One', subscription_tier: 'A1', subscription_status: 'active' },
+      { id: 'ag_2', owner_id: 'own_2', name: 'Studio Two', subscription_tier: 'A1', subscription_status: 'active' },
+    ],
+    profiles: [
+      { id: 'own_1', email: 'own1@studio.com', role: 'Mastermind', agency_id: 'ag_1' },
+      { id: 'own_2', email: 'own2@studio.com', role: 'Mastermind', agency_id: 'ag_2' },
+      { id: 'cli_1', email: 'sofia@rivera.com', role: 'Client', agency_id: 'ag_1' },
+    ],
+    events: [
+      {
+        id: 'evt_portal_1',
+        agency_id: 'ag_1',
+        owner_id: 'own_1',
+        name: 'Rivera Gala',
+        event_type: 'Wedding',
+        client_name: 'Sofia Rivera',
+        client_email: 'sofia@rivera.com',
+        guest_count: 150,
+        budget: 40000,
+        portal_enabled: true,
+      },
+    ],
+    contracts: [
+      {
+        id: 'con_portal_1',
+        event_id: 'evt_portal_1',
+        agency_id: 'ag_1',
+        owner_id: 'own_1',
+        title: 'Planning Agreement',
+        status: 'pending',
+      },
+    ],
+    event_portals: [],
+  });
+
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+
+  try {
+    // 1. Authorized client reads portal cleanly
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'cli_1', email: 'sofia@rivera.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const getRes = await portalGET(
+      new NextRequest('https://upque.app/api/portal?eventId=evt_portal_1', {
+        headers: { Authorization: 'Bearer client-jwt' },
+      })
+    );
+    assert.equal(getRes.status, 200);
+    const getBody = (await getRes.json()) as {
+      event: { name: string };
+      contracts: Array<{ id: string; status: string }>;
+    };
+    assert.equal(getBody.event.name, 'Rivera Gala');
+    assert.equal(getBody.contracts[0]?.status, 'pending');
+
+    // 2. Client customizes portal theme, mood board items/settings, and signs contract
+    const patchRes = await portalPATCH(
+      new NextRequest('https://upque.app/api/portal', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer client-jwt' },
+        body: JSON.stringify({
+          eventId: 'evt_portal_1',
+          portal_theme: 'champagne_rose',
+          publish_status: 'published',
+          moodboard_settings: { canvasTheme: 'ivory', snapToGrid: true, showGrid: true },
+          moodboard_draft: [
+            {
+              id: 'b_1',
+              type: 'heading',
+              x: 40,
+              y: 40,
+              w: 320,
+              h: 64,
+              content: 'Champagne Editorial',
+              color: '#d4af37',
+              fontFamily: 'serif',
+              fontSize: 32,
+              opacity: 0.95,
+              rotation: -2,
+              zIndex: 1,
+            },
+          ],
+          sign_contract: { contractId: 'con_portal_1', signatureName: 'Sofia Rivera' },
+        }),
+      })
+    );
+    assert.equal(patchRes.status, 200);
+    const patchBody = (await patchRes.json()) as {
+      ok: boolean;
+      portal: { portal_theme: string; publish_status: string; moodboard_draft: Array<{ fontFamily: string }> };
+    };
+    assert.equal(patchBody.ok, true);
+    assert.equal(patchBody.portal.portal_theme, 'champagne_rose');
+    assert.equal(patchBody.portal.publish_status, 'published');
+    assert.equal(patchBody.portal.moodboard_draft[0]?.fontFamily, 'serif');
+
+    const updatedContract = await db.collection('contracts').findOne({ id: 'con_portal_1' });
+    assert.equal(updatedContract?.status, 'signed');
+    assert.equal(updatedContract?.signed_by, 'Sofia Rivera');
+
+    // 3. Cross-tenant isolation: Agency 2 owner receives 403 Forbidden
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_2', email: 'own2@studio.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const forbiddenGet = await portalGET(
+      new NextRequest('https://upque.app/api/portal?eventId=evt_portal_1', {
+        headers: { Authorization: 'Bearer other-jwt' },
+      })
+    );
+    assert.equal(forbiddenGet.status, 403);
+  } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;
     globalThis.__upqueTestDb = undefined;

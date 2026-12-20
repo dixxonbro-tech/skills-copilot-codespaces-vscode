@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { getSupabase } from '@/lib/supabase';
+import { DEMO_EVENTS, isDemoModeClient } from '@/lib/demo-data';
+import ClientExperiencePortal, { type PortalEventSummary } from '@/components/portal/ClientExperiencePortal';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -194,6 +196,7 @@ function EmptyState() {
 export default function ClientPortalPage() {
   const router = useRouter();
   const [events, setEvents] = useState<ClientEvent[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
@@ -206,15 +209,34 @@ export default function ClientPortalPage() {
         const { data: { session } } = await sb.auth.getSession();
 
         if (!session) {
+          if (isDemoModeClient()) {
+            const sample: ClientEvent[] = DEMO_EVENTS.slice(0, 2).map((ev) => ({
+              id: ev.id,
+              name: ev.name,
+              event_type: ev.type,
+              date: ev.date,
+              time: ev.time || null,
+              location: ev.location || null,
+              guest_count: ev.guestCount,
+              pipeline_stage: ev.stage,
+              portal_enabled: true,
+              client_name: ev.clientName,
+              client_email: ev.clientEmail,
+              coordinator_name: ev.coordinatorName || 'Alex Rivera',
+            }));
+            setUserName('Demo Client');
+            setUserEmail('client-demo@upque.dev');
+            setEvents(sample);
+            setSelectedEventId(sample[0]?.id ?? 'evt-001');
+            return;
+          }
           router.push('/login');
           return;
         }
 
-        // Get user info
         const email = session.user.email ?? '';
         setUserEmail(email);
 
-        // Get display name from profile if available
         const { data: profile } = await sb
           .from('profiles')
           .select('full_name, first_name')
@@ -224,28 +246,31 @@ export default function ClientPortalPage() {
         const name = profile?.full_name || profile?.first_name || email.split('@')[0];
         setUserName(name);
 
-        // Fetch events where client_email matches the logged-in user
         const res = await fetch('/api/events/client', {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
 
+        let clientEvents: ClientEvent[] = [];
         if (!res.ok) {
-          // Fallback: fetch all events and filter by client_email client-side
           const allRes = await fetch('/api/events', {
             headers: { Authorization: `Bearer ${session.access_token}` },
           });
           if (allRes.ok) {
             const { events: allEvents } = await allRes.json();
-            const clientEvents = (allEvents ?? []).filter(
+            clientEvents = (allEvents ?? []).filter(
               (e: ClientEvent) => e.client_email?.toLowerCase() === email.toLowerCase()
             );
-            setEvents(clientEvents);
           } else {
             setError('Unable to load your events. Please try again.');
           }
         } else {
-          const { events: clientEvents } = await res.json();
-          setEvents(clientEvents ?? []);
+          const json = await res.json();
+          clientEvents = json.events ?? [];
+        }
+
+        setEvents(clientEvents);
+        if (clientEvents.length === 1 && clientEvents[0].portal_enabled) {
+          setSelectedEventId(clientEvents[0].id);
         }
       } catch (err) {
         console.error('[ClientPortalPage]', err);
@@ -256,6 +281,22 @@ export default function ClientPortalPage() {
     }
     load();
   }, [router]);
+
+  const activeEvent = events.find((e) => e.id === selectedEventId) ?? null;
+  const activeFallback: PortalEventSummary | null = activeEvent
+    ? {
+        id: activeEvent.id,
+        name: activeEvent.name,
+        event_type: activeEvent.event_type,
+        date: activeEvent.date,
+        time: activeEvent.time,
+        location: activeEvent.location ?? 'TBD',
+        guest_count: activeEvent.guest_count,
+        budget: 45000,
+        pipeline_stage: activeEvent.pipeline_stage,
+        coordinator_name: activeEvent.coordinator_name ?? 'Alex Rivera',
+      }
+    : null;
 
   const handleSignOut = async () => {
     const sb = getSupabase();
@@ -325,76 +366,86 @@ export default function ClientPortalPage() {
       </header>
 
       {/* ── Main ────────────────────────────────────────────────────────────── */}
-      <main className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10">
-
-        {/* Welcome */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-10"
-        >
-          <p className="text-[13px] font-semibold text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            {greeting()}
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            {firstName ? `${firstName}'s Events` : 'Your Events'}
-          </h1>
-          <p className="text-[14px] text-zinc-500 mt-2">
-            Access your event portals, track progress, and stay connected with your coordinator.
-          </p>
-        </motion.div>
-
-        {/* Trust bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="flex flex-wrap gap-3 mb-8"
-        >
-          {[
-            { icon: Shield,       label: 'Secure & private',       color: 'text-emerald-400' },
-            { icon: Star,         label: 'Real-time updates',       color: 'text-amber-400'  },
-            { icon: CheckCircle2, label: 'Powered by iQue',      color: 'text-indigo-400' },
-          ].map(({ icon: Icon, label, color }) => (
-            <div key={label} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.07]">
-              <Icon className={`w-3.5 h-3.5 ${color}`} />
-              <span className="text-[11px] font-semibold text-zinc-400">{label}</span>
-            </div>
-          ))}
-        </motion.div>
-
-        {/* Events grid */}
-        {loading ? (
-          <div className="flex items-center justify-center py-24">
-            <div className="flex flex-col items-center gap-4">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-              >
-                <LogoIcon className="w-8 h-8 text-indigo-400" />
-              </motion.div>
-              <p className="text-sm text-zinc-500">Loading your events…</p>
-            </div>
-          </div>
-        ) : error ? (
-          <div className="flex items-center gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
-            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
-            <p className="text-sm text-rose-300">{error}</p>
-          </div>
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {selectedEventId && activeFallback ? (
+          <ClientExperiencePortal
+            eventId={selectedEventId}
+            eventFallback={activeFallback}
+            headerActions={
+              events.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedEventId(null)}
+                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200"
+                >
+                  Switch Event ({events.length})
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
-          <AnimatePresence>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {events.length === 0 ? (
-                <EmptyState />
-              ) : (
-                events.map((event, i) => (
-                  <EventCard key={event.id} event={event} index={i} />
-                ))
-              )}
-            </div>
-          </AnimatePresence>
+          <div className="max-w-5xl mx-auto">
+            {/* Welcome */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="mb-10"
+            >
+              <p className="text-[13px] font-semibold text-indigo-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5" />
+                {greeting()}
+              </p>
+              <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                {firstName ? `${firstName}'s Events` : 'Your Events'}
+              </h1>
+              <p className="text-[14px] text-zinc-500 mt-2">
+                Access your customizable event portals, Mood Board Studio, timeline, and billing.
+              </p>
+            </motion.div>
+
+            {/* Events grid */}
+            {loading ? (
+              <div className="flex items-center justify-center py-24">
+                <div className="flex flex-col items-center gap-4">
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                  >
+                    <LogoIcon className="w-8 h-8 text-indigo-400" />
+                  </motion.div>
+                  <p className="text-sm text-zinc-500">Loading your events…</p>
+                </div>
+              </div>
+            ) : error ? (
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <p className="text-sm text-rose-300">{error}</p>
+              </div>
+            ) : (
+              <AnimatePresence>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {events.length === 0 ? (
+                    <EmptyState />
+                  ) : (
+                    events.map((event, i) => (
+                      <div
+                        key={event.id}
+                        onClick={(e) => {
+                          if (event.portal_enabled) {
+                            e.preventDefault();
+                            setSelectedEventId(event.id);
+                          }
+                        }}
+                      >
+                        <EventCard event={event} index={i} />
+                      </div>
+                    ))
+                  )}
+                </div>
+              </AnimatePresence>
+            )}
+          </div>
         )}
 
         {/* Footer note */}

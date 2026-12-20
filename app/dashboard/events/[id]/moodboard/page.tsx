@@ -16,14 +16,19 @@ const MobileMoodBoard = dynamic(
   { ssr: false }
 );
 
-// Desktop fallback — inline the existing portal's moodboard tab
+// Desktop fallback — full height customizable MoodBoard Studio
 const DesktopMoodBoard = dynamic(
   () => import('@/components/moodboard/MoodBoard').then(m => ({
     default: () => {
       const MB = m.default;
+      const presets = m.MOODBOARD_PRESETS;
       return (
-        <div className="max-w-6xl mx-auto">
-          <MB boardId="desktop-mb" boardName="Inspiration Board" />
+        <div className="max-w-7xl mx-auto h-[calc(100vh-7.5rem)] rounded-2xl border border-white/10 overflow-hidden">
+          <MB
+            boardId="desktop-mb"
+            boardName="Vision Board Studio"
+            initialItems={presets[0].items}
+          />
         </div>
       );
     }
