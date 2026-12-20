@@ -10,7 +10,7 @@ import type { UIEvent } from '@/hooks/useEvents';
 
 // ── Flags & Host Detection ──────────────────────────────────────────────────
 export const IS_DEMO = process.env.NEXT_PUBLIC_DEV_BYPASS === 'true';
-export const DEMO_DOMAIN_URL = 'https://upque.dev';
+export const DEMO_DOMAIN_URL = 'https://www.upque.dev';
 
 /**
  * Returns true when the given hostname belongs to the live developer/public
