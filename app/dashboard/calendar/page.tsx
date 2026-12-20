@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus, Clock, MapPin, Users, Li
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useEvents } from '@/hooks/useEvents';
+import { NewProspectModal, type CreateEventPayload } from '@/components/events/NewProspectModal';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -112,7 +113,8 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(9); // October = 9 (0-indexed)
   const [currentYear, setCurrentYear]   = useState(2026);
   const [selectedDate, setSelectedDate] = useState<string | null>('2026-10-15');
-  const { events: hookEvents } = useEvents();
+  const { events: hookEvents, createEvent } = useEvents();
+  const [showAddModal, setShowAddModal] = useState(false);
   const [catFilter, setCatFilter]       = useState<CalendarEvent['category'] | 'all'>('all');
   const [view, setView]                 = useState<'month' | 'list'>('month');
 
@@ -198,7 +200,7 @@ export default function CalendarPage() {
               List
             </button>
           </div>
-          <button onClick={() => addToast('New event form opened.', 'info')}
+          <button onClick={() => setShowAddModal(true)}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
             <Plus className="w-4 h-4" /> Add Event
           </button>
@@ -362,6 +364,21 @@ export default function CalendarPage() {
           <SyncPanel onSync={() => addToast('📅 All calendars synced successfully!', 'success')} />
         </div>
       </div>
+
+      {showAddModal && (
+        <NewProspectModal
+          initialStage="prospect"
+          onClose={() => setShowAddModal(false)}
+          onCreate={async (payload: CreateEventPayload) => {
+            const created = await createEvent({ ...payload });
+            if (created) {
+              addToast(`✅ Added "${created.name}" to your calendar & pipeline`, 'success');
+              return true;
+            }
+            return false;
+          }}
+        />
+      )}
     </div>
   );
 }

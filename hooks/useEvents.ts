@@ -108,7 +108,14 @@ export function useEvents(): UseEventsReturn {
     void Promise.resolve().then(() => {
       if (!cancelled) void load();
     });
-    return () => { cancelled = true; };
+    const onChanged = () => {
+      if (!cancelled) void load();
+    };
+    window.addEventListener('upque:events-changed', onChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('upque:events-changed', onChanged);
+    };
   }, [load]);
 
   const updateStage = useCallback(async (id: string, stage: EventPipelineStage) => {
@@ -124,6 +131,7 @@ export function useEvents(): UseEventsReturn {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ id, pipeline_stage: stage }),
       });
+      window.dispatchEvent(new CustomEvent('upque:events-changed'));
     } catch (err) {
       console.error('[useEvents.updateStage]', err);
       load(); // revert on error
@@ -134,7 +142,38 @@ export function useEvents(): UseEventsReturn {
     try {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return null;
+      if (!session) {
+        if (IS_DEMO) {
+          const mockRecord: APIEventRecord = {
+            id: `demo_${Date.now()}`,
+            owner_id: 'demo',
+            agency_id: 'demo',
+            name: String(payload.name ?? 'New Prospect'),
+            event_type: String(payload.event_type ?? 'Wedding'),
+            date: payload.date ? String(payload.date) : null,
+            time: payload.time ? String(payload.time) : null,
+            location: payload.location ? String(payload.location) : 'TBD',
+            guest_count: typeof payload.guest_count === 'number' ? payload.guest_count : 100,
+            notes: payload.notes ? String(payload.notes) : null,
+            client_name: payload.client_name ? String(payload.client_name) : null,
+            client_email: payload.client_email ? String(payload.client_email) : null,
+            client_phone: payload.client_phone ? String(payload.client_phone) : null,
+            client_avatar: null,
+            budget: typeof payload.budget === 'number' ? payload.budget : 0,
+            deposit_amount: typeof payload.deposit_amount === 'number' ? payload.deposit_amount : 0,
+            deposit_status: (payload.deposit_status as PipelineEventData['depositStatus']) ?? 'pending',
+            stripe_session_id: null,
+            stripe_payment_intent: null,
+            pipeline_stage: (payload.pipeline_stage as EventPipelineStage) ?? 'prospect',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+          const ui = toUI(mockRecord);
+          setEvents(prev => [ui, ...prev]);
+          return ui;
+        }
+        return null;
+      }
       const res = await fetch('/api/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
@@ -144,6 +183,7 @@ export function useEvents(): UseEventsReturn {
       const { event } = await res.json();
       const ui = toUI(event as APIEventRecord);
       setEvents(prev => [ui, ...prev]);
+      window.dispatchEvent(new CustomEvent('upque:events-changed'));
       return ui;
     } catch (err) {
       console.error('[useEvents.createEvent]', err);
@@ -161,6 +201,7 @@ export function useEvents(): UseEventsReturn {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
+      window.dispatchEvent(new CustomEvent('upque:events-changed'));
     } catch (err) {
       console.error('[useEvents.deleteEvent]', err);
       load();

@@ -19,6 +19,7 @@ import {
   permissionLabel,
 } from '@/lib/eventPipeline';
 import StaffWelcomeKitModal from '@/components/events/StaffWelcomeKitModal';
+import { NewProspectModal, type CreateEventPayload } from '@/components/events/NewProspectModal';
 import { usePipelineRealtime } from '@/hooks/usePipelineRealtime';
 import { useEvents } from '@/hooks/useEvents';
 
@@ -269,9 +270,10 @@ const PipelineCard = memo(PipelineCardBase);
 
 export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'cards' | 'list' | 'pipeline') => void }) {
   const { addToast } = useAppStore();
-  const { events, loading } = useEvents();
+  const { events, loading, createEvent } = useEvents();
   const [search, setSearch] = useState('');
   const [kitModal, setKitModal] = useState<{ open: boolean; event: PipelineEventData | null }>({ open: false, event: null });
+  const [createModalStage, setCreateModalStage] = useState<EventPipelineStage | null>(null);
 
   // ── Supabase Realtime: move cards when Stripe webhook updates DB ─────────────
   // Realtime is already handled in useEvents via standard reload or optimistic updates in the hook,
@@ -423,7 +425,11 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
           >
             <Eye className="w-4 h-4" /> Card View
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-colors shadow-lg shadow-indigo-500/25">
+          <button
+            type="button"
+            onClick={() => setCreateModalStage('prospect')}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-colors shadow-lg shadow-indigo-500/25"
+          >
             <Plus className="w-4 h-4" /> New Prospect
           </button>
         </div>
@@ -507,7 +513,11 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
                   </div>
                 )}
                 {stage.id !== 'completed' && (
-                  <button className="w-full py-3 border-2 border-dashed border-white/10 hover:border-white/20 rounded-xl text-zinc-600 hover:text-zinc-400 transition-all text-xs flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCreateModalStage(stage.id)}
+                    className="w-full py-3 border-2 border-dashed border-white/10 hover:border-white/20 rounded-xl text-zinc-600 hover:text-zinc-400 transition-all text-xs flex items-center justify-center gap-1.5"
+                  >
                     <Plus className="w-3 h-3" /> Add Event
                   </button>
                 )}
@@ -543,6 +553,21 @@ export default function EventPipeline({ onViewChange }: { onViewChange?: (v: 'ca
         staffRole={kitModal.event?.name || 'Event'}
         onConfirm={handleKitConfirm}
       />
+
+      {createModalStage && (
+        <NewProspectModal
+          initialStage={createModalStage}
+          onClose={() => setCreateModalStage(null)}
+          onCreate={async (payload: CreateEventPayload) => {
+            const created = await createEvent({ ...payload });
+            if (created) {
+              addToast(`✅ Added "${created.name}" to ${created.stage} stage`, 'success');
+              return true;
+            }
+            return false;
+          }}
+        />
+      )}
     </div>
   );
 }

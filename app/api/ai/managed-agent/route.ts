@@ -26,8 +26,11 @@ import {
   ANTIGRAVITY_MANAGED_AGENT,
   createManagedAgentSSEStream,
   ensureAgencyManagedAgent,
+  recordTenantEnvironment,
   verifyTenantEnvironmentOwnership,
 } from '@/lib/ique-managed-agent';
+import { createIQueSSEStream } from '@/lib/ique-stream';
+import { getToolDeclarationsForRole } from '@/lib/ique-tools';
 
 const managedAgentRequestSchema = z.object({
   message: z.string().min(1, 'Prompt message is required').max(4000),
@@ -92,14 +95,19 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const resolvedEnvironmentId =
+    environmentId && environmentId !== 'remote'
+      ? environmentId
+      : `env_iq_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+
   if (!isGeminiConfigured()) {
     const encoder = new TextEncoder();
     const readiness = getIQueReadiness();
     const stream = new ReadableStream({
       start(controller) {
-        const notice = `Workspace Mode uses **${ANTIGRAVITY_MANAGED_AGENT}** with a remote Linux sandbox (${
+        const notice = `Workspace Mode uses **${ANTIGRAVITY_MANAGED_AGENT}** with built-in document/artifact creation (${
           readiness.mongoConfigured ? 'Atlas connected' : 'dev mode'
-        }). Configure \`GEMINI_API_KEY\` to run live managed agent tasks and export PDFs/CSVs.`;
+        }). Configure \`GEMINI_API_KEY\` to run live workspace tasks and export PDFs, Word docs, PowerPoints, charts, flyers, and printable sheets.`;
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: notice })}\n\n`));
         controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();
@@ -111,8 +119,20 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (!environmentId || environmentId === 'remote') {
+      await recordTenantEnvironment({
+        environmentId: resolvedEnvironmentId,
+        agencyId: tenantCtx.agencyId,
+        ownerId: tenantCtx.ownerId,
+        userId: tenantCtx.userId,
+        agentId: ANTIGRAVITY_MANAGED_AGENT,
+        eventId,
+      });
+    }
+
     const queryEmbedding = await generateIQueEmbedding(message);
     const callerRole = visibilityRoleForCaller('planner', tenantCtx.role);
+    const tools = getToolDeclarationsForRole('planner', tenantCtx.staffPermission);
 
     const [atlasRes, iqRes] = await Promise.all([
       isMongoConfigured()
@@ -153,28 +173,17 @@ export async function POST(req: NextRequest) {
       activeStages: atlasRes.activeStages,
       commandCenter,
       knowledgePack: tenantCtx.tenant.knowledgePack,
-      allowedToolNames: [],
+      allowedToolNames: tools.map((t) => t.name),
     });
 
     const systemInstruction = `${baseSystemInstruction}
 
---- SANDBOX WORKSPACE MODE (${ANTIGRAVITY_MANAGED_AGENT}) ---
-- You are running in a remote Linux sandbox to produce real deliverables (PDF Run of Show sheets, CSV budget/fee matrices, PNG charts, or formatted briefs).
-- Save all generated artifacts inside \`workspace/\` with clear filenames and list exact saved filenames in your summary.`;
+--- WORKSPACE DELIVERABLES MODE ---
+- You are running in iQ Workspace Mode to produce real downloadable & printable deliverables for this agency.
+- Whenever the user asks for an Adobe PDF, Word document (.docx), PowerPoint presentation (.pptx), chart/graph (.svg), event flyer (.html), or printable page (Run of Show, contract, budget, invoice, checklist), ALWAYS invoke the matching tool (\`create_pdf_document\`, \`create_word_document\`, \`create_powerpoint_deck\`, \`create_chart_graph\`, \`create_event_flyer\`, \`create_printable_page\`).
+- Include thorough structured sections/tables/slides/data points drawn from the agency's verified Atlas event context, then summarize what was generated and mention the downloadable/printable file card attached below.`;
 
     const agencyName = voiceConfig?.agencyName?.trim() || 'upQue Productions';
-    const agentSelection = useSavedAgent
-      ? await ensureAgencyManagedAgent({
-          agencyId: tenantCtx.agencyId,
-          ownerId: tenantCtx.ownerId,
-          agencyName,
-          knowledgePack: tenantCtx.tenant.knowledgePack,
-          role: tenantCtx.role,
-          systemInstruction,
-          forceSync: syncAgent,
-        })
-      : { agentId: ANTIGRAVITY_MANAGED_AGENT, isCustomSaved: false };
-
     const visibility = roleVisibilityArrayForMode('planner');
     void storeIQueAtlasMemory({
       agency_id: tenantCtx.agencyId,
@@ -187,40 +196,94 @@ export async function POST(req: NextRequest) {
       ...(queryEmbedding ? { embedding: queryEmbedding } : {}),
     });
 
-    const sseStream = createManagedAgentSSEStream({
-      agentId: agentSelection.agentId,
-      isCustomSavedAgent: agentSelection.isCustomSaved,
-      input: message,
-      systemInstruction,
-      previousInteractionId,
-      environmentId,
-      agencyId: tenantCtx.agencyId,
-      ownerId: tenantCtx.ownerId,
-      userId: tenantCtx.userId,
-      eventId,
-      meta: {
-        mode: 'planner',
-        verifiedRole: tenantCtx.role,
-        phase,
-        commandCenter,
-        savedAgent: agentSelection.isCustomSaved,
-      },
-      onComplete: ({ fullReply }) => {
-        if (!fullReply) return;
-        void generateIQueEmbedding(fullReply).then((replyEmbedding) =>
-          storeIQueAtlasMemory({
-            agency_id: tenantCtx.agencyId,
-            user_id: tenantCtx.userId,
-            event_id: eventId ?? null,
-            role: 'iQue',
-            role_visibility: visibility,
-            topic: 'managed_workspace',
-            text: fullReply,
-            ...(replyEmbedding ? { embedding: replyEmbedding } : {}),
-          })
-        );
-      },
-    });
+    const saveAssistantReply = (fullReply: string) => {
+      if (!fullReply) return;
+      void generateIQueEmbedding(fullReply).then((replyEmbedding) =>
+        storeIQueAtlasMemory({
+          agency_id: tenantCtx.agencyId,
+          user_id: tenantCtx.userId,
+          event_id: eventId ?? null,
+          role: 'iQue',
+          role_visibility: visibility,
+          topic: 'managed_workspace',
+          text: fullReply,
+          ...(replyEmbedding ? { embedding: replyEmbedding } : {}),
+        })
+      );
+    };
+
+    const remoteSandboxEnabled = process.env.IQUE_ENABLE_REMOTE_SANDBOX === 'true';
+    let sseStream: ReadableStream<Uint8Array> | null = null;
+
+    if (remoteSandboxEnabled) {
+      try {
+        const agentSelection = useSavedAgent
+          ? await ensureAgencyManagedAgent({
+              agencyId: tenantCtx.agencyId,
+              ownerId: tenantCtx.ownerId,
+              agencyName,
+              knowledgePack: tenantCtx.tenant.knowledgePack,
+              role: tenantCtx.role,
+              systemInstruction,
+              forceSync: syncAgent,
+            })
+          : { agentId: ANTIGRAVITY_MANAGED_AGENT, isCustomSaved: false };
+
+        sseStream = createManagedAgentSSEStream({
+          agentId: agentSelection.agentId,
+          isCustomSavedAgent: agentSelection.isCustomSaved,
+          input: message,
+          systemInstruction,
+          previousInteractionId,
+          environmentId,
+          agencyId: tenantCtx.agencyId,
+          ownerId: tenantCtx.ownerId,
+          userId: tenantCtx.userId,
+          eventId,
+          meta: {
+            mode: 'planner',
+            verifiedRole: tenantCtx.role,
+            phase,
+            commandCenter,
+            savedAgent: agentSelection.isCustomSaved,
+          },
+          onComplete: ({ fullReply }) => saveAssistantReply(fullReply),
+        });
+      } catch (sandboxErr) {
+        console.warn('[iQ Managed Agent] Remote sandbox unavailable, using Workspace tool engine:', sandboxErr);
+      }
+    }
+
+    if (!sseStream) {
+      sseStream = createIQueSSEStream({
+        initialInput: message,
+        systemInstruction,
+        previousInteractionId,
+        tools,
+        toolCtx: {
+          agencyId: tenantCtx.agencyId,
+          ownerId: tenantCtx.ownerId,
+          userId: tenantCtx.userId,
+          userEmail: tenantCtx.userEmail,
+          userRole: tenantCtx.role,
+          staffPermission: tenantCtx.staffPermission,
+          mode: 'planner',
+          knowledgePack: tenantCtx.tenant.knowledgePack,
+          plannerApproved: true,
+          environmentId: resolvedEnvironmentId,
+          agencyName,
+        },
+        meta: {
+          mode: 'planner',
+          verifiedRole: tenantCtx.role,
+          staffPermission: tenantCtx.staffPermission,
+          phase,
+          commandCenter,
+          workspaceEngine: 'tools',
+        },
+        onComplete: (fullReply) => saveAssistantReply(fullReply),
+      });
+    }
 
     return new Response(sseStream, {
       headers: {

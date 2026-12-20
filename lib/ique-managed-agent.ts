@@ -279,6 +279,40 @@ export async function listManagedEnvironmentFiles(
   dirPath = 'workspace'
 ): Promise<ManagedWorkspaceFile[]> {
   const safeDir = validateWorkspaceFilePath(dirPath, { allowRootDirectory: true });
+
+  // 1. Check MongoDB workspace artifacts first (always works on Vercel/serverless)
+  if (isMongoConfigured()) {
+    try {
+      const db = await getMongoDb();
+      const prefix = safeDir.endsWith('/') ? safeDir : `${safeDir}/`;
+      const docs = await db
+        .collection('ique_workspace_artifacts')
+        .find({
+          environment_id: environmentId,
+          ...(safeDir === 'workspace'
+            ? { path: { $regex: '^workspace/' } }
+            : { path: { $regex: `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` } }),
+        })
+        .sort({ updated_at: -1 })
+        .toArray();
+      if (docs.length > 0) {
+        return docs.map((d) => ({
+          name: String(d.name ?? path.posix.basename(String(d.path ?? 'artifact'))),
+          path: String(d.path ?? safeDir),
+          mimeType: String(d.mime_type ?? 'application/octet-stream'),
+          sizeBytes: typeof d.size_bytes === 'number' ? d.size_bytes : null,
+          modified: typeof d.updated_at === 'string' ? d.updated_at : undefined,
+        }));
+      }
+    } catch {
+      // fall through to Gemini remote environment files API
+    }
+  }
+
+  if (environmentId.startsWith('env_iq_')) {
+    return [];
+  }
+
   const ai = createManagedAgentsClient();
   const res = await ai.environments.files.list({
     environment: environmentId,
@@ -306,12 +340,32 @@ export async function downloadManagedEnvironmentFile(
   environmentId: string,
   filePath: string
 ): Promise<{ buffer: ArrayBuffer; contentType: string; fileName: string }> {
-  const apiKey = process.env.GEMINI_API_KEY ?? '';
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured');
+  const safePath = validateWorkspaceFilePath(filePath, { allowRootDirectory: false });
+  const fileName = path.posix.basename(safePath).replace(/["\r\n]/g, '_');
+
+  // 1. Check MongoDB workspace artifacts first
+  if (isMongoConfigured()) {
+    const db = await getMongoDb();
+    const doc = await db.collection('ique_workspace_artifacts').findOne({
+      environment_id: environmentId,
+      path: safePath,
+    });
+    if (doc && typeof doc.content_base64 === 'string') {
+      const nodeBuf = Buffer.from(doc.content_base64, 'base64');
+      const arrayBuf = nodeBuf.buffer.slice(nodeBuf.byteOffset, nodeBuf.byteOffset + nodeBuf.byteLength);
+      return {
+        buffer: arrayBuf as ArrayBuffer,
+        contentType: String(doc.mime_type ?? 'application/octet-stream'),
+        fileName: String(doc.name ?? fileName).replace(/["\r\n]/g, '_'),
+      };
+    }
   }
 
-  const safePath = validateWorkspaceFilePath(filePath, { allowRootDirectory: false });
+  const apiKey = process.env.GEMINI_API_KEY ?? '';
+  if (!apiKey) {
+    throw new Error('Workspace file not found and GEMINI_API_KEY is not configured');
+  }
+
   const encodedPath = safePath
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -332,7 +386,6 @@ export async function downloadManagedEnvironmentFile(
 
   const buffer = await response.arrayBuffer();
   const contentType = response.headers.get('content-type') || 'application/octet-stream';
-  const fileName = path.posix.basename(safePath).replace(/["\r\n]/g, '_');
   return { buffer, contentType, fileName };
 }
 

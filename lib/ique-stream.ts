@@ -38,6 +38,12 @@ export function createIQueSSEStream(opts: {
     async start(controller) {
       let fullReply = '';
       let currentInteractionId: string | null = opts.previousInteractionId ?? null;
+      const createdFiles: Array<{
+        name: string;
+        path: string;
+        mimeType?: string;
+        sizeBytes?: number;
+      }> = [];
 
       const emit = (payload: unknown) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
@@ -45,6 +51,9 @@ export function createIQueSSEStream(opts: {
 
       try {
         emit({ meta: opts.meta });
+        if (opts.toolCtx.environmentId) {
+          emit({ environmentId: opts.toolCtx.environmentId });
+        }
         if (opts.escalations?.length) {
           emit({ escalation: { categories: opts.escalations } });
         }
@@ -161,6 +170,28 @@ export function createIQueSSEStream(opts: {
               ctx: opts.toolCtx,
             });
             emit({ tool_call: { name: call.name, result } });
+
+            if (result.ok === true && result.artifact && typeof result.artifact === 'object') {
+              const art = result.artifact as Record<string, unknown>;
+              if (typeof art.name === 'string' && typeof art.path === 'string') {
+                const fileEntry = {
+                  name: art.name,
+                  path: art.path,
+                  ...(typeof art.mimeType === 'string' ? { mimeType: art.mimeType } : {}),
+                  ...(typeof art.sizeBytes === 'number' ? { sizeBytes: art.sizeBytes } : {}),
+                };
+                if (!createdFiles.some((f) => f.path === fileEntry.path)) {
+                  createdFiles.push(fileEntry);
+                }
+                emit({
+                  environmentId:
+                    (typeof result.environmentId === 'string' ? result.environmentId : null) ??
+                    opts.toolCtx.environmentId,
+                  files: [...createdFiles],
+                });
+              }
+            }
+
             functionResults.push({
               type: 'function_result',
               call_id: call.id,

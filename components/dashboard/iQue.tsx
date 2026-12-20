@@ -12,6 +12,7 @@ import {
   Terminal,
   MessageSquare,
   Download,
+  Printer,
   RotateCcw,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -76,23 +77,29 @@ export default function IQue() {
     environmentIdRef.current = null;
   }, []);
 
+  const fetchArtifactBlob = useCallback(async (envId: string, file: WorkspaceFile) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const headers: Record<string, string> = {};
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    const url = `/api/ai/managed-agent/files?environmentId=${encodeURIComponent(
+      envId
+    )}&path=${encodeURIComponent(file.path)}&download=1`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      throw new Error(`Download failed (${res.status})`);
+    }
+    const rawBlob = await res.blob();
+    const type = file.mimeType || rawBlob.type || 'application/octet-stream';
+    return new Blob([rawBlob], { type });
+  }, []);
+
   const downloadArtifact = useCallback(async (envId: string, file: WorkspaceFile) => {
     setDownloadingPath(file.path);
     setError(null);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const headers: Record<string, string> = {};
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
-      }
-      const url = `/api/ai/managed-agent/files?environmentId=${encodeURIComponent(
-        envId
-      )}&path=${encodeURIComponent(file.path)}&download=1`;
-      const res = await fetch(url, { headers });
-      if (!res.ok) {
-        throw new Error(`Download failed (${res.status})`);
-      }
-      const blob = await res.blob();
+      const blob = await fetchArtifactBlob(envId, file);
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = objectUrl;
@@ -100,13 +107,28 @@ export default function IQue() {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(objectUrl);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
     } catch {
       setError(`Could not download ${file.name}.`);
     } finally {
       setDownloadingPath(null);
     }
-  }, []);
+  }, [fetchArtifactBlob]);
+
+  const openPrintableArtifact = useCallback(async (envId: string, file: WorkspaceFile) => {
+    setDownloadingPath(`open:${file.path}`);
+    setError(null);
+    try {
+      const blob = await fetchArtifactBlob(envId, file);
+      const objectUrl = URL.createObjectURL(blob);
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    } catch {
+      setError(`Could not open ${file.name} for preview/print.`);
+    } finally {
+      setDownloadingPath(null);
+    }
+  }, [fetchArtifactBlob]);
 
   const sendMessage = useCallback(async () => {
     const text = message.trim();
@@ -163,7 +185,8 @@ export default function IQue() {
       });
 
       if (!res.ok || !res.body) {
-        throw new Error(`Server error ${res.status}`);
+        const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errPayload?.error || `Server error ${res.status}`);
       }
 
       const reader = res.body.getReader();
@@ -190,6 +213,7 @@ export default function IQue() {
               interactionId?: string;
               environmentId?: string;
               step?: { phase?: string; type?: string; name?: string };
+              tool_call?: { name?: string; result?: Record<string, unknown> };
               files?: WorkspaceFile[];
             };
             if (parsedChunk.interactionId) {
@@ -210,8 +234,21 @@ export default function IQue() {
                 prev.map(m => (m.id === iQueId ? { ...m, stepLabel } : m))
               );
             }
+            if (parsedChunk.tool_call?.name) {
+              const pretty = parsedChunk.tool_call.name.replace(/_/g, ' ');
+              setMessages(prev =>
+                prev.map(m => (m.id === iQueId ? { ...m, stepLabel: `Generated via ${pretty}…` } : m))
+              );
+            }
             if (Array.isArray(parsedChunk.files)) {
               attachedFiles = parsedChunk.files;
+              setMessages(prev =>
+                prev.map(m =>
+                  m.id === iQueId
+                    ? { ...m, files: attachedFiles, environmentId: messageEnvId }
+                    : m
+                )
+              );
             }
             if (parsedChunk.text) {
               accumulated += parsedChunk.text;
@@ -242,8 +279,8 @@ export default function IQue() {
             : m
         )
       );
-    } catch {
-      setError('iQue is unavailable right now. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'iQue is unavailable right now. Please try again.');
       setMessages(prev => prev.filter(m => m.id !== iQueId));
     } finally {
       setLoading(false);
@@ -372,7 +409,7 @@ export default function IQue() {
                         onClick={() =>
                           setMessage(
                             engineMode === 'workspace'
-                              ? 'Generate a minute-by-minute Run of Show schedule for my next event and export it as workspace/run-of-show.pdf.'
+                              ? 'Create an Adobe PDF Run of Show packet for my upcoming event.'
                               : 'Draft a professional event coordination contract template.'
                           )
                         }
@@ -382,17 +419,63 @@ export default function IQue() {
                         {engineMode === 'workspace' ? 'Build ROS PDF' : 'Draft Contract'}
                       </button>
                       {engineMode === 'workspace' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMessage(
-                              'Analyze my event vendors and budget data, save a category breakdown CSV and chart PNG inside workspace/.'
-                            )
-                          }
-                          className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 transition-all flex items-center gap-1"
-                        >
-                          <Terminal className="w-3 h-3" /> Export Budget CSV
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMessage(
+                                'Create a printable Event Flyer for our flagship upcoming event with midnight gold styling.'
+                              )
+                            }
+                            className="px-2.5 py-1 bg-amber-500/20 border border-amber-500/30 rounded-lg text-[10px] font-bold text-amber-300 hover:bg-amber-500/30 transition-all flex items-center gap-1"
+                          >
+                            <Sparkles className="w-3 h-3" /> Event Flyer
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMessage(
+                                'Create a PowerPoint presentation deck summarizing the event vision, timeline, and budget tiers.'
+                              )
+                            }
+                            className="px-2.5 py-1 bg-rose-500/20 border border-rose-500/30 rounded-lg text-[10px] font-bold text-rose-300 hover:bg-rose-500/30 transition-all flex items-center gap-1"
+                          >
+                            <Terminal className="w-3 h-3" /> Slide Deck
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMessage(
+                                'Generate a bar chart SVG breaking down my event budget categories.'
+                              )
+                            }
+                            className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-lg text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/30 transition-all flex items-center gap-1"
+                          >
+                            <Terminal className="w-3 h-3" /> Budget Chart
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMessage(
+                                'Create an editable Word (.docx) client proposal and scope of work document.'
+                              )
+                            }
+                            className="px-2.5 py-1 bg-sky-500/20 border border-sky-500/30 rounded-lg text-[10px] font-bold text-sky-300 hover:bg-sky-500/30 transition-all flex items-center gap-1"
+                          >
+                            <FileText className="w-3 h-3" /> Word Doc
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMessage(
+                                'Generate a clean white-paper printable Run of Show & contract sheet for my current event.'
+                              )
+                            }
+                            className="px-2.5 py-1 bg-zinc-500/20 border border-zinc-500/30 rounded-lg text-[10px] font-bold text-zinc-200 hover:bg-zinc-500/30 transition-all flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3" /> Printable Sheet
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -424,27 +507,66 @@ export default function IQue() {
 
                     {msg.files && msg.files.length > 0 && msg.environmentId && (
                       <div className="space-y-1">
-                        {msg.files.map((file) => (
-                          <button
-                            key={file.path}
-                            type="button"
-                            onClick={() => downloadArtifact(msg.environmentId!, file)}
-                            disabled={downloadingPath === file.path}
-                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-left transition-colors"
-                          >
-                            <span className="min-w-0 flex items-center gap-1.5">
-                              <FileText className="w-3.5 h-3.5 text-purple-300 shrink-0" />
-                              <span className="text-[11px] font-semibold text-zinc-200 truncate">
-                                {file.name}
-                              </span>
-                            </span>
-                            {downloadingPath === file.path ? (
-                              <Loader2 className="w-3.5 h-3.5 text-indigo-300 animate-spin shrink-0" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
-                            )}
-                          </button>
-                        ))}
+                        {msg.files.map((file) => {
+                          const canPreviewPrint = /\.(html?|svg|pdf)$/i.test(file.name);
+                          return (
+                            <div
+                              key={file.path}
+                              className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10"
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  canPreviewPrint
+                                    ? openPrintableArtifact(msg.environmentId!, file)
+                                    : downloadArtifact(msg.environmentId!, file)
+                                }
+                                disabled={
+                                  downloadingPath === file.path ||
+                                  downloadingPath === `open:${file.path}`
+                                }
+                                className="min-w-0 flex-1 flex items-center gap-1.5 text-left hover:text-white transition-colors"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+                                <span className="text-[11px] font-semibold text-zinc-200 truncate">
+                                  {file.name}
+                                </span>
+                              </button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {canPreviewPrint && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPrintableArtifact(msg.environmentId!, file)}
+                                    disabled={downloadingPath === `open:${file.path}`}
+                                    title="Open & Print"
+                                    aria-label={`Open and print ${file.name}`}
+                                    className="p-1 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white transition-colors"
+                                  >
+                                    {downloadingPath === `open:${file.path}` ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-300" />
+                                    ) : (
+                                      <Printer className="w-3.5 h-3.5 text-amber-300" />
+                                    )}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => downloadArtifact(msg.environmentId!, file)}
+                                  disabled={downloadingPath === file.path}
+                                  title="Download file"
+                                  aria-label={`Download ${file.name}`}
+                                  className="p-1 rounded-lg hover:bg-white/10 text-indigo-300 hover:text-white transition-colors"
+                                >
+                                  {downloadingPath === file.path ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Download className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -468,7 +590,7 @@ export default function IQue() {
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={
                     engineMode === 'workspace' && canUseWorkspace
-                      ? 'Ask iQue to build PDFs, CSVs, or charts…'
+                      ? 'Ask iQue for PDFs, Word docs, slides, charts, flyers, printables…'
                       : 'Ask iQue anything…'
                   }
                   disabled={loading}

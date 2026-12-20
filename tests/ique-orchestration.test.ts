@@ -127,12 +127,12 @@ function createMemoryDb(seed: Record<string, Doc[]> = {}) {
         rows.push({ _id: `id_${rows.length + 1}`, ...doc });
         return { insertedId: `id_${rows.length}` };
       },
-      async updateOne(filter: Doc, update: { $set?: Doc }, opts?: { upsert?: boolean }) {
+      async updateOne(filter: Doc, update: { $set?: Doc; $setOnInsert?: Doc }, opts?: { upsert?: boolean }) {
         const idx = rows.findIndex((r) => matchesFilter(r, filter));
         if (idx >= 0) {
           rows[idx] = { ...rows[idx], ...(update.$set ?? {}) };
         } else if (opts?.upsert) {
-          rows.push({ _id: `id_${rows.length + 1}`, ...filter, ...(update.$set ?? {}) });
+          rows.push({ _id: `id_${rows.length + 1}`, ...filter, ...(update.$setOnInsert ?? {}), ...(update.$set ?? {}) });
         }
         return { modifiedCount: idx >= 0 ? 1 : 0 };
       },
@@ -1001,6 +1001,248 @@ test('Multi-use developer invite code UQ-DEV-8472-HUB allows multiple users to j
     );
     assert.equal(blockedSwitch.status, 403);
   } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('iQ Workspace artifact tools create downloadable PDF, Word, PowerPoint, Chart SVG, Flyer, and Printable ROS with tenant isolation', async () => {
+  const { db } = createMemoryDb({
+    agencies: [
+      { id: 'ag_alpha', owner_id: 'own_alpha', name: 'Alpha Events Co', subscription_tier: 'A1', subscription_status: 'active' },
+      { id: 'ag_beta', owner_id: 'own_beta', name: 'Beta Events Co', subscription_tier: 'A1', subscription_status: 'active' },
+    ],
+    profiles: [
+      { id: 'own_alpha', email: 'alpha@events.co', role: 'Mastermind', agency_id: 'ag_alpha' },
+      { id: 'own_beta', email: 'beta@events.co', role: 'Mastermind', agency_id: 'ag_beta' },
+    ],
+    events: [
+      {
+        id: 'evt_alpha_1',
+        agency_id: 'ag_alpha',
+        owner_id: 'own_alpha',
+        name: 'Horizon Gala 2026',
+        date: '2026-11-12',
+        time: '6:00 PM',
+        location: 'Grand Glass Pavilion',
+        client_name: 'Aria Chen',
+        guest_count: 220,
+        pipeline_stage: 'active',
+      },
+    ],
+    run_of_show_cues: [
+      {
+        id: 'cue_1',
+        event_id: 'evt_alpha_1',
+        agency_id: 'ag_alpha',
+        owner_id: 'own_alpha',
+        start_time: '17:00',
+        duration_minutes: 60,
+        title: 'AV & Stage Doors Open',
+        assignee: 'Lead Producer',
+        notes: 'Check wireless mics',
+      },
+    ],
+  });
+
+  const originalFetch = globalThis.fetch;
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalGemini = process.env.GEMINI_API_KEY;
+  globalThis.__upqueTestDb = db as unknown as Db;
+  process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+  delete process.env.GEMINI_API_KEY;
+
+  const envId = 'env_iq_test_alpha';
+  const plannerCtx = {
+    agencyId: 'ag_alpha',
+    ownerId: 'own_alpha',
+    userId: 'own_alpha',
+    userRole: 'Mastermind' as const,
+    staffPermission: 'event_editor' as const,
+    mode: 'planner' as const,
+    environmentId: envId,
+    agencyName: 'Alpha Events Co',
+    dbOverride: db,
+  };
+
+  try {
+    // 1. Adobe PDF creation
+    const pdfRes = await executeIQueTool({
+      name: 'create_pdf_document',
+      args: {
+        title: 'Horizon Gala ROS Packet',
+        subtitle: 'Production Guide',
+        event_id: 'evt_alpha_1',
+        sections: [{ heading: 'Overview', body: 'All vendors check in at Dock B.' }],
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(pdfRes.ok, true);
+    const pdfArtifact = pdfRes.artifact as { path: string; mimeType: string };
+    assert.equal(pdfArtifact.mimeType, 'application/pdf');
+    assert.ok(pdfArtifact.path.endsWith('.pdf'));
+
+    // 2. Word Processor (.docx) creation
+    const docxRes = await executeIQueTool({
+      name: 'create_word_document',
+      args: {
+        title: 'Client Service Agreement',
+        sections: [{ heading: 'Scope', bullets: ['Full planning', 'Day-of coordination'] }],
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(docxRes.ok, true);
+    assert.ok((docxRes.artifact as { path: string }).path.endsWith('.docx'));
+
+    // 3. PowerPoint (.pptx) slides creation
+    const pptxRes = await executeIQueTool({
+      name: 'create_powerpoint_deck',
+      args: {
+        title: 'Gala Creative Pitch',
+        slides: [
+          { title: 'Theme & Palette', bullets: ['Midnight indigo', 'Brushed brass'] },
+          { title: 'Timeline Highlights', bullets: ['5:30 PM VIP Doors', '7:00 PM Keynote'] },
+        ],
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(pptxRes.ok, true);
+    assert.ok((pptxRes.artifact as { path: string }).path.endsWith('.pptx'));
+
+    // 4. Chart & Graph SVG creation
+    const chartRes = await executeIQueTool({
+      name: 'create_chart_graph',
+      args: {
+        title: 'Budget Allocation',
+        chart_type: 'bar',
+        data: [
+          { label: 'Venue', value: 22000 },
+          { label: 'Catering', value: 18500 },
+        ],
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(chartRes.ok, true);
+    const chartArtifact = chartRes.artifact as { path: string };
+    assert.ok(chartArtifact.path.endsWith('.svg'));
+
+    // 5. Event Flyer (.html) creation with XSS escaping
+    const flyerRes = await executeIQueTool({
+      name: 'create_event_flyer',
+      args: {
+        event_id: 'evt_alpha_1',
+        title: 'Horizon Gala <VIP>',
+        highlights: ['Live Jazz Quartet', '3-Course Tasting'],
+        theme: 'midnight_gold',
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(flyerRes.ok, true);
+    const flyerArtifact = flyerRes.artifact as { path: string };
+    assert.ok(flyerArtifact.path.endsWith('.html'));
+
+    // 6. Printable ROS sheet auto-hydrated from Mongo event + cues
+    const printRes = await executeIQueTool({
+      name: 'create_printable_page',
+      args: {
+        title: 'Master Run of Show',
+        document_type: 'ros',
+        event_id: 'evt_alpha_1',
+      },
+      ctx: plannerCtx,
+    });
+    assert.equal(printRes.ok, true);
+    const printArtifact = printRes.artifact as { path: string };
+
+    // 7. Authorization: Client and Vendor roles cannot invoke artifact creation tools
+    const clientAttempt = await executeIQueTool({
+      name: 'create_pdf_document',
+      args: { title: 'Unauthorized', sections: [{ body: 'Nope' }] },
+      ctx: {
+        ...plannerCtx,
+        userRole: 'Client',
+        staffPermission: 'view_only',
+        mode: 'client',
+      },
+    });
+    assert.equal(clientAttempt.ok, false);
+    assert.match(String(clientAttempt.error), /not authorized/);
+
+    // 8. Files endpoint serves valid binary headers for Alpha even without GEMINI_API_KEY
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_alpha', email: 'alpha@events.co' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const listRes = await managedAgentFilesGET(
+      new NextRequest(`https://upque.app/api/ai/managed-agent/files?environmentId=${envId}`, {
+        headers: { Authorization: 'Bearer alpha-jwt' },
+      })
+    );
+    assert.equal(listRes.status, 200);
+    const listBody = (await listRes.json()) as { files: Array<{ path: string }> };
+    assert.equal(listBody.files.length, 6);
+
+    const pdfDownload = await managedAgentFilesGET(
+      new NextRequest(
+        `https://upque.app/api/ai/managed-agent/files?environmentId=${envId}&path=${encodeURIComponent(pdfArtifact.path)}&download=1`,
+        { headers: { Authorization: 'Bearer alpha-jwt' } }
+      )
+    );
+    assert.equal(pdfDownload.status, 200);
+    const pdfText = new TextDecoder().decode(await pdfDownload.arrayBuffer());
+    assert.ok(pdfText.startsWith('%PDF-1.4'));
+
+    const docxDownload = await managedAgentFilesGET(
+      new NextRequest(
+        `https://upque.app/api/ai/managed-agent/files?environmentId=${envId}&path=${encodeURIComponent((docxRes.artifact as { path: string }).path)}&download=1`,
+        { headers: { Authorization: 'Bearer alpha-jwt' } }
+      )
+    );
+    assert.equal(docxDownload.status, 200);
+    const docxBytes = new Uint8Array(await docxDownload.arrayBuffer());
+    assert.equal(docxBytes[0], 0x50); // 'P'
+    assert.equal(docxBytes[1], 0x4b); // 'K'
+
+    const printDownload = await managedAgentFilesGET(
+      new NextRequest(
+        `https://upque.app/api/ai/managed-agent/files?environmentId=${envId}&path=${encodeURIComponent(printArtifact.path)}&download=1`,
+        { headers: { Authorization: 'Bearer alpha-jwt' } }
+      )
+    );
+    const printHtml = await printDownload.text();
+    assert.ok(printHtml.includes('Horizon Gala 2026'));
+    assert.ok(printHtml.includes('AV &amp; Stage Doors Open'));
+
+    // 9. Cross-tenant isolation: Agency Beta receives 403 on Alpha's files
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_beta', email: 'beta@events.co' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const betaForbidden = await managedAgentFilesGET(
+      new NextRequest(`https://upque.app/api/ai/managed-agent/files?environmentId=${envId}`, {
+        headers: { Authorization: 'Bearer beta-jwt' },
+      })
+    );
+    assert.equal(betaForbidden.status, 403);
+
+    // 10. POST /api/ai/managed-agent responds cleanly with SSE stream (even when Gemini key absent)
+    const wsRes = await managedAgentPOST(
+      new NextRequest('https://upque.app/api/ai/managed-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer beta-jwt' },
+        body: JSON.stringify({ message: 'Create a PDF budget summary' }),
+      })
+    );
+    assert.equal(wsRes.status, 200);
+    assert.match(wsRes.headers.get('content-type') ?? '', /text\/event-stream/);
+  } finally {
+    if (originalGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalGemini;
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;
     globalThis.__upqueTestDb = undefined;

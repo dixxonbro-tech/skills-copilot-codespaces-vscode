@@ -1,7 +1,6 @@
 import '@/lib/mongodb';
 import { NextRequest } from 'next/server';
 import { resolveTenantContext } from '@/lib/tenant';
-import { isGeminiConfigured } from '@/lib/ique-knowledge';
 import {
   downloadManagedEnvironmentFile,
   listManagedEnvironmentFiles,
@@ -34,10 +33,6 @@ export async function GET(req: NextRequest) {
       { error: 'Forbidden: Environment does not belong to this agency' },
       { status: 403 }
     );
-  }
-
-  if (!isGeminiConfigured()) {
-    return Response.json({ error: 'GEMINI_API_KEY is not configured' }, { status: 503 });
   }
 
   const rawPath = req.nextUrl.searchParams.get('path')?.trim() ?? 'workspace';

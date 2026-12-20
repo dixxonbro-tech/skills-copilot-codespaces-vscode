@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, LayoutGrid, List, ArrowDownToLine, RefreshCw, Info } from 'lucide-react';
 import EventCard, { EventData, EventType, EventStatus } from '@/components/events/EventCard';
 import EventPipeline from '@/components/events/EventPipeline';
+import { NewProspectModal, ImportEventsModal, type CreateEventPayload } from '@/components/events/NewProspectModal';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store';
 import { motion } from 'framer-motion';
@@ -149,7 +150,8 @@ function StandardEventsHub() {
   const [showImport, setShowImport] = useState(false);
 
   // Live Supabase data with mock fallback
-  const { events: liveEvents, loading, error, refresh } = useEvents();
+  const { events: liveEvents, loading, error, createEvent } = useEvents();
+  const { addToast } = useAppStore();
 
   // Shape live events to EventData for EventCard
   const allEvents: EventData[] = liveEvents.map(e => ({
@@ -304,6 +306,38 @@ function StandardEventsHub() {
 
       {/* Pipeline View */}
       {view === 'pipeline' && <EventPipeline onViewChange={setView} />}
+
+      {showNewProspect && (
+        <NewProspectModal
+          initialStage="prospect"
+          onClose={() => setShowNewProspect(false)}
+          onCreate={async (payload: CreateEventPayload) => {
+            const created = await createEvent({ ...payload });
+            if (created) {
+              addToast(`✅ Created prospect "${created.name}"`, 'success');
+              return true;
+            }
+            return false;
+          }}
+        />
+      )}
+
+      {showImport && (
+        <ImportEventsModal
+          onClose={() => setShowImport(false)}
+          onImport={async (rows) => {
+            let count = 0;
+            for (const row of rows) {
+              const created = await createEvent({ ...row });
+              if (created) count++;
+            }
+            if (count > 0) {
+              addToast(`✅ Imported ${count} event${count === 1 ? '' : 's'} into your pipeline`, 'success');
+            }
+            return count;
+          }}
+        />
+      )}
     </div>
   );
 }

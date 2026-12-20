@@ -249,6 +249,7 @@ export async function POST(req: NextRequest) {
       ...(queryEmbedding ? { embedding: queryEmbedding } : {}),
     });
 
+    const chatEnvId = `env_iq_${tenant.agencyId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12) || 'ws'}_${Date.now().toString(36)}`;
     const sseStream = createIQueSSEStream({
       initialInput: formattedInput,
       systemInstruction,
@@ -264,6 +265,8 @@ export async function POST(req: NextRequest) {
         mode,
         knowledgePack: tenant.knowledgePack,
         plannerApproved: mode === 'planner' && Boolean(plannerApproved),
+        environmentId: chatEnvId,
+        agencyName: voiceConfig?.agencyName || 'upQue Agency',
       },
       meta: {
         mode,
