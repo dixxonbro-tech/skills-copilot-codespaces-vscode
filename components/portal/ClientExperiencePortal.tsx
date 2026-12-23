@@ -531,28 +531,28 @@ export default function ClientExperiencePortal({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-16">
+    <div className="max-w-7xl mx-auto space-y-4 pb-12">
       {/* Top Bar + Portal Theme Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
         <div className="flex items-center gap-3">
           {showBackToEvent && (
             <Link
               href={`/dashboard/events/${effectiveEventId}`}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition-colors"
+              className="p-2 rounded-xl bg-[#0b0b10] hover:bg-white/5 border border-white/10 text-zinc-300 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
           <div>
             <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${theme.accentBadge}`}>
+              <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${theme.accentBadge}`}>
                 Client Concierge Portal
               </span>
               <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
                 {eventData.event_type}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
               {eventData.name}
             </h1>
           </div>
@@ -677,16 +677,16 @@ export default function ClientExperiencePortal({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="bg-[#0b0b10] border border-white/10 p-1.5 rounded-xl flex items-center gap-1 overflow-x-auto no-scrollbar">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border whitespace-nowrap transition-all shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
               tab === id
-                ? `${theme.accentBadge} shadow-lg`
-                : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white hover:border-white/20'
+                ? 'bg-indigo-600/25 border-indigo-400/50 text-white shadow-sm'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />

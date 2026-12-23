@@ -13,6 +13,7 @@ import { useAppStore } from '@/lib/store';
 import { useDocuments, type UIDocument } from '@/hooks/useDocuments';
 import { useContracts, type UIContract } from '@/hooks/useContracts';
 import { exportContractPDF } from '@/lib/pdf';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 import {
   BUILT_IN_TEMPLATES, TEMPLATE_CATEGORIES, CATEGORY_META,
   type DocumentTemplate, type TemplateCategory,
@@ -490,56 +491,42 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
 
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center">
-            <FolderOpen className="w-5 h-5 text-indigo-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">Documents</h1>
-            <p className="text-zinc-500 text-sm">Contracts, templates & planning docs — all in one place.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {activeTab === 'docs' && (
-            <>
-              <button onClick={() => setShowUpload(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-xl text-sm font-medium border border-white/10 transition-colors">
-                <Upload className="w-4 h-4" /> Upload
+      <DashboardSectionHeader
+        icon={FolderOpen}
+        iconColor="text-indigo-400"
+        title="Documents & Contracts"
+        subtitle="Contracts, proposals, COIs, templates & planning files — unified."
+        actions={
+          <>
+            {activeTab === 'docs' && (
+              <>
+                <button onClick={() => setShowUpload(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-300 rounded-lg text-xs font-bold border border-white/10 transition-colors">
+                  <Upload className="w-3.5 h-3.5" /> Upload
+                </button>
+                <button onClick={() => setShowNewDoc(true)}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20">
+                  <Plus className="w-3.5 h-3.5" /> New Document
+                </button>
+              </>
+            )}
+            {activeTab === 'templates' && (
+              <button onClick={() => setUploadTemplateModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-300 rounded-lg text-xs font-bold border border-white/10 transition-colors">
+                <Upload className="w-3.5 h-3.5" /> Upload Template
               </button>
-              <button onClick={() => setShowNewDoc(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-                <Plus className="w-4 h-4" /> New Document
-              </button>
-            </>
-          )}
-          {activeTab === 'templates' && (
-            <button onClick={() => setUploadTemplateModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-xl text-sm font-medium border border-white/10 transition-colors">
-              <Upload className="w-4 h-4" /> Upload Template
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Tab Bar ────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1 p-1 bg-white/[0.04] border border-white/10 rounded-2xl w-fit">
-        {([
+            )}
+          </>
+        }
+        tabs={[
           { id: 'docs' as ActiveTab, label: 'My Documents', icon: FileText },
           { id: 'templates' as ActiveTab, label: 'Templates', icon: LayoutTemplate },
-        ] as const).map(tab => (
-          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold transition-all ${
-              activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20' : 'text-zinc-500 hover:text-zinc-300'
-            }`}>
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        ]}
+        activeTab={activeTab}
+        onTabChange={(t) => setActiveTab(t)}
+      />
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* MY DOCUMENTS TAB                                               */}

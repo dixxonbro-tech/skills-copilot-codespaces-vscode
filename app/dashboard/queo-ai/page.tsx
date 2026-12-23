@@ -6,6 +6,7 @@ import { FileText, CheckCircle2, Zap, Bot, Plus, Cloud, Trash2, Play, Pause, Sen
 import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -243,44 +244,43 @@ export default function IQuePage() {
   const totalRuns   = rules.reduce((s, r) => s + r.runCount, 0);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <LogoIcon className="w-5 h-5 text-white" />
-          </div>
-          iQue
-        </h1>
-        <p className="text-zinc-400 mt-2">Central intelligence engine — automations, drafting, and event Q&A.</p>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={Sparkles}
+        iconColor="text-indigo-400"
+        title="iQ Intelligence & Automations"
+        subtitle="Central orchestration rules, automated vendor/staff outreach, and event Q&A."
+        badge={`${activeCount} Active`}
+        actions={
+          <button onClick={() => setShowForm(s => !s)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20">
+            <Plus className="w-3.5 h-3.5" /> New Rule
+          </button>
+        }
+      />
 
       {/* Stats Strip */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           { label: 'Active Rules',    value: activeCount,  color: 'text-indigo-400'  },
           { label: 'Total Automated', value: totalRuns,    color: 'text-emerald-400' },
           { label: 'Rules Paused',    value: rules.length - activeCount, color: 'text-amber-400' },
-        ].map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
-            className="p-4 border border-white/10 rounded-2xl bg-white/5 text-center">
-            <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">{s.label}</p>
-          </motion.div>
+        ].map((s) => (
+          <div key={s.label}
+            className="p-3.5 border border-white/10 rounded-2xl bg-[#0b0b10]">
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{s.label}</p>
+            <p className={`text-xl font-black mt-1 ${s.color}`}>{s.value}</p>
+          </div>
         ))}
       </div>
 
       {/* Automation Rules */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Zap className="w-5 h-5 text-indigo-400" />
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-black uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+            <Zap className="w-4 h-4 text-indigo-400" />
             Automation Rules
           </h2>
-          <button onClick={() => setShowForm(s => !s)}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-            <Plus className="w-4 h-4" /> New Rule
-          </button>
         </div>
 
         <AnimatePresence>

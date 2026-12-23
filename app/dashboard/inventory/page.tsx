@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { useInventory, type UIInventoryItem } from '@/hooks/useInventory';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Package, Search, Plus, AlertTriangle, CheckCircle2, BarChart3, Filter, Grid, List, Edit3, Trash2, ArrowUp, ArrowDown, Tag, Palette, Move, Eye, ChevronDown, X, Save, Check, Copy } from 'lucide-react';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -202,23 +203,28 @@ export default function InventoryManagerPage() {
   const reservedItems = items.reduce((s, i) => s + i.reserved, 0);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-3">
-            <Package className="w-7 h-7 text-indigo-400" />
-            Inventory Manager
-          </h1>
-          <p className="text-zinc-400 mt-1">Track decor, furniture, and equipment across all events.</p>
-        </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-          <Plus className="w-4 h-4" /> Add Item
-        </button>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-12">
+      <DashboardSectionHeader
+        icon={Package}
+        iconColor="text-indigo-400"
+        title="Inventory Manager"
+        subtitle="Track decor, furniture, linens, and equipment across all events."
+        badge={`${totalItems} Units`}
+        actions={
+          <button className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20">
+            <Plus className="w-3.5 h-3.5" /> Add Item
+          </button>
+        }
+        tabs={[
+          { id: 'inventory' as const, label: 'All Inventory', icon: Package },
+          { id: 'kits' as const, label: 'Decor Kits', icon: Palette },
+        ]}
+        activeTab={tab}
+        onTabChange={setTab}
+      />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Total Items',    value: items.length,  icon: Package,      color: 'text-indigo-400'  },
           { label: 'Units in Stock', value: totalItems,    icon: BarChart3,    color: 'text-emerald-400' },
@@ -227,37 +233,16 @@ export default function InventoryManagerPage() {
         ].map((s) => (
           <div
             key={s.label}
-            className={`p-4 rounded-2xl border bg-white/5 ${s.alert ? 'border-amber-500/20' : 'border-white/10'}`}
+            className={`p-3.5 rounded-2xl border bg-[#0b0b10] ${s.alert ? 'border-amber-500/25' : 'border-white/10'}`}
           >
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{s.label}</p>
-                <p className={`text-2xl font-black mt-1 ${s.color}`}>{s.value}</p>
+                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{s.label}</p>
+                <p className={`text-xl font-black mt-1 ${s.color}`}>{s.value}</p>
               </div>
-              <s.icon className={`w-5 h-5 mt-1 ${s.color} ${s.alert ? 'animate-pulse' : ''}`} />
+              <s.icon className={`w-4 h-4 mt-0.5 ${s.color} ${s.alert ? 'animate-pulse' : ''}`} />
             </div>
           </div>
-        ))}
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2">
-        {[
-          { id: 'inventory' as const, label: 'All Inventory', icon: Package  },
-          { id: 'kits' as const,      label: 'Decor Kits',    icon: Palette  },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
-              tab === id
-                ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
-                : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20 hover:text-zinc-300'
-            }`}
-          >
-            <Icon className="w-4 h-4" />
-            {label}
-          </button>
         ))}
       </div>
 

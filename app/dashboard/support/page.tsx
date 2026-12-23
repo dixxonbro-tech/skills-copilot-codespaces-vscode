@@ -8,6 +8,7 @@ import {
   CheckCircle2, Zap, Shield, Users, Settings, CreditCard,
   ExternalLink, ThumbsUp, ThumbsDown, ArrowRight, Bot, Send
 } from 'lucide-react';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -175,59 +176,45 @@ export default function SupportHubPage() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-black tracking-tight text-white">Support Hub</h1>
-        <p className="text-zinc-400 mt-1">Troubleshooting guides, how-to videos, live chat, and more.</p>
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search articles, guides, and FAQs..."
-          className="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-6 py-4 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-        />
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-12">
+      <DashboardSectionHeader
+        icon={HelpCircle}
+        iconColor="text-indigo-400"
+        title="Support Hub"
+        subtitle="Troubleshooting guides, walkthrough videos, live chat, and ticket escalation."
+        tabs={CATEGORIES.map(({ id, label, icon }) => ({ id, label, icon }))}
+        activeTab={category}
+        onTabChange={setCategory}
+        tabRight={
+          <div className="relative w-full sm:w-56">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search articles & FAQs…"
+              className="w-full bg-black/50 border border-white/10 rounded-lg pl-8 pr-3 py-1 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500/50"
+            />
+          </div>
+        }
+      />
 
       {/* Quick actions */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { icon: Video,        label: 'Video Tutorials',   desc: '15+ guides',        color: 'from-purple-500/10 to-pink-500/10',    border: 'border-purple-500/20',    text: 'text-purple-400',    action: () => setActiveView('videos')  },
           { icon: MessageSquare,label: 'Live Chat',          desc: 'Avg wait < 2 min',  color: 'from-emerald-500/10 to-teal-500/10',   border: 'border-emerald-500/20',   text: 'text-emerald-400',  action: () => setChatOpen(true)        },
           { icon: Mail,         label: 'Email Support',      desc: 'Reply in 24 hrs',   color: 'from-blue-500/10 to-indigo-500/10',    border: 'border-blue-500/20',      text: 'text-blue-400',     action: () => setActiveView('contact') },
-          { icon: Bot,          label: 'Ask iQue',        desc: 'Instant answers',   color: 'from-indigo-500/10 to-purple-500/10',  border: 'border-indigo-500/20',    text: 'text-indigo-400',   action: () => setActiveView('chat')    },
+          { icon: Bot,          label: 'Ask iQ',             desc: 'Instant answers',   color: 'from-indigo-500/10 to-purple-500/10',  border: 'border-indigo-500/20',    text: 'text-indigo-400',   action: () => setActiveView('chat')    },
         ].map((item) => (
           <button
             key={item.label}
             onClick={item.action}
-            className={`p-5 rounded-2xl border bg-gradient-to-br ${item.color} ${item.border} text-left hover:scale-[1.02] transition-all group`}
+            className={`p-4 rounded-2xl border bg-gradient-to-br ${item.color} ${item.border} text-left hover:scale-[1.01] transition-all group`}
           >
-            <item.icon className={`w-6 h-6 mb-3 ${item.text}`} />
-            <p className="text-sm font-bold text-white">{item.label}</p>
+            <item.icon className={`w-5 h-5 mb-2 ${item.text}`} />
+            <p className="text-xs font-bold text-white">{item.label}</p>
             <p className="text-[10px] text-zinc-500 mt-0.5">{item.desc}</p>
-          </button>
-        ))}
-      </div>
-
-      {/* Category filter */}
-      <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
-        {CATEGORIES.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setCategory(id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap transition-all shrink-0 ${
-              category === id
-                ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
-                : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20 hover:text-zinc-300'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
           </button>
         ))}
       </div>

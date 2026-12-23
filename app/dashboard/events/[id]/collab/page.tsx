@@ -197,18 +197,18 @@ export default function CollaborationStationPage({
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20">
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div className="flex items-center gap-3">
           <Link
             href={`/dashboard/events/${eventId}`}
-            className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-zinc-400"
+            className="p-2 bg-[#0b0b10] hover:bg-white/5 border border-white/10 rounded-xl transition-colors text-zinc-400"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2 mb-0.5">
               <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest px-2 py-0.5 bg-purple-500/10 border border-purple-500/20 rounded">
                 Collaboration Station
               </span>
@@ -218,15 +218,15 @@ export default function CollaborationStationPage({
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white">Smith-Johnson Wedding</h1>
-            <p className="text-zinc-500 text-xs mt-0.5">Shared workspace — Coordinators, Mastermind &amp; Client</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">Event Collaboration</h1>
+            <p className="text-zinc-400 text-xs mt-0.5">Shared workspace — Coordinators, Mastermind &amp; Client</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0b0b10] border border-white/10 rounded-xl">
             <div className="flex -space-x-1.5">
               {['AR', 'JL', 'SS'].map((initials, i) => (
-                <div key={i} className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-[9px] font-black text-white border border-zinc-900">
+                <div key={i} className="w-5 h-5 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-[9px] font-black text-white border border-zinc-900">
                   {initials}
                 </div>
               ))}
@@ -235,28 +235,28 @@ export default function CollaborationStationPage({
           </div>
           <button
             onClick={handleSave}
-            className={`flex items-center gap-2 px-4 py-2 text-white rounded-xl text-sm font-bold transition-all shadow-lg ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-white rounded-lg text-xs font-bold transition-all shadow-lg ${
               saved ? 'bg-emerald-600 shadow-emerald-500/20' : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-500/20'
             }`}
           >
-            {saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+            {saved ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
             {saved ? 'Saved!' : 'Save Changes'}
           </button>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1.5">
+      <div className="bg-[#0b0b10] border border-white/10 p-1.5 rounded-xl flex items-center gap-1 overflow-x-auto no-scrollbar">
         {tabs.filter(t => t.show).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold border whitespace-nowrap transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border whitespace-nowrap transition-all ${
               tab === id
                 ? id === 'crowning'
-                  ? 'bg-amber-500/20 border-amber-500/30 text-amber-300'
-                  : 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
-                : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20 hover:text-zinc-300'
+                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                  : 'bg-indigo-600/25 border-indigo-400/50 text-white'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />

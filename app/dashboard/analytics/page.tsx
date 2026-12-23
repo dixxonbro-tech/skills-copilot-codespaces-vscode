@@ -5,6 +5,7 @@ import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { motion } from 'framer-motion';
 import { PieChart, TrendingUp, TrendingDown, DollarSign, Calendar, Users, Star, BarChart3, ArrowUpRight, ArrowDownRight, Target, Award, Clock } from 'lucide-react';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Rich mock data (kept as fallback for unauthenticated / demo mode) ─────────
 
@@ -76,48 +77,39 @@ export default function AnalyticsPage() {
   }, [analytics.eventCount]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <BarChart3 className="w-8 h-8 text-indigo-400" />
-            Business Analytics
-          </h1>
-          <p className="text-zinc-400 mt-1">Year-to-date performance, profitability, and vendor intelligence.</p>
-        </div>
-        <div className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-sm font-bold text-indigo-400 shrink-0">
-          FY 2026
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={BarChart3}
+        iconColor="text-indigo-400"
+        title="Business Analytics"
+        subtitle="Year-to-date performance, profitability, and vendor intelligence."
+        badge="FY 2026"
+      />
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: 'Total Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, change: '+14%', up: true, icon: DollarSign, color: 'emerald' },
           { label: 'Net Margin (Avg)', value: `${avgMargin}%`, change: '+3.2pts', up: true, icon: TrendingUp, color: 'indigo' },
           { label: 'Events Managed', value: String(totalEvents), change: '+8 YoY', up: true, icon: Calendar, color: 'purple' },
           { label: 'Vendor On-Time Rate', value: '96.4%', change: '+1.2%', up: true, icon: Clock, color: 'blue' },
-        ].map((kpi, i) => (
-          <motion.div
+        ].map((kpi) => (
+          <div
             key={kpi.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="p-5 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm"
+            className="p-4 rounded-2xl border border-white/10 bg-[#0b0b10]"
           >
-            <div className="flex items-start justify-between mb-3">
-              <span className="text-xs font-medium text-zinc-400">{kpi.label}</span>
-              <div className={`p-2 rounded-lg bg-${kpi.color}-500/10`}>
+            <div className="flex items-start justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">{kpi.label}</span>
+              <div className={`p-1.5 rounded-lg bg-${kpi.color}-500/10`}>
                 <kpi.icon className={`w-4 h-4 text-${kpi.color}-400`} />
               </div>
             </div>
             <p className="text-2xl font-black text-white">{kpi.value}</p>
-            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${kpi.up ? 'text-emerald-400' : 'text-red-400'}`}>
+            <div className={`flex items-center gap-1 mt-1.5 text-xs font-bold ${kpi.up ? 'text-emerald-400' : 'text-red-400'}`}>
               {kpi.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
               {kpi.change} vs last year
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 

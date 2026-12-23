@@ -6,6 +6,7 @@ import { CreditCard, DollarSign, CheckCircle2, Clock, AlertTriangle, Plus, Bell,
 import { useState, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useFinancials } from '@/hooks/useFinancials';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -224,34 +225,32 @@ export default function PaymentSchedulesPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <CreditCard className="w-8 h-8 text-indigo-400" />
-            Payment Schedules
-          </h1>
-          <p className="text-zinc-400 mt-1">Milestone billing with automated iQue reminders.</p>
-        </div>
-        <button onClick={() => setShowForm(s => !s)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-          <Plus className="w-4 h-4" /> New Schedule
-        </button>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={CreditCard}
+        iconColor="text-indigo-400"
+        title="Payment Schedules"
+        subtitle="Milestone billing, deposit plans, and automated iQ reminders."
+        actions={
+          <button onClick={() => setShowForm(s => !s)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20">
+            <Plus className="w-3.5 h-3.5" /> New Schedule
+          </button>
+        }
+      />
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           { label: 'Collected',   value: `$${totalCollected.toLocaleString()}`,   color: 'text-emerald-400' },
           { label: 'Outstanding', value: `$${totalOutstanding.toLocaleString()}`, color: 'text-amber-400' },
           { label: 'Overdue',     value: overdueCount,                            color: 'text-red-400' },
-        ].map((kpi, i) => (
-          <motion.div key={kpi.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-            className="p-5 rounded-2xl border border-white/10 bg-white/5 text-center">
-            <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">{kpi.label}</p>
-          </motion.div>
+        ].map((kpi) => (
+          <div key={kpi.label}
+            className="p-3.5 rounded-2xl border border-white/10 bg-[#0b0b10]">
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{kpi.label}</p>
+            <p className={`text-xl font-black mt-1 ${kpi.color}`}>{kpi.value}</p>
+          </div>
         ))}
       </div>
 

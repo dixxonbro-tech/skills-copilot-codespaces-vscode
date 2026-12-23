@@ -194,35 +194,34 @@ export default function EventTimelinePage({ params }: { params: Promise<{ id: st
     delayVendor === vk && alertsSent ? delayMins : 0;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-24">
+    <div className="max-w-7xl mx-auto space-y-4 pb-12">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap pb-3 border-b border-white/10">
+        <div className="flex items-center gap-3">
           <Link href={`/dashboard/events/${eventId}`}
-            className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-zinc-400">
-            <ArrowLeft className="w-5 h-5" />
+            className="p-2 bg-[#0b0b10] hover:bg-white/5 border border-white/10 rounded-xl transition-colors text-zinc-400">
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2 mb-0.5">
               <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
                 {isOnline ? 'Live Sync Active' : 'Offline Mode'}
               </span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white uppercase">Day of Timeline</h1>
-            <p className="text-sm font-semibold text-indigo-400 italic">Smith-Johnson Wedding</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase">Day of Timeline</h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2 bg-black/40 border border-white/10 rounded-xl flex items-center gap-2">
-            <Clock className="w-4 h-4 text-indigo-400" />
-            <span className="text-lg font-black text-white tabular-nums">{nowDisplay}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="px-3 py-1.5 bg-[#0b0b10] border border-white/10 rounded-lg flex items-center gap-2">
+            <Clock className="w-3.5 h-3.5 text-indigo-400" />
+            <span className="text-sm font-black text-white tabular-nums">{nowDisplay}</span>
           </div>
           <button onClick={() => addToast('Snapshot saved for offline use.', 'info')}
-            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-xl text-xs font-bold transition-all">
-            {isOnline ? <Wifi className="w-4 h-4 text-emerald-400" /> : <WifiOff className="w-4 h-4 text-red-400" />}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-300 border border-white/10 rounded-lg text-xs font-bold transition-all">
+            {isOnline ? <Wifi className="w-3.5 h-3.5 text-emerald-400" /> : <WifiOff className="w-3.5 h-3.5 text-red-400" />}
             Save Snapshot
           </button>
         </div>

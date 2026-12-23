@@ -1,668 +1,1185 @@
 'use client';
 
-import { LogoIcon } from '@/components/ui/LogoIcon';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Users, UserPlus, Search, CheckCircle2, Clock, XCircle, Mail, Phone, AlertTriangle, Download, Upload, ChevronDown, Filter, Bell, Music, Disc3, ThumbsUp, Radio, Mic2, Plus, X } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  Users,
+  Search,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Plus,
+  Mail,
+  Upload,
+  Music,
+  Heart,
+  Trash2,
+  Download,
+  Printer,
+  AlertTriangle,
+  Sparkles,
+  CheckSquare,
+  Square,
+  LayoutGrid,
+  Utensils,
+} from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { useEvents } from '@/hooks/useEvents';
+import { supabase } from '@/lib/supabase';
+import { isDemoModeClient } from '@/lib/demo-data';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 import AddGuestSlideOver from '@/components/guests/AddGuestSlideOver';
+import GuestImportModal, { type ParsedGuestImportRow } from '@/components/guests/GuestImportModal';
 
-type RSVPStatus = 'confirmed' | 'pending' | 'declined' | 'waitlist';
-type MealPref   = 'standard' | 'vegetarian' | 'vegan' | 'gluten-free' | 'kosher';
-
-interface Guest {
+export interface Guest {
   id: string;
+  event_id: string;
   name: string;
   email: string;
-  phone?: string;
-  status: RSVPStatus;
-  plusOne: boolean;
-  plusOneName?: string;
-  meal: MealPref;
-  table?: number;
-  group: string;
-  lastContacted?: string;
+  phone: string;
+  status: 'confirmed' | 'pending' | 'declined' | 'waitlist';
+  meal: 'standard' | 'vegetarian' | 'vegan' | 'gluten-free' | 'kosher' | 'halal';
+  plus_one: boolean;
+  plus_one_name?: string;
+  table_number?: number;
+  group_name: string;
+  notes?: string;
 }
-
-const STATUS_CONFIG: Record<RSVPStatus, { label: string; color: string; bg: string; border: string; icon: React.ElementType }> = {
-  confirmed: { label: 'Confirmed', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/25', icon: CheckCircle2 },
-  pending:   { label: 'Pending',   color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/25',   icon: Clock        },
-  declined:  { label: 'Declined',  color: 'text-red-400',     bg: 'bg-red-500/10',     border: 'border-red-500/25',     icon: XCircle      },
-  waitlist:  { label: 'Waitlist',  color: 'text-blue-400',    bg: 'bg-blue-500/10',    border: 'border-blue-500/25',    icon: Users        },
-};
-
-const CAPACITY = 150;
-
-// ── Music Request types ───────────────────────────────────────────────────────
 
 interface MusicRequest {
   id: string;
+  event_id?: string;
   song: string;
   artist: string;
-  requestedBy: string;
-  votes: number;
+  requested_by: string;
   category: 'Must Play' | 'If Possible' | 'Do Not Play';
-  hasVoted: boolean;
+  votes: number;
+  has_voted: boolean;
 }
 
-const REQ_CAT_CONFIG = {
-  'Must Play':   { color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
-  'If Possible': { color: 'text-indigo-400',  bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20'  },
-  'Do Not Play': { color: 'text-red-400',     bg: 'bg-red-500/10',     border: 'border-red-500/20'     },
+const DEMO_GUESTS_SEED: Omit<Guest, 'event_id'>[] = [
+  { id: 'dg-1', name: 'Evelyn & Marcus Vance', email: 'evelyn.vance@example.com', phone: '555-0101', status: 'confirmed', meal: 'standard', plus_one: true, plus_one_name: 'Marcus Vance', table_number: 1, group_name: 'VIP / Host Table', notes: 'Front row reserved' },
+  { id: 'dg-2', name: 'Elena Rostova', email: 'elena.r@example.com', phone: '555-0102', status: 'confirmed', meal: 'vegan', plus_one: false, table_number: 1, group_name: 'Bride Family', notes: 'Severe tree nut allergy' },
+  { id: 'dg-3', name: 'Devon Brooks', email: 'dbrooks@example.com', phone: '555-0103', status: 'confirmed', meal: 'gluten-free', plus_one: true, plus_one_name: 'Claire Brooks', table_number: 2, group_name: 'Executive', notes: 'Celiac safe meal' },
+  { id: 'dg-4', name: 'Priya Patel', email: 'priya@example.com', phone: '555-0104', status: 'confirmed', meal: 'vegetarian', plus_one: false, table_number: 2, group_name: 'College Friends' },
+  { id: 'dg-5', name: 'Noah Sterling', email: 'noah.s@example.com', phone: '555-0105', status: 'pending', meal: 'standard', plus_one: true, plus_one_name: 'Guest TBD', group_name: 'Groom Family', notes: 'Awaiting flight confirmation' },
+  { id: 'dg-6', name: 'Hannah Lin', email: 'hannah.lin@example.com', phone: '555-0106', status: 'pending', meal: 'halal', plus_one: false, group_name: 'Work Colleagues' },
+  { id: 'dg-7', name: 'Lucas Meyer', email: 'lucas.m@example.com', phone: '555-0107', status: 'declined', meal: 'standard', plus_one: false, group_name: 'Work Colleagues', notes: 'Out of country' },
+  { id: 'dg-8', name: 'Simone Laurent', email: 'simone@example.com', phone: '555-0108', status: 'waitlist', meal: 'kosher', plus_one: false, group_name: 'VIP / Press' },
+];
+
+const DEMO_MUSIC_SEED: MusicRequest[] = [
+  { id: 'dm-1', song: 'September', artist: 'Earth, Wind & Fire', requested_by: 'Evelyn Vance', category: 'Must Play', votes: 14, has_voted: true },
+  { id: 'dm-2', song: 'Golden Hour', artist: 'JVKE', requested_by: 'Elena Rostova', category: 'Must Play', votes: 9, has_voted: false },
+  { id: 'dm-3', song: 'Levitating', artist: 'Dua Lipa', requested_by: 'Priya Patel', category: 'If Possible', votes: 7, has_voted: false },
+  { id: 'dm-4', song: 'Chicken Dance', artist: 'Traditional', requested_by: 'Host Couple', category: 'Do Not Play', votes: 0, has_voted: false },
+];
+
+const MEAL_BADGES: Record<string, string> = {
+  standard: 'bg-zinc-800 text-zinc-300 border-zinc-700',
+  vegetarian: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  vegan: 'bg-green-500/10 text-green-400 border-green-500/20',
+  'gluten-free': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  kosher: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
+  halal: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
 };
 
-// ── Music Request List component ──────────────────────────────────────────────
+const STATUS_STYLE: Record<Guest['status'], { label: string; cls: string }> = {
+  confirmed: { label: 'Confirmed', cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' },
+  pending: { label: 'Pending', cls: 'bg-amber-500/10 text-amber-400 border-amber-500/25' },
+  declined: { label: 'Declined', cls: 'bg-rose-500/10 text-rose-400 border-rose-500/25' },
+  waitlist: { label: 'Waitlist', cls: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25' },
+};
 
-function MusicRequestList() {
-  const [requests, setRequests]   = useState<MusicRequest[]>([]);
-  const [newSong, setNewSong]     = useState('');
-  const [newArtist, setNewArtist] = useState('');
-  const [newCat, setNewCat]       = useState<MusicRequest['category']>('If Possible');
-  const [showAdd, setShowAdd]     = useState(false);
-  const [filter, setFilter]       = useState<MusicRequest['category'] | 'All'>('All');
-  const { activeEventId } = useAppStore();
+const CATEGORIES = ['Must Play', 'If Possible', 'Do Not Play'] as const;
+const CATEGORY_STYLES: Record<string, string> = {
+  'Must Play': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  'If Possible': 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+  'Do Not Play': 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+};
 
-  useEffect(() => {
-    if (activeEventId) {
-      fetch(`/api/music-requests?event_id=${activeEventId}`)
-        .then(res => res.json())
-        .then(data => setRequests(data.requests || []));
-    }
-  }, [activeEventId]);
+type GuestsTab = 'all' | 'confirmed' | 'pending' | 'declined' | 'waitlist' | 'music';
 
-  const filtered = filter === 'All' ? requests : requests.filter(r => r.category === filter);
-  const sorted   = [...filtered].sort((a, b) => b.votes - a.votes);
-
-  const vote = async (id: string) => {
-    const req = requests.find(r => r.id === id);
-    if (!req) return;
-    const newVotes = req.hasVoted ? req.votes - 1 : req.votes + 1;
-    
-    // Optimistic
-    setRequests(prev => prev.map(r => r.id === id ? { ...r, votes: newVotes, hasVoted: !r.hasVoted } : r));
-    
-    // Real update
-    await fetch(`/api/music-requests`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, votes: newVotes, has_voted: !req.hasVoted })
-    });
-  };
-
-  const addRequest = async () => {
-    if (!newSong.trim() || !newArtist.trim() || !activeEventId) return;
-    
-    const reqData = {
-      event_id: activeEventId,
-      song: newSong.trim(),
-      artist: newArtist.trim(),
-      requested_by: 'Coordinator',
-      category: newCat,
-      votes: 0,
-      has_voted: false,
-    };
-
-    const res = await fetch('/api/music-requests', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(reqData)
-    });
-    
-    if (res.ok) {
-      const { request } = await res.json();
-      setRequests(prev => [request, ...prev]);
-    }
-    
-    setNewSong('');
-    setNewArtist('');
-    setShowAdd(false);
-  };
-
-  return (
-    <div className="p-6 border border-white/10 rounded-2xl bg-white/5 space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Music className="w-4 h-4 text-purple-400" />
-            Music Request List
-          </h2>
-          <p className="text-[11px] text-zinc-500 mt-0.5">
-            {requests.filter(r => r.category === 'Must Play').length} must-plays · shared with DJ
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {(['All', 'Must Play', 'If Possible', 'Do Not Play'] as const).map(cat => (
-            <button
-              key={cat}
-              onClick={() => setFilter(cat)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border whitespace-nowrap transition-all ${
-                filter === cat
-                  ? 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
-                  : 'bg-transparent border-white/10 text-zinc-500 hover:border-white/20'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-          <button
-            onClick={() => setShowAdd(!showAdd)}
-            className="flex items-center gap-1 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[10px] font-black transition-all"
-          >
-            <Plus className="w-3 h-3" /> Add
-          </button>
-        </div>
-      </div>
-
-      {/* Add form */}
-      <AnimatePresence>
-        {showAdd && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="p-4 border border-indigo-500/20 bg-indigo-500/5 rounded-xl space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={newSong}
-                  onChange={e => setNewSong(e.target.value)}
-                  placeholder="Song name..."
-                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
-                />
-                <input
-                  type="text"
-                  value={newArtist}
-                  onChange={e => setNewArtist(e.target.value)}
-                  placeholder="Artist..."
-                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
-                />
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {(['Must Play', 'If Possible', 'Do Not Play'] as const).map(cat => {
-                  const c = REQ_CAT_CONFIG[cat];
-                  return (
-                    <button
-                      key={cat}
-                      onClick={() => setNewCat(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all ${
-                        newCat === cat ? `${c.bg} ${c.border} ${c.color}` : 'bg-transparent border-white/10 text-zinc-500'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={addRequest}
-                  className="ml-auto px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black transition-all"
-                >
-                  Add Request
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Request list — sorted by votes */}
-      <div className="space-y-2">
-        {sorted.map((req, i) => {
-          const c = REQ_CAT_CONFIG[req.category];
-          return (
-            <motion.div
-              key={req.id}
-              layout
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: i * 0.04 }}
-              className={`flex items-center gap-3 p-3 rounded-xl border transition-all group ${
-                req.category === 'Do Not Play'
-                  ? 'border-red-500/20 bg-red-500/5 opacity-60'
-                  : 'border-white/10 bg-black/20 hover:border-white/20'
-              }`}
-            >
-              {/* Rank */}
-              <div className="w-5 text-center shrink-0">
-                <span className="text-[10px] font-black text-zinc-600">#{i + 1}</span>
-              </div>
-
-              {/* Song info */}
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm font-bold truncate ${
-                  req.category === 'Do Not Play' ? 'text-zinc-500 line-through' : 'text-white'
-                }`}>{req.song}</p>
-                <p className="text-[10px] text-zinc-500 truncate">{req.artist} · requested by {req.requestedBy}</p>
-              </div>
-
-              {/* Category badge */}
-              <span className={`hidden sm:block text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${c.color} ${c.bg} ${c.border}`}>
-                {req.category}
-              </span>
-
-              {/* Vote button */}
-              <button
-                onClick={() => vote(req.id)}
-                disabled={req.category === 'Do Not Play'}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-black border transition-all shrink-0 disabled:opacity-30 ${
-                  req.hasVoted
-                    ? 'bg-purple-500/20 border-purple-500/30 text-purple-300'
-                    : 'bg-white/5 border-white/10 text-zinc-400 hover:border-purple-500/30 hover:text-purple-300'
-                }`}
-              >
-                <ThumbsUp className="w-3 h-3" />
-                {req.votes}
-              </button>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* iQue note */}
-      <div className="flex items-start gap-2 p-3 bg-black/20 border border-white/5 rounded-xl">
-        <LogoIcon className="w-3.5 h-3.5 text-purple-400 mt-0.5 shrink-0" />
-        <p className="text-[11px] text-zinc-500">
-          <span className="text-purple-400 font-bold">iQue:</span> Music requests automatically sync to the DJ Booth playlist.
-          {' '}&ldquo;Must Play&rdquo; tracks are pinned at the top. {requests.filter(r => r.category === 'Do Not Play').length} do-not-play tracks flagged.
-        </p>
-      </div>
-    </div>
-  );
+function normalizeMeal(raw: string): Guest['meal'] {
+  const v = raw.toLowerCase().trim();
+  if (v.includes('vegan')) return 'vegan';
+  if (v.includes('vegetarian') || v === 'veg') return 'vegetarian';
+  if (v.includes('gluten') || v === 'gf') return 'gluten-free';
+  if (v.includes('kosher')) return 'kosher';
+  if (v.includes('halal')) return 'halal';
+  return 'standard';
 }
 
-export default function RSVPPage() {
-  const { addToast, role, activeEventId } = useAppStore();
-  const router = useRouter();
-  const [search, setSearch]       = useState('');
-  const [filter, setFilter]       = useState<RSVPStatus | 'all'>('all');
-  const [guests, setGuests]       = useState<Guest[]>([]);
-  const [chasing, setChasing]     = useState(false);
-  const [addOpen, setAddOpen]     = useState(false);
-  const [daysUntilEvent, setDaysUntilEvent] = useState<number>(0);
-  const csvImportRef              = useRef<HTMLInputElement>(null);
+function escapeHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (!cancelled) {
-        setDaysUntilEvent(Math.ceil((new Date('2026-10-15').getTime() - Date.now()) / 86400000));
-      }
-    });
-    return () => { cancelled = true; };
-  }, []);
+function csvCell(value: unknown): string {
+  const s = String(value ?? '');
+  return `"${s.replace(/"/g, '""')}"`;
+}
 
-  useEffect(() => {
-    if (activeEventId) {
-      fetch(`/api/guests?event_id=${activeEventId}`)
-        .then(res => res.json())
-        .then(data => {
-          type RawGuest = {
-            id: string;
-            name: string;
-            email?: string;
-            phone?: string;
-            status: Guest['status'];
-            plus_one: Guest['plusOne'];
-            plus_one_name?: string;
-            meal: Guest['meal'];
-            table_number: Guest['table'];
-            group_name?: string;
-            last_contacted?: string;
-          };
-          // Map DB columns to our UI Guest format if needed
-          const mapped = (data.guests || []).map((g: RawGuest) => ({
-            id: g.id,
-            name: g.name,
-            email: g.email || '',
-            phone: g.phone || '',
-            status: g.status,
-            plusOne: g.plus_one,
-            plusOneName: g.plus_one_name || '',
-            meal: g.meal,
-            table: g.table_number,
-            group: g.group_name || '',
-            lastContacted: g.last_contacted || ''
-          }));
-          setGuests(mapped);
-        });
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
     }
-  }, [activeEventId]);
-
-  // Redirect Client role to their portal (defer to avoid blank flash)
-  useEffect(() => {
-    if (role === 'Client') {
-      router.replace('/dashboard/events/1/portal');
-    }
-  }, [role, router]);
-
-  // Guests filtered *before* any early return so hooks are always called consistently
-  const filtered = guests.filter(g => {
-    const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||
-                        g.email.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === 'all' || g.status === filter;
-    return matchSearch && matchFilter;
-  });
-
-  if (role === 'Client') {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex items-center gap-3 text-zinc-400">
-          <LogoIcon className="w-5 h-5 text-indigo-400 animate-spin" />
-          <span className="text-sm font-medium">Redirecting to your Event Portal…</span>
-        </div>
-      </div>
-    );
+  } catch {
+    // Non-blocking fallback
   }
+  return headers;
+}
 
-  const confirmed  = guests.filter(g => g.status === 'confirmed');
-  const pending    = guests.filter(g => g.status === 'pending');
-  const headcount  = confirmed.reduce((n, g) => n + 1 + (g.plusOne ? 1 : 0), 0);
-  const capacityPct = Math.round((headcount / CAPACITY) * 100);
+export default function EventGuestsPage() {
+  const params = useParams<{ id?: string }>();
+  const { activeEventId, addToast } = useAppStore();
+  const { events } = useEvents();
 
-  const mealCounts = guests.filter(g => g.status === 'confirmed').reduce((acc, g) => {
-    acc[g.meal] = (acc[g.meal] || 0) + 1 + (g.plusOne ? 1 : 0);
-    return acc;
-  }, {} as Record<MealPref, number>);
+  const routeEventId = typeof params?.id === 'string' ? params.id : '';
+  const eventId = routeEventId || activeEventId || events[0]?.id || 'demo-event-1';
+  const activeEvent = useMemo(
+    () => events.find((e) => e.id === eventId) ?? events[0] ?? null,
+    [events, eventId]
+  );
 
-  const handleStatusChange = async (id: string, status: RSVPStatus) => {
-    // Optimistic update
-    setGuests(prev => prev.map(g => g.id === id ? { ...g, status } : g));
-    
-    // API request
-    await fetch('/api/guests', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status })
+  const CAPACITY = activeEvent?.guestCount && activeEvent.guestCount > 0 ? activeEvent.guestCount : 150;
+
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [requests, setRequests] = useState<MusicRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [demoMode, setDemoMode] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<GuestsTab>('all');
+  const [search, setSearch] = useState('');
+  const [mealFilter, setMealFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [seatingFilter, setSeatingFilter] = useState<'all' | 'seated' | 'unseated'>('all');
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkTableInput, setBulkTableInput] = useState('');
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+
+  // Music request inline add state
+  const [newSong, setNewSong] = useState('');
+  const [newArtist, setNewArtist] = useState('');
+  const [newCategory, setNewCategory] = useState<MusicRequest['category']>('Must Play');
+  const [musicFilter, setMusicFilter] = useState('All');
+
+  const persistDemoGuests = useCallback((next: Guest[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(`upque_demo_guests_${eventId}`, JSON.stringify(next));
+    } catch { /* ignore */ }
+  }, [eventId]);
+
+  const persistDemoMusic = useCallback((next: MusicRequest[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(`upque_demo_music_${eventId}`, JSON.stringify(next));
+    } catch { /* ignore */ }
+  }, [eventId]);
+
+  const loadData = useCallback(async () => {
+    const isDemo = isDemoModeClient();
+    const headers = await getAuthHeaders();
+    const hasToken = Boolean(headers.Authorization);
+
+    if (isDemo || !hasToken) {
+      setDemoMode(true);
+      let loadedGuests: Guest[] = DEMO_GUESTS_SEED.map((g) => ({ ...g, event_id: eventId }));
+      let loadedMusic: MusicRequest[] = [...DEMO_MUSIC_SEED];
+      if (typeof window !== 'undefined') {
+        try {
+          const savedG = localStorage.getItem(`upque_demo_guests_${eventId}`);
+          if (savedG) loadedGuests = JSON.parse(savedG) as Guest[];
+          const savedM = localStorage.getItem(`upque_demo_music_${eventId}`);
+          if (savedM) loadedMusic = JSON.parse(savedM) as MusicRequest[];
+        } catch { /* ignore */ }
+      }
+      setGuests(loadedGuests);
+      setRequests(loadedMusic);
+      setLoading(false);
+      return;
+    }
+
+    setDemoMode(false);
+    try {
+      const [gRes, mRes] = await Promise.all([
+        fetch(`/api/guests?event_id=${encodeURIComponent(eventId)}`, { headers }),
+        fetch(`/api/music-requests?event_id=${encodeURIComponent(eventId)}`, { headers }),
+      ]);
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        setGuests(Array.isArray(gData.guests) ? gData.guests : []);
+      }
+      if (mRes.ok) {
+        const mData = await mRes.json();
+        setRequests(Array.isArray(mData.requests) ? mData.requests : []);
+      }
+    } catch {
+      addToast('Failed to load event roster.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId, addToast]);
+
+  useEffect(() => {
+    let active = true;
+    const run = async () => {
+      if (!active) return;
+      await loadData();
+    };
+    void run();
+    return () => { active = false; };
+  }, [loadData]);
+
+  // Derived stats
+  const confirmedGuests = useMemo(() => guests.filter((g) => g.status === 'confirmed'), [guests]);
+  const confirmedHeadcount = useMemo(
+    () => confirmedGuests.reduce((sum, g) => sum + 1 + (g.plus_one ? 1 : 0), 0),
+    [confirmedGuests]
+  );
+  const pendingCount = useMemo(() => guests.filter((g) => g.status === 'pending').length, [guests]);
+  const declinedCount = useMemo(() => guests.filter((g) => g.status === 'declined').length, [guests]);
+  const waitlistCount = useMemo(() => guests.filter((g) => g.status === 'waitlist').length, [guests]);
+  const unseatedConfirmed = useMemo(
+    () => confirmedGuests.filter((g) => !g.table_number).length,
+    [confirmedGuests]
+  );
+  const allergyCount = useMemo(
+    () => guests.filter((g) => /allerg|celiac|nut|dairy|shellfish|soy/i.test(g.notes ?? '')).length,
+    [guests]
+  );
+  const capacityPct = Math.min(100, Math.round((confirmedHeadcount / CAPACITY) * 100));
+
+  const groups = useMemo(() => {
+    const set = new Set<string>();
+    guests.forEach((g) => {
+      if (g.group_name?.trim()) set.add(g.group_name.trim());
     });
-    
-    addToast(`Guest status updated to ${STATUS_CONFIG[status].label}.`, 'success');
+    return Array.from(set).sort();
+  }, [guests]);
+
+  const mealCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    confirmedGuests.forEach((g) => {
+      counts[g.meal] = (counts[g.meal] ?? 0) + 1;
+    });
+    return counts;
+  }, [confirmedGuests]);
+
+  const filteredGuests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return guests.filter((g) => {
+      if (activeTab !== 'all' && activeTab !== 'music' && g.status !== activeTab) return false;
+      if (mealFilter !== 'all' && g.meal !== mealFilter) return false;
+      if (groupFilter !== 'all' && g.group_name !== groupFilter) return false;
+      if (seatingFilter === 'seated' && !g.table_number) return false;
+      if (seatingFilter === 'unseated' && Boolean(g.table_number)) return false;
+      if (!q) return true;
+      return (
+        g.name.toLowerCase().includes(q) ||
+        g.email.toLowerCase().includes(q) ||
+        g.phone.toLowerCase().includes(q) ||
+        (g.group_name ?? '').toLowerCase().includes(q) ||
+        (g.plus_one_name ?? '').toLowerCase().includes(q) ||
+        (g.notes ?? '').toLowerCase().includes(q) ||
+        (g.table_number ? `table ${g.table_number}`.includes(q) || String(g.table_number) === q : false)
+      );
+    });
+  }, [guests, activeTab, mealFilter, groupFilter, seatingFilter, search]);
+
+  // Actions
+  const handleStatusChange = async (id: string, nextStatus: Guest['status']) => {
+    setGuests((prev) => {
+      const updated = prev.map((g) => (g.id === id ? { ...g, status: nextStatus } : g));
+      if (demoMode) persistDemoGuests(updated);
+      return updated;
+    });
+    if (demoMode) {
+      addToast(`RSVP updated to ${nextStatus}`, 'success');
+      return;
+    }
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/guests', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ id, status: nextStatus }),
+      });
+      if (!res.ok) throw new Error('Update failed');
+      addToast(`RSVP updated to ${nextStatus}`, 'success');
+    } catch {
+      addToast('Failed to sync RSVP update.', 'error');
+      void loadData();
+    }
   };
 
-  const handleIQueChase = async () => {
-    setChasing(true);
-    await new Promise(r => setTimeout(r, 1800));
-    setChasing(false);
-    addToast(`✉️ iQue sent reminder emails to ${pending.length} pending guests.`, 'success');
+  const handleTableChange = async (id: string, rawVal: string) => {
+    const parsed = rawVal.trim() === '' ? null : parseInt(rawVal.replace(/\D/g, ''), 10);
+    const tableNumber = parsed && parsed > 0 ? parsed : undefined;
+    setGuests((prev) => {
+      const updated = prev.map((g) => (g.id === id ? { ...g, table_number: tableNumber } : g));
+      if (demoMode) persistDemoGuests(updated);
+      return updated;
+    });
+    if (demoMode) return;
+    try {
+      const headers = await getAuthHeaders();
+      await fetch('/api/guests', {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ id, table_number: tableNumber ?? null }),
+      });
+    } catch {
+      addToast('Failed to save table assignment.', 'error');
+    }
+  };
+
+  const handleDeleteGuest = async (id: string, name: string) => {
+    setGuests((prev) => {
+      const updated = prev.filter((g) => g.id !== id);
+      if (demoMode) persistDemoGuests(updated);
+      return updated;
+    });
+    setSelectedIds((prev) => prev.filter((x) => x !== id));
+    if (demoMode) {
+      addToast(`Removed ${name}`, 'info');
+      return;
+    }
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/guests?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers });
+      if (!res.ok) throw new Error('Delete failed');
+      addToast(`Removed ${name}`, 'info');
+    } catch {
+      addToast('Could not remove guest.', 'error');
+      void loadData();
+    }
+  };
+
+  const handleBulkStatus = async (status: Guest['status']) => {
+    if (selectedIds.length === 0) return;
+    const ids = [...selectedIds];
+    setGuests((prev) => {
+      const updated = prev.map((g) => (ids.includes(g.id) ? { ...g, status } : g));
+      if (demoMode) persistDemoGuests(updated);
+      return updated;
+    });
+    setSelectedIds([]);
+    if (!demoMode) {
+      const headers = await getAuthHeaders();
+      await Promise.all(
+        ids.map((id) =>
+          fetch('/api/guests', { method: 'PATCH', headers, body: JSON.stringify({ id, status }) })
+        )
+      );
+    }
+    addToast(`Updated ${ids.length} guest${ids.length === 1 ? '' : 's'} to ${status}`, 'success');
+  };
+
+  const handleBulkAssignTable = async () => {
+    const tbl = parseInt(bulkTableInput.replace(/\D/g, ''), 10);
+    if (!tbl || tbl < 1 || selectedIds.length === 0) return;
+    const ids = [...selectedIds];
+    setGuests((prev) => {
+      const updated = prev.map((g) => (ids.includes(g.id) ? { ...g, table_number: tbl } : g));
+      if (demoMode) persistDemoGuests(updated);
+      return updated;
+    });
+    setSelectedIds([]);
+    setBulkTableInput('');
+    if (!demoMode) {
+      const headers = await getAuthHeaders();
+      await Promise.all(
+        ids.map((id) =>
+          fetch('/api/guests', { method: 'PATCH', headers, body: JSON.stringify({ id, table_number: tbl }) })
+        )
+      );
+    }
+    addToast(`Assigned ${ids.length} guests to Table ${tbl}`, 'success');
+  };
+
+  const handleAddSingleGuest = async (g: {
+    name: string;
+    email: string;
+    phone: string;
+    meal: string;
+    plusOne: boolean;
+    plusOneName: string;
+    table: string;
+    notes: string;
+  }) => {
+    const parsedTable = parseInt(g.table.replace(/\D/g, ''), 10);
+    const payload = {
+      event_id: eventId,
+      name: g.name.trim(),
+      email: g.email.trim(),
+      phone: g.phone.trim(),
+      status: 'pending' as const,
+      meal: normalizeMeal(g.meal),
+      plus_one: Boolean(g.plusOne),
+      plus_one_name: g.plusOneName.trim(),
+      table_number: Number.isFinite(parsedTable) && parsedTable > 0 ? parsedTable : undefined,
+      group_name: 'General',
+      notes: g.notes.trim(),
+    };
+
+    if (demoMode) {
+      const created: Guest = { ...payload, id: `demo-${Date.now()}` };
+      setGuests((prev) => {
+        const updated = [created, ...prev];
+        persistDemoGuests(updated);
+        return updated;
+      });
+      return;
+    }
+
+    const headers = await getAuthHeaders();
+    const res = await fetch('/api/guests', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.guest) setGuests((prev) => [data.guest, ...prev]);
+    } else {
+      addToast('Saved locally; server sync returned an error.', 'warning');
+    }
+  };
+
+  const handleBulkImport = async (rows: ParsedGuestImportRow[]): Promise<boolean> => {
+    if (rows.length === 0) return false;
+    if (demoMode) {
+      const stamp = Date.now();
+      const created: Guest[] = rows.map((r, i) => ({
+        id: `imp-${stamp}-${i}`,
+        event_id: eventId,
+        name: r.name,
+        email: r.email,
+        phone: r.phone,
+        status: r.status,
+        meal: r.meal,
+        plus_one: r.plus_one,
+        plus_one_name: r.plus_one_name,
+        table_number: r.table_number,
+        group_name: r.group_name || 'General',
+        notes: r.notes,
+      }));
+      setGuests((prev) => {
+        const updated = [...created, ...prev];
+        persistDemoGuests(updated);
+        return updated;
+      });
+      addToast(`Imported ${created.length} guests into demo roster`, 'success');
+      return true;
+    }
+
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/guests', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ event_id: eventId, guests: rows }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        addToast(err.error || 'Import failed.', 'error');
+        return false;
+      }
+      const data = await res.json();
+      const inserted = Array.isArray(data.guests) ? data.guests : [];
+      setGuests((prev) => [...inserted, ...prev]);
+      addToast(`Imported ${data.importedCount ?? inserted.length} guests`, 'success');
+      return true;
+    } catch {
+      addToast('Network error during guest import.', 'error');
+      return false;
+    }
   };
 
   const handleExportCSV = () => {
-    const rows = [
-      ['Name', 'Email', 'Phone', 'Status', 'Meal', 'Table', '+1', '+1 Name', 'Group'],
-      ...guests.map(g => [g.name, g.email, g.phone ?? '', g.status, g.meal, g.table?.toString() ?? '', g.plusOne ? 'Yes' : 'No', g.plusOneName ?? '', g.group]),
+    const header = ['Name', 'Email', 'Phone', 'Status', 'Meal', 'Plus One', 'Plus One Name', 'Table', 'Group', 'Notes'];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...filteredGuests.map((g) =>
+        [
+          g.name,
+          g.email,
+          g.phone,
+          g.status,
+          g.meal,
+          g.plus_one ? 'Yes' : 'No',
+          g.plus_one_name ?? '',
+          g.table_number ?? '',
+          g.group_name,
+          g.notes ?? '',
+        ]
+          .map(csvCell)
+          .join(',')
+      ),
     ];
-    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'guest-list.csv'; a.click();
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(activeEvent?.name ?? 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-guests.csv`;
+    a.click();
     URL.revokeObjectURL(url);
-    addToast('📥 Guest list exported as CSV.', 'success');
+    addToast(`Exported ${filteredGuests.length} guests to CSV`, 'success');
   };
 
-  const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    addToast(`📂 "${file.name}" imported — parsing guests…`, 'info');
-    // Full CSV parse would happen here
-    e.target.value = '';
+  const handlePrintRoster = () => {
+    const win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) {
+      addToast('Pop-up blocked — allow pop-ups to print roster.', 'warning');
+      return;
+    }
+    const rowsHtml = filteredGuests
+      .map(
+        (g) => `
+        <tr>
+          <td>${escapeHtml(g.name)}${g.plus_one ? ` (+1${g.plus_one_name ? `: ${escapeHtml(g.plus_one_name)}` : ''})` : ''}</td>
+          <td>${escapeHtml(g.status.toUpperCase())}</td>
+          <td>${g.table_number ? `Table ${g.table_number}` : 'Unseated'}</td>
+          <td>${escapeHtml(g.meal)}</td>
+          <td>${escapeHtml(g.group_name || 'General')}</td>
+          <td>${escapeHtml(g.notes || '')}</td>
+        </tr>`
+      )
+      .join('');
+
+    win.document.write(`<!doctype html><html><head><title>${escapeHtml(activeEvent?.name ?? 'Event')} — Guest Roster</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 28px; color: #111827; }
+        h1 { margin: 0 0 4px; font-size: 20px; }
+        p { margin: 0 0 18px; color: #4b5563; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
+        th { background: #f9fafb; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; }
+      </style></head><body>
+      <h1>${escapeHtml(activeEvent?.name ?? 'Event')} — Check-In &amp; Catering Roster</h1>
+      <p>Confirmed Headcount: ${confirmedHeadcount} / ${CAPACITY} • Total Records Shown: ${filteredGuests.length} • Dietary Alerts: ${allergyCount}</p>
+      <table><thead><tr><th>Guest (+1)</th><th>RSVP</th><th>Table</th><th>Meal</th><th>Group</th><th>Dietary / Notes</th></tr></thead>
+      <tbody>${rowsHtml}</tbody></table>
+      <script>window.onload = () => window.print();</script></body></html>`);
+    win.document.close();
   };
 
-  const handleGuestAdded = async (g: { id: string; name: string; email: string; phone: string; meal: string; plusOne: boolean; plusOneName: string; table: string; notes: string; status: string }) => {
-    if (!activeEventId) return;
-    
-    const dbPayload = {
-      event_id: activeEventId,
-      name: g.name,
-      email: g.email || '',
-      phone: g.phone || '',
-      status: 'pending',
-      plus_one: g.plusOne,
-      plus_one_name: g.plusOneName || '',
-      meal: (g.meal.toLowerCase().replace(' ', '-') as MealPref) || 'standard',
-      table_number: g.table ? parseInt(g.table) || undefined : undefined,
-      group_name: 'New Guest'
-    };
+  const handleChasePending = () => {
+    if (pendingCount === 0) {
+      addToast('All guests have already responded.', 'info');
+      return;
+    }
+    const pendingEmails = guests
+      .filter((g) => g.status === 'pending' && g.email)
+      .map((g) => g.email)
+      .join(', ');
+    if (pendingEmails && typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(pendingEmails);
+    }
+    addToast(
+      `Queued RSVP reminder for ${pendingCount} pending guests${pendingEmails ? ' (emails copied)' : ''}.`,
+      'success'
+    );
+  };
 
-    const res = await fetch('/api/guests', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dbPayload)
-    });
-
-    if (res.ok) {
-      const { guest: newDbGuest } = await res.json();
-      const mapped = {
-        id: newDbGuest.id,
-        name: newDbGuest.name,
-        email: newDbGuest.email,
-        phone: newDbGuest.phone,
-        status: newDbGuest.status,
-        plusOne: newDbGuest.plus_one,
-        plusOneName: newDbGuest.plus_one_name,
-        meal: newDbGuest.meal,
-        table: newDbGuest.table_number,
-        group: newDbGuest.group_name,
-        lastContacted: 'Just now'
+  // Music request actions
+  const handleAddMusic = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSong.trim() || !newArtist.trim()) return;
+    if (demoMode) {
+      const item: MusicRequest = {
+        id: `dm-${Date.now()}`,
+        event_id: eventId,
+        song: newSong.trim(),
+        artist: newArtist.trim(),
+        requested_by: 'Event Planner',
+        category: newCategory,
+        votes: 1,
+        has_voted: true,
       };
-      setGuests(prev => [mapped, ...prev]);
+      setRequests((prev) => {
+        const updated = [item, ...prev];
+        persistDemoMusic(updated);
+        return updated;
+      });
+      setNewSong('');
+      setNewArtist('');
+      addToast('Song added to playlist requests', 'success');
+      return;
+    }
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/music-requests', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          event_id: eventId,
+          song: newSong.trim(),
+          artist: newArtist.trim(),
+          requested_by: 'Event Planner',
+          category: newCategory,
+          votes: 1,
+          has_voted: true,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.request) setRequests((prev) => [data.request, ...prev]);
+        setNewSong('');
+        setNewArtist('');
+        addToast('Song request saved', 'success');
+      } else {
+        addToast('Could not add song request.', 'error');
+      }
+    } catch {
+      addToast('Network error adding song.', 'error');
     }
   };
 
+  const handleToggleVote = async (reqItem: MusicRequest) => {
+    const hasVoted = !reqItem.has_voted;
+    const nextVotes = hasVoted ? reqItem.votes + 1 : Math.max(0, reqItem.votes - 1);
+    setRequests((prev) => {
+      const updated = prev.map((r) => (r.id === reqItem.id ? { ...r, votes: nextVotes, has_voted: hasVoted } : r));
+      if (demoMode) persistDemoMusic(updated);
+      return updated;
+    });
+    if (demoMode) return;
+    const headers = await getAuthHeaders();
+    await fetch('/api/music-requests', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ id: reqItem.id, votes: nextVotes, has_voted: hasVoted }),
+    });
+  };
+
+  const handleChangeMusicCategory = async (id: string, category: MusicRequest['category']) => {
+    setRequests((prev) => {
+      const updated = prev.map((r) => (r.id === id ? { ...r, category } : r));
+      if (demoMode) persistDemoMusic(updated);
+      return updated;
+    });
+    if (demoMode) return;
+    const headers = await getAuthHeaders();
+    await fetch('/api/music-requests', {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ id, category }),
+    });
+  };
+
+  const handleDeleteMusic = async (id: string) => {
+    setRequests((prev) => {
+      const updated = prev.filter((r) => r.id !== id);
+      if (demoMode) persistDemoMusic(updated);
+      return updated;
+    });
+    if (demoMode) return;
+    const headers = await getAuthHeaders();
+    await fetch(`/api/music-requests?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers });
+  };
+
+  const allSelected =
+    filteredGuests.length > 0 && filteredGuests.every((g) => selectedIds.includes(g.id));
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredGuests.map((g) => g.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const filteredMusic = requests.filter((r) => musicFilter === 'All' || r.category === musicFilter);
+
   return (
-    <>
-      <AddGuestSlideOver open={addOpen} onClose={() => setAddOpen(false)} onAdded={handleGuestAdded as Parameters<typeof AddGuestSlideOver>[0]['onAdded']} />
-      <input ref={csvImportRef} type="file" accept=".csv" className="hidden" onChange={handleImportCSV} />
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={Users}
+        iconColor="text-indigo-400"
+        title="Guests & RSVPs"
+        subtitle={`${activeEvent?.name ?? 'Active Event'} • ${confirmedHeadcount} / ${CAPACITY} confirmed headcount (${capacityPct}% capacity)`}
+        badge={demoMode ? 'Demo Sandbox' : `${guests.length} Records`}
+        actions={
+          <>
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0b0b10] hover:bg-white/5 border border-white/10 text-zinc-200 text-xs font-bold transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5 text-indigo-400" />
+              Bulk Import CSV
+            </button>
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0b0b10] hover:bg-white/5 border border-white/10 text-zinc-300 text-xs font-bold transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </button>
+            <button
+              onClick={handlePrintRoster}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0b0b10] hover:bg-white/5 border border-white/10 text-zinc-300 text-xs font-bold transition-colors"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print Roster
+            </button>
+            <button
+              onClick={handleChasePending}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-300 text-xs font-bold transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Chase Pending ({pendingCount})
+            </button>
+            <button
+              onClick={() => setIsAddOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Guest
+            </button>
+          </>
+        }
+        tabs={[
+          { id: 'all', label: 'All Guests', badge: guests.length },
+          { id: 'confirmed', label: 'Confirmed', icon: CheckCircle2, badge: confirmedGuests.length },
+          { id: 'pending', label: 'Pending', icon: Clock, badge: pendingCount },
+          { id: 'declined', label: 'Declined', icon: XCircle, badge: declinedCount },
+          { id: 'waitlist', label: 'Waitlist', badge: waitlistCount },
+          { id: 'music', label: 'Song Requests', icon: Music, badge: requests.length },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        tabRight={
+          <Link
+            href={`/dashboard/events/${eventId}/floor-plan`}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-indigo-300 hover:text-white bg-indigo-500/10 border border-indigo-500/25 transition-colors"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Open Floor Plan ({unseatedConfirmed} unseated)
+          </Link>
+        }
+      />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <Users className="w-8 h-8 text-purple-400" />
-            Guest List & RSVP
-          </h1>
-          <p className="text-zinc-400 mt-1">Smith-Johnson Wedding · Oct 15, 2026</p>
+      {/* Compact KPI & Dietary Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-4">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span>Confirmed Headcount</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-white">{confirmedHeadcount}</span>
+            <span className="text-xs text-zinc-500">/ {CAPACITY} seats</span>
+          </div>
+          <div className="mt-2 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${capacityPct}%` }} />
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => csvImportRef.current?.click()}
-            className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-xl text-sm font-bold transition-all">
-            <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Import</span> CSV
-          </button>
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-xl text-sm font-bold transition-all">
-            <Download className="w-4 h-4" /> Export
-          </button>
-          <button
-            onClick={() => setAddOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20">
-            <UserPlus className="w-4 h-4" /> Add Guest
-          </button>
-        </div>
-      </div>
 
-      {/* iQue Chase Banner — fires when pending > 3 */}
-      {pending.length > 3 && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-          className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center gap-4">
-          <LogoIcon className="w-5 h-5 text-amber-400 shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-amber-200">iQue Intelligence: RSVP Chase Recommended</p>
-            <p className="text-xs text-amber-500/80 mt-0.5">
-              <span className="font-bold text-amber-300">{pending.length} guests</span> haven&apos;t responded.
-              Your event is in {daysUntilEvent} days — iQue recommends sending reminders now.
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-4">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span>Awaiting &amp; Waitlist</span>
+            <Clock className="w-4 h-4 text-amber-400" />
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-white">{pendingCount}</span>
+            <span className="text-xs text-zinc-500">pending • {waitlistCount} waitlist</span>
+          </div>
+          <p className="mt-2 text-[11px] text-zinc-500">Send gentle RSVP reminders from header</p>
+        </div>
+
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-4">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span>Seating Assignment</span>
+            <LayoutGrid className="w-4 h-4 text-indigo-400" />
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-white">{confirmedGuests.length - unseatedConfirmed}</span>
+            <span className="text-xs text-zinc-500">seated • {unseatedConfirmed} unseated</span>
+          </div>
+          <p className="mt-2 text-[11px] text-zinc-500">Synced live with Floor Plan tables</p>
+        </div>
+
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-4">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            <span>Catering &amp; Allergies</span>
+            <Utensils className="w-4 h-4 text-rose-400" />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {Object.entries(mealCounts).length === 0 ? (
+              <span className="text-xs text-zinc-500">No confirmed meals yet</span>
+            ) : (
+              Object.entries(mealCounts).map(([meal, cnt]) => (
+                <span key={meal} className={`px-2 py-0.5 rounded-md text-[10px] font-bold border capitalize ${MEAL_BADGES[meal] ?? MEAL_BADGES.standard}`}>
+                  {meal}: {cnt}
+                </span>
+              ))
+            )}
+          </div>
+          {allergyCount > 0 && (
+            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+              <AlertTriangle className="w-3 h-3" /> {allergyCount} dietary / allergy notes flagged
             </p>
-          </div>
-          <button
-            onClick={handleIQueChase}
-            disabled={chasing}
-            className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-black rounded-xl text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
-            {chasing ? <><span className="animate-spin inline-block">⏳</span> Sending…</> : <><Bell className="w-3.5 h-3.5" /> Chase RSVPs</>}
-          </button>
-        </motion.div>
-      )}
-
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: 'Confirmed',    value: confirmed.length,           sub: `${headcount} incl. +1s`,        color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
-          { label: 'Pending',      value: pending.length,             sub: 'Need to respond',               color: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/20'   },
-          { label: 'Declined',     value: guests.filter(g=>g.status==='declined').length, sub: 'Not attending', color: 'text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/20' },
-          { label: 'Capacity',     value: `${capacityPct}%`,          sub: `${headcount} / ${CAPACITY}`,   color: capacityPct > 90 ? 'text-red-400' : 'text-indigo-400', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20' },
-        ].map((kpi, i) => (
-          <motion.div key={kpi.label} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
-            className={`p-5 rounded-2xl border ${kpi.border} ${kpi.bg} backdrop-blur-sm`}>
-            <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-1">{kpi.label}</p>
-            <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
-            <p className="text-[10px] text-zinc-500 mt-1">{kpi.sub}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Capacity + Meal breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Capacity bar */}
-        <div className="lg:col-span-2 p-5 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-white">Venue Capacity</h3>
-            <span className={`text-xs font-black ${capacityPct > 90 ? 'text-red-400' : 'text-emerald-400'}`}>
-              {headcount} / {CAPACITY} seats
-            </span>
-          </div>
-          <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${capacityPct}%` }}
-              transition={{ duration: 0.8 }}
-              className={`h-full rounded-full ${capacityPct > 90 ? 'bg-red-500' : capacityPct > 70 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-            />
-          </div>
-          <div className="flex gap-6 mt-4">
-            {(['confirmed','pending','waitlist'] as RSVPStatus[]).map(s => {
-              const sc = STATUS_CONFIG[s];
-              const count = guests.filter(g => g.status === s).length;
-              return (
-                <div key={s} className="flex items-center gap-2">
-                  <div className={`w-2.5 h-2.5 rounded-full ${sc.bg.replace('/10','/60')}`} />
-                  <span className="text-[10px] text-zinc-400">{sc.label}: <span className="font-bold text-white">{count}</span></span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Meal breakdown */}
-        <div className="p-5 border border-white/10 rounded-2xl bg-white/5 backdrop-blur-sm">
-          <h3 className="text-sm font-bold text-white mb-4">Meal Selections</h3>
-          <div className="space-y-2">
-            {(Object.entries(mealCounts) as [MealPref, number][]).map(([meal, count]) => (
-              <div key={meal} className="flex items-center justify-between text-xs">
-                <span className="text-zinc-400 capitalize">{meal.replace('-', ' ')}</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-16 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500/60 rounded-full" style={{ width: `${(count / headcount) * 100}%` }} />
-                  </div>
-                  <span className="font-bold text-white w-4 text-right">{count}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Guest Table */}
-      <div className="p-6 border border-white/10 rounded-2xl bg-white/5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
-          <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-            <input
-              type="text"
-              placeholder="Search guests by name or email…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500/50"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-zinc-500 shrink-0" />
-            {(['all','confirmed','pending','declined','waitlist'] as (RSVPStatus | 'all')[]).map(s => (
-              <button key={s}
-                onClick={() => setFilter(s)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
-                  filter === s
-                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
-                    : 'bg-white/5 text-zinc-500 border border-transparent hover:border-white/10 hover:text-zinc-300'
-                }`}>
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <AnimatePresence>
-            {filtered.map((guest, i) => {
-              const sc = STATUS_CONFIG[guest.status];
-              const Icon = sc.icon;
-              return (
-                <motion.div key={guest.id}
-                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                  transition={{ delay: i * 0.03 }}
-                  className="flex items-center justify-between p-4 bg-black/30 rounded-xl border border-white/5 hover:border-white/10 transition-all group"
-                >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className={`w-9 h-9 rounded-full ${sc.bg} border ${sc.border} flex items-center justify-center shrink-0`}>
-                      <span className={`text-xs font-black ${sc.color}`}>{guest.name[0]}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{guest.name}</p>
-                      <div className="flex items-center gap-3 mt-0.5">
-                        <span className="text-[10px] text-zinc-500 truncate">{guest.email}</span>
-                        {guest.table && <span className="text-[10px] font-bold text-zinc-600">Table {guest.table}</span>}
-                        <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md ${sc.bg} ${sc.color} border ${sc.border}`}>
-                          {guest.meal.replace('-', ' ')}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${sc.bg} border ${sc.border}`}>
-                      <Icon className={`w-3 h-3 ${sc.color}`} />
-                      <span className={`text-[10px] font-bold ${sc.color}`}>{sc.label}</span>
-                    </div>
-
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {guest.status !== 'confirmed' && (
-                        <button onClick={() => handleStatusChange(guest.id, 'confirmed')}
-                          className="p-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-lg transition-all" title="Mark confirmed">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                        </button>
-                      )}
-                      <a href={`mailto:${guest.email}?subject=RSVP Reminder — Smith-Johnson Wedding`}
-                        className="p-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-all" title="Email reminder">
-                        <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-
-          {filtered.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <Search className="w-8 h-8 text-zinc-700 mb-3" />
-              <p className="text-zinc-500 text-sm">No guests match your search.</p>
-            </div>
           )}
         </div>
       </div>
-      {/* Music Request List */}
-      <MusicRequestList />
-      </div>
-    </>
+
+      {activeTab === 'music' ? (
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-black text-white flex items-center gap-2">
+                <Music className="w-4 h-4 text-indigo-400" /> Client &amp; Guest Song Requests
+              </h2>
+              <p className="text-xs text-zinc-400">Synced with the DJ Booth crate and client portal</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {['All', ...CATEGORIES].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setMusicFilter(cat)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                    musicFilter === cat
+                      ? 'bg-indigo-600/25 border-indigo-400/50 text-white'
+                      : 'bg-black/40 border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <form onSubmit={handleAddMusic} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-black/40 border border-white/10 rounded-xl p-3">
+            <input
+              type="text"
+              value={newSong}
+              onChange={(e) => setNewSong(e.target.value)}
+              placeholder="Song title…"
+              className="sm:col-span-4 bg-[#0b0b10] border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
+            />
+            <input
+              type="text"
+              value={newArtist}
+              onChange={(e) => setNewArtist(e.target.value)}
+              placeholder="Artist…"
+              className="sm:col-span-4 bg-[#0b0b10] border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
+            />
+            <select
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value as MusicRequest['category'])}
+              className="sm:col-span-2 bg-[#0b0b10] border border-white/10 rounded-lg px-2.5 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="sm:col-span-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+            >
+              + Add Song
+            </button>
+          </form>
+
+          <div className="divide-y divide-white/5">
+            {filteredMusic.length === 0 ? (
+              <div className="py-10 text-center text-xs text-zinc-500">No song requests in this category.</div>
+            ) : (
+              filteredMusic.map((r) => (
+                <div key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{r.song}</p>
+                    <p className="text-xs text-zinc-400">
+                      {r.artist} • Requested by <span className="text-zinc-300">{r.requested_by || 'Guest'}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={r.category}
+                      onChange={(e) => void handleChangeMusicCategory(r.id, e.target.value as MusicRequest['category'])}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold border bg-black/40 focus:outline-none ${CATEGORY_STYLES[r.category] ?? ''}`}
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c} className="bg-[#0b0b10] text-zinc-200">{c}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => void handleToggleVote(r)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                        r.has_voted
+                          ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                          : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${r.has_voted ? 'fill-rose-400' : ''}`} />
+                      {r.votes}
+                    </button>
+                    <button
+                      onClick={() => void handleDeleteMusic(r.id)}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                      title="Delete song request"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="bg-[#0b0b10] border border-white/10 rounded-2xl overflow-hidden">
+          {/* Search & Filter Toolbar */}
+          <div className="p-3.5 border-b border-white/10 flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search guest, email, group, allergy, or table #…"
+                className="w-full bg-black/50 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
+              />
+            </div>
+
+            <select
+              value={mealFilter}
+              onChange={(e) => setMealFilter(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="all">All Meals</option>
+              <option value="standard">Standard</option>
+              <option value="vegetarian">Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="gluten-free">Gluten-Free</option>
+              <option value="kosher">Kosher</option>
+              <option value="halal">Halal</option>
+            </select>
+
+            <select
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="all">All Groups</option>
+              {groups.map((grp) => (
+                <option key={grp} value={grp}>{grp}</option>
+              ))}
+            </select>
+
+            <select
+              value={seatingFilter}
+              onChange={(e) => setSeatingFilter(e.target.value as 'all' | 'seated' | 'unseated')}
+              className="bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none"
+            >
+              <option value="all">All Seating</option>
+              <option value="seated">Seated Only</option>
+              <option value="unseated">Unseated Only</option>
+            </select>
+          </div>
+
+          {/* Bulk Action Bar */}
+          {selectedIds.length > 0 && (
+            <div className="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/25 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-indigo-200">
+                {selectedIds.length} guest{selectedIds.length === 1 ? '' : 's'} selected
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => void handleBulkStatus('confirmed')}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold hover:bg-emerald-500/30"
+                >
+                  Mark Confirmed
+                </button>
+                <button
+                  onClick={() => void handleBulkStatus('pending')}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold hover:bg-amber-500/30"
+                >
+                  Mark Pending
+                </button>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={bulkTableInput}
+                    onChange={(e) => setBulkTableInput(e.target.value)}
+                    placeholder="Tbl #"
+                    className="w-16 bg-black/50 border border-white/15 rounded-lg px-2 py-1 text-xs text-white focus:outline-none"
+                  />
+                  <button
+                    onClick={() => void handleBulkAssignTable()}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500"
+                  >
+                    Assign Table
+                  </button>
+                </div>
+                <button
+                  onClick={() => setSelectedIds([])}
+                  className="px-2 py-1 text-xs text-zinc-400 hover:text-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Guest Table */}
+          {loading ? (
+            <div className="py-12 text-center text-xs text-zinc-500">Loading event roster…</div>
+          ) : filteredGuests.length === 0 ? (
+            <div className="py-14 px-6 text-center space-y-3">
+              <Sparkles className="w-7 h-7 text-indigo-400 mx-auto" />
+              <p className="text-sm font-bold text-white">No matching guests found</p>
+              <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                Add guests one-by-one or paste/upload a CSV or Excel sheet using Bulk Import CSV.
+              </p>
+              <div className="flex justify-center gap-2 pt-1">
+                <button
+                  onClick={() => setIsImportOpen(true)}
+                  className="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white"
+                >
+                  Bulk Import CSV
+                </button>
+                <button
+                  onClick={() => setIsAddOpen(true)}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white"
+                >
+                  + Add Guest
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 bg-black/30 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    <th className="py-2.5 pl-4 pr-2 w-8">
+                      <button onClick={toggleSelectAll} className="text-zinc-400 hover:text-white" aria-label="Select all">
+                        {allSelected ? <CheckSquare className="w-4 h-4 text-indigo-400" /> : <Square className="w-4 h-4" />}
+                      </button>
+                    </th>
+                    <th className="py-2.5 px-3">Guest &amp; Contact</th>
+                    <th className="py-2.5 px-3">RSVP Status</th>
+                    <th className="py-2.5 px-3">Meal &amp; Notes</th>
+                    <th className="py-2.5 px-3">+1 Companion</th>
+                    <th className="py-2.5 px-3">Table #</th>
+                    <th className="py-2.5 pl-3 pr-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-xs">
+                  {filteredGuests.map((guest) => {
+                    const checked = selectedIds.includes(guest.id);
+                    const hasAllergy = /allerg|celiac|nut|dairy|shellfish|soy/i.test(guest.notes ?? '');
+                    return (
+                      <tr key={guest.id} className={`hover:bg-white/[0.025] transition-colors ${checked ? 'bg-indigo-500/5' : ''}`}>
+                        <td className="py-3 pl-4 pr-2">
+                          <button onClick={() => toggleSelectOne(guest.id)} className="text-zinc-400 hover:text-white">
+                            {checked ? <CheckSquare className="w-4 h-4 text-indigo-400" /> : <Square className="w-4 h-4" />}
+                          </button>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-white">{guest.name}</span>
+                            {guest.group_name && (
+                              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] text-zinc-400 font-semibold">
+                                {guest.group_name}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 mt-0.5">
+                            {guest.email || 'No email'} {guest.phone ? `• ${guest.phone}` : ''}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <select
+                            value={guest.status}
+                            onChange={(e) => void handleStatusChange(guest.id, e.target.value as Guest['status'])}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-bold border bg-black/40 focus:outline-none ${STATUS_STYLE[guest.status].cls}`}
+                          >
+                            <option value="confirmed" className="bg-[#0b0b10] text-emerald-400">Confirmed</option>
+                            <option value="pending" className="bg-[#0b0b10] text-amber-400">Pending</option>
+                            <option value="declined" className="bg-[#0b0b10] text-rose-400">Declined</option>
+                            <option value="waitlist" className="bg-[#0b0b10] text-indigo-400">Waitlist</option>
+                          </select>
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border capitalize ${MEAL_BADGES[guest.meal] ?? MEAL_BADGES.standard}`}>
+                            {guest.meal}
+                          </span>
+                          {guest.notes && (
+                            <p className={`mt-1 text-[11px] truncate max-w-[200px] ${hasAllergy ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`} title={guest.notes}>
+                              {hasAllergy ? '⚠ ' : ''}{guest.notes}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 text-zinc-300">
+                          {guest.plus_one ? (
+                            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] font-semibold">
+                              +1 {guest.plus_one_name ? `(${guest.plus_one_name})` : 'Confirmed'}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-600">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          <input
+                            type="number"
+                            min={1}
+                            max={999}
+                            value={guest.table_number ?? ''}
+                            onChange={(e) => void handleTableChange(guest.id, e.target.value)}
+                            placeholder="—"
+                            className="w-16 bg-black/50 border border-white/10 focus:border-indigo-500/50 rounded-lg px-2 py-1 text-xs text-center text-white focus:outline-none"
+                          />
+                        </td>
+                        <td className="py-3 pl-3 pr-4 text-right">
+                          <button
+                            onClick={() => void handleDeleteGuest(guest.id, guest.name)}
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            title="Remove guest"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      <AddGuestSlideOver
+        open={isAddOpen}
+        onClose={() => setIsAddOpen(false)}
+        onAdded={handleAddSingleGuest}
+      />
+
+      <GuestImportModal
+        open={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImport={handleBulkImport}
+      />
+    </div>
   );
 }

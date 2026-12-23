@@ -2,7 +2,8 @@
 
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { useState } from 'react';
-import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, LayoutGrid, List, ArrowDownToLine, RefreshCw, Info } from 'lucide-react';
+import { Plus, Search, Filter, Calendar, MapPin, Users, Clock, ArrowRight, MessageSquare, Globe, Crown, LayoutGrid, List, ArrowDownToLine, RefreshCw, Info, CalendarDays } from 'lucide-react';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 import EventCard, { EventData, EventType, EventStatus } from '@/components/events/EventCard';
 import EventPipeline from '@/components/events/EventPipeline';
 import { NewProspectModal, ImportEventsModal, type CreateEventPayload } from '@/components/events/NewProspectModal';
@@ -176,76 +177,69 @@ function StandardEventsHub() {
   });
 
   return (
-    <div className="max-w-[1800px] mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
 
       {/* Live data status banner */}
       {error && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
           <Info className="w-4 h-4" /> {error}
         </div>
       )}
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">Event Hub</h1>
-          <p className="text-zinc-400 mt-1 text-sm">
-            {loading ? 'Loading events…' : `${allEvents.length} event${allEvents.length !== 1 ? 's' : ''} · Manage your full event lifecycle.`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* View Toggle */}
-          <div className="flex bg-white/5 border border-white/10 rounded-lg p-0.5">
-            {([['cards', LayoutGrid], ['list', List], ['pipeline', ArrowRight]] as const).map(([v, Icon]) => (
-              <button
-                key={v}
-                onClick={() => setView(v as 'cards' | 'list' | 'pipeline')}
-                title={v.charAt(0).toUpperCase() + v.slice(1) + ' view'}
-                className={`p-2 rounded-md text-xs font-bold transition-all ${view === v ? 'bg-indigo-500/20 text-indigo-300' : 'text-zinc-500 hover:text-zinc-300'}`}
-              >
-                <Icon className="w-4 h-4" />
-              </button>
-            ))}
-          </div>
+      <DashboardSectionHeader
+        icon={CalendarDays}
+        iconColor="text-indigo-400"
+        title="Event Hub"
+        subtitle={loading ? 'Loading events…' : `${allEvents.length} event${allEvents.length !== 1 ? 's' : ''} · Manage your full event lifecycle.`}
+        badge={`${allEvents.length} Total`}
+        actions={
+          <>
+            <div className="flex bg-[#0b0b10] border border-white/10 rounded-lg p-0.5">
+              {([['cards', LayoutGrid], ['list', List], ['pipeline', ArrowRight]] as const).map(([v, Icon]) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v as 'cards' | 'list' | 'pipeline')}
+                  title={v.charAt(0).toUpperCase() + v.slice(1) + ' view'}
+                  className={`p-1.5 rounded-md text-xs font-bold transition-all ${view === v ? 'bg-indigo-600/25 border border-indigo-400/50 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                </button>
+              ))}
+            </div>
 
-          {/* Import Existing */}
-          <button
-            onClick={() => setShowImport(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-lg text-sm font-medium transition-colors"
-          >
-            <ArrowDownToLine className="w-4 h-4" /> IMPORT
-          </button>
+            <button
+              onClick={() => setShowImport(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-300 border border-white/10 rounded-lg text-xs font-bold transition-colors"
+            >
+              <ArrowDownToLine className="w-3.5 h-3.5" /> Import
+            </button>
 
-          {/* New Prospect */}
-          <button
-            onClick={() => setShowNewProspect(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-bold transition-colors shadow-lg shadow-indigo-500/25"
-          >
-            <Plus className="w-4 h-4" /> New Prospect
-          </button>
-        </div>
-      </div>
-
-      {/* Search & Filters — shown in card/list modes */}
-      {view !== 'pipeline' && (
-        <div className="flex flex-col sm:flex-row items-center gap-4 justify-between bg-white/5 border border-white/10 p-4 rounded-xl backdrop-blur-sm">
-          <div className="relative w-full sm:w-96">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-            <input type="text" placeholder="Search events or clients..." value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
-            <Filter className="w-4 h-4 text-zinc-500 mr-2 shrink-0" />
-            {eventTypes.map(type => (
-              <button key={type} onClick={() => setFilter(type as EventType | 'All')}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                  filter === type ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-transparent text-zinc-400 hover:text-zinc-200 border border-transparent hover:border-white/10'
-                }`}>{type}</button>
-            ))}
-          </div>
-        </div>
-      )}
+            <button
+              onClick={() => setShowNewProspect(true)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-colors shadow-lg shadow-indigo-500/25"
+            >
+              <Plus className="w-3.5 h-3.5" /> New Prospect
+            </button>
+          </>
+        }
+        tabs={view !== 'pipeline' ? eventTypes.map((type) => ({ id: type, label: type })) : undefined}
+        activeTab={filter}
+        onTabChange={(t) => setFilter(t as EventType | 'All')}
+        tabRight={
+          view !== 'pipeline' ? (
+            <div className="relative w-full sm:w-56">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+              <input
+                type="text"
+                placeholder="Search events or clients…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded-lg pl-8 pr-3 py-1 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500/50"
+              />
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Cards View */}
       {view === 'cards' && (

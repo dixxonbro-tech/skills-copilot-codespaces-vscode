@@ -43,6 +43,9 @@ import { isDemoHost } from '@/lib/demo-data';
 import { proxy } from '@/proxy';
 import { generateIQueDemoResponse } from '@/lib/ique-demo';
 import { GET as portalGET, PATCH as portalPATCH } from '@/app/api/portal/route';
+import { GET as floorPlanGET, PUT as floorPlanPUT } from '@/app/api/floor-plan/route';
+import { POST as guestsPOST } from '@/app/api/guests/route';
+import { parseGuestUploadText } from '@/lib/guest-import';
 
 type Doc = Record<string, unknown>;
 
@@ -130,6 +133,15 @@ function createMemoryDb(seed: Record<string, Doc[]> = {}) {
       async insertOne(doc: Doc) {
         rows.push({ _id: `id_${rows.length + 1}`, ...doc });
         return { insertedId: `id_${rows.length}` };
+      },
+      async insertMany(docs: Doc[]) {
+        const insertedIds: Record<number, string> = {};
+        docs.forEach((doc, idx) => {
+          const newId = `id_${rows.length + 1}`;
+          rows.push({ _id: newId, ...doc });
+          insertedIds[idx] = newId;
+        });
+        return { insertedCount: docs.length, insertedIds };
       },
       async updateOne(filter: Doc, update: { $set?: Doc; $setOnInsert?: Doc }, opts?: { upsert?: boolean }) {
         const idx = rows.findIndex((r) => matchesFilter(r, filter));
@@ -1507,6 +1519,146 @@ test('/api/portal supports customizable Mood Board & Client Portal state with st
       })
     );
     assert.equal(forbiddenGet.status, 403);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Guest import parser & bulk POST /api/guests + GET/PUT /api/floor-plan isolation', async () => {
+  // 1. Parse CSV, TSV (Excel paste), and JSON inputs cleanly
+  const csvSample = [
+    'Name,Email,Phone,Status,Meal,Table,+1,+1 Name,Group,Notes',
+    '"Vance, Evelyn",evelyn@example.com,555-0101,attending,halal,1,Yes,Marcus Vance,VIP,"No tree nuts"',
+    'Noah Sterling,noah@example.com,,rsvp yes,gluten free,Table 2,,,Family,',
+  ].join('\n');
+  const parsedCsv = parseGuestUploadText(csvSample);
+  assert.equal(parsedCsv.length, 2);
+  assert.equal(parsedCsv[0]?.name, 'Vance, Evelyn');
+  assert.equal(parsedCsv[0]?.meal, 'halal');
+  assert.equal(parsedCsv[0]?.status, 'confirmed');
+  assert.equal(parsedCsv[0]?.plus_one, true);
+  assert.equal(parsedCsv[1]?.table_number, 2);
+  assert.equal(parsedCsv[1]?.meal, 'gluten-free');
+
+  const tsvRows = parseGuestUploadText('Name\tEmail\tMeal\nHannah Lin\thannah@example.com\tvegan');
+  assert.equal(tsvRows[0]?.meal, 'vegan');
+
+  const jsonRows = parseGuestUploadText('[{"name":"Camille","status":"waitlisted","plusOne":true}]');
+  assert.equal(jsonRows[0]?.status, 'waitlist');
+  assert.equal(jsonRows[0]?.plus_one, true);
+
+  // 2. Database-backed bulk import & floor plan persistence + cross-tenant 403 check
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalFetch = globalThis.fetch;
+  try {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    const { db } = createMemoryDb({
+      agencies: [
+        { id: 'ag_fp_1', owner_id: 'own_fp_1', name: 'Studio One' },
+        { id: 'ag_fp_2', owner_id: 'own_fp_2', name: 'Studio Two' },
+      ],
+      profiles: [
+        { id: 'own_fp_1', email: 'own1@studio.com', agency_id: 'ag_fp_1', role: 'Mastermind' },
+        { id: 'own_fp_2', email: 'own2@studio.com', agency_id: 'ag_fp_2', role: 'Mastermind' },
+      ],
+      events: [
+        {
+          id: 'evt_fp_1',
+          agency_id: 'ag_fp_1',
+          owner_id: 'own_fp_1',
+          name: 'Aurora Gala',
+          location: 'Skylight Hall',
+          guest_count: 140,
+        },
+      ],
+      event_guests: [
+        { id: 'g_existing', event_id: 'evt_fp_1', agency_id: 'ag_fp_1', name: 'Ada Lovelace', status: 'confirmed', meal: 'vegan' },
+      ],
+    });
+    globalThis.__upqueTestDb = db;
+
+    // Unauthenticated bulk guest import returns 401
+    const unauthGuests = await guestsPOST(
+      new Request('https://upque.app/api/guests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_id: 'evt_fp_1', guests: parsedCsv }),
+      })
+    );
+    assert.equal(unauthGuests.status, 401);
+
+    // Owner 1 bulk imports 2 guests via POST /api/guests
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_fp_1', email: 'own1@studio.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const bulkRes = await guestsPOST(
+      new Request('https://upque.app/api/guests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner1-jwt' },
+        body: JSON.stringify({ event_id: 'evt_fp_1', guests: parsedCsv }),
+      })
+    );
+    assert.equal(bulkRes.status, 201);
+    const bulkBody = (await bulkRes.json()) as { importedCount: number; guests: Array<{ name: string }> };
+    assert.equal(bulkBody.importedCount, 2);
+
+    // Owner 1 saves floor plan via PUT /api/floor-plan
+    const putFpRes = await floorPlanPUT(
+      new NextRequest('https://upque.app/api/floor-plan', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner1-jwt' },
+        body: JSON.stringify({
+          eventId: 'evt_fp_1',
+          roomName: 'Crystal Ballroom',
+          roomTheme: 'blueprint',
+          roomWidthFt: 90,
+          roomLengthFt: 70,
+          snapToGrid: true,
+          tables: [
+            { id: 't1', name: 'VIP 1', shape: 'round', seats: 8, x: 30, y: 40, guests: ['Ada Lovelace'], rotation: 0 },
+          ],
+          elements: [
+            { id: 'e1', type: 'stage', label: 'Keynote Stage', x: 50, y: 12, width: 32, height: 12 },
+          ],
+        }),
+      })
+    );
+    assert.equal(putFpRes.status, 200);
+
+    // Owner 1 reads back saved floor plan & real event guests via GET /api/floor-plan
+    const getFpRes = await floorPlanGET(
+      new NextRequest('https://upque.app/api/floor-plan?eventId=evt_fp_1', {
+        headers: { Authorization: 'Bearer owner1-jwt' },
+      })
+    );
+    assert.equal(getFpRes.status, 200);
+    const getFpBody = (await getFpRes.json()) as {
+      floorPlan: { room_name: string; room_theme: string; tables: Array<{ name: string }> };
+      guests: Array<{ name: string }>;
+    };
+    assert.equal(getFpBody.floorPlan.room_name, 'Crystal Ballroom');
+    assert.equal(getFpBody.floorPlan.room_theme, 'blueprint');
+    assert.equal(getFpBody.floorPlan.tables[0]?.name, 'VIP 1');
+    assert.ok(getFpBody.guests.some((g) => g.name === 'Ada Lovelace'));
+
+    // Cross-tenant isolation: Owner 2 cannot view or overwrite Owner 1's floor plan
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_fp_2', email: 'own2@studio.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const forbiddenFpGet = await floorPlanGET(
+      new NextRequest('https://upque.app/api/floor-plan?eventId=evt_fp_1', {
+        headers: { Authorization: 'Bearer owner2-jwt' },
+      })
+    );
+    assert.equal(forbiddenFpGet.status, 403);
   } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;

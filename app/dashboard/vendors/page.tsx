@@ -8,6 +8,7 @@ import { useAppStore } from '@/lib/store';
 import { useVendors, type UIVendor } from '@/hooks/useVendors';
 import AddVendorSlideOver from '@/components/vendors/AddVendorSlideOver';
 import EditVendorSlideOver from '@/components/vendors/EditVendorSlideOver';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -171,47 +172,46 @@ export default function VendorsPage() {
           );
         })()}
       </AnimatePresence>
-      <div className="max-w-6xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <Users className="w-8 h-8 text-purple-400" />
-            Vendors & Staff
-          </h1>
-        <p className="text-zinc-400 mt-1">Manage your professional network and agency team.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href="https://vc.upque.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 rounded-lg text-sm font-medium border border-white/10 transition-colors"
-          >
-            <Globe className="w-4 h-4 text-indigo-400" />
-            Discover on VC
-          </a>
-          <button onClick={() => setAddOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors shadow-lg shadow-indigo-500/25">
-            <UserPlus className="w-4 h-4" />
-            Add New
-          </button>
-        </div>
-      </div>
+      <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={Users}
+        iconColor="text-purple-400"
+        title="Vendors & Staff"
+        subtitle="Manage your preferred partners, COIs, contracts, and event crew."
+        badge={`${vendors.length} Directory`}
+        actions={
+          <>
+            <a
+              href="https://vc.upque.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-300 rounded-lg text-xs font-bold border border-white/10 transition-colors"
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-400" />
+              Discover on VC
+            </a>
+            <button onClick={() => setAddOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-colors shadow-lg shadow-indigo-500/25">
+              <UserPlus className="w-3.5 h-3.5" />
+              Add New
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: 'Total Vendors', value: vendors.length, color: 'text-indigo-400' },
           { label: 'Preferred',     value: vendors.filter(v => v.tier === 'Preferred').length, color: 'text-emerald-400' },
           { label: 'Avg. Rating',   value: avgOverall.toFixed(1), color: 'text-amber-400' },
           { label: 'Pending Contracts', value: vendors.filter(v => v.contractStatus === 'sent' || v.contractStatus === 'viewed').length, color: 'text-blue-400' },
-        ].map((kpi, i) => (
-          <motion.div key={kpi.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-            className="p-4 rounded-2xl border border-white/10 bg-white/5 text-center">
-            <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">{kpi.label}</p>
-          </motion.div>
+        ].map((kpi) => (
+          <div key={kpi.label}
+            className="p-3.5 rounded-2xl border border-white/10 bg-[#0b0b10]">
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{kpi.label}</p>
+            <p className={`text-xl font-black mt-1 ${kpi.color}`}>{kpi.value}</p>
+          </div>
         ))}
       </div>
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useCRM, type UICRMContact } from '@/hooks/useCRM';
 import type { DBCRMContact } from '@/lib/db/crm';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -641,64 +642,67 @@ export default function CRMPage() {
   }, [selected, updateContact]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
-            <UserCheck className="w-6 h-6 text-emerald-400" /> CRM
-          </h1>
-          <p className="text-sm text-zinc-500 mt-1">Lead pipeline from availability calendar &amp; booking widget inquiries.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => exportCSV(leads)}
-            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 rounded-lg text-sm font-bold transition-all">
-            <Download className="w-4 h-4" /> Export CSV
-          </button>
-          <button onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-emerald-500/20">
-            <Plus className="w-4 h-4" /> Add Lead
-          </button>
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-12">
+      <DashboardSectionHeader
+        icon={UserCheck}
+        iconColor="text-emerald-400"
+        title="CRM & Lead Pipeline"
+        subtitle="Track availability inquiries, discovery calls, quotes, and booked revenue."
+        badge={`${stats.total} Leads`}
+        actions={
+          <>
+            <button
+              onClick={() => exportCSV(leads)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 border border-white/10 text-zinc-300 rounded-lg text-xs font-bold transition-all"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-emerald-500/20"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Lead
+            </button>
+          </>
+        }
+        tabs={(['all', 'new', 'contacted', 'quoted', 'booked', 'lost'] as const).map((s) => ({
+          id: s,
+          label: s === 'all' ? 'All Leads' : s.charAt(0).toUpperCase() + s.slice(1),
+        }))}
+        activeTab={statusFilter}
+        onTabChange={(t) => setStatusFilter(t)}
+        tabRight={
+          <div className="relative w-full sm:w-56">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search leads…"
+              className="w-full bg-black/50 border border-white/10 rounded-lg pl-8 pr-3 py-1 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50"
+            />
+          </div>
+        }
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
         {[
-          { label: 'Total Leads', value: stats.total, color: 'zinc' },
-          { label: 'New', value: stats.new, color: 'sky' },
-          { label: 'Quoted', value: stats.quoted, color: 'amber' },
-          { label: 'Booked', value: stats.booked, color: 'emerald' },
-          { label: 'Pipeline Value', value: `$${stats.pipeline.toLocaleString()}`, color: 'indigo' },
-        ].map(s => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-            className={`p-4 rounded-xl border border-${s.color}-500/20 bg-${s.color}-500/5`}>
+          { label: 'Total Leads', value: stats.total, color: 'text-white' },
+          { label: 'New', value: stats.new, color: 'text-sky-400' },
+          { label: 'Quoted', value: stats.quoted, color: 'text-amber-400' },
+          { label: 'Booked', value: stats.booked, color: 'text-emerald-400' },
+          { label: 'Pipeline Value', value: `$${stats.pipeline.toLocaleString()}`, color: 'text-indigo-400' },
+        ].map((s) => (
+          <div key={s.label} className="p-3.5 rounded-2xl border border-white/10 bg-[#0b0b10]">
             <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{s.label}</p>
-            <p className="text-2xl font-black text-white mt-1">{s.value}</p>
-          </motion.div>
+            <p className={`text-xl font-black mt-1 ${s.color}`}>{s.value}</p>
+          </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Lead List */}
-        <div className="lg:col-span-2 space-y-3">
-          {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search leads..."
-                className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
-            </div>
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0">
-              <Filter className="w-4 h-4 text-zinc-500" />
-              {(['all', 'new', 'contacted', 'quoted', 'booked', 'lost'] as const).map(s => (
-                <button key={s} onClick={() => setStatusFilter(s)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-colors ${
-                    statusFilter === s ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-500 hover:text-zinc-300'
-                  }`}>{s}</button>
-              ))}
-            </div>
-          </div>
+        <div className="lg:col-span-2 space-y-2.5">
 
           {/* Loading */}
           {loading && (

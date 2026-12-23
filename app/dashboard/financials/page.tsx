@@ -6,6 +6,7 @@ import { CreditCard, DollarSign, TrendingUp, ArrowDownRight, ArrowUpRight, Uploa
 import { useAppStore } from '@/lib/store';
 import { useState, useEffect, useMemo } from 'react';
 import { useFinancials, type UILedgerItem } from '@/hooks/useFinancials';
+import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
 
 type LedgerItemStatus = 'paid' | 'pending' | 'overdue' | 'disputed';
 type LedgerItemType = 'income' | 'expense';
@@ -115,44 +116,42 @@ export default function FinancialsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <CreditCard className="w-8 h-8 text-indigo-400" />
-            Financial Ledger
-          </h1>
-          <p className="text-zinc-400 mt-1">Real-time profitability tracking and vendor payout management.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-sm font-bold transition-all"
-          >
-            <Download className="w-4 h-4 text-emerald-400" />
-            Export CSV
-          </button>
-          <button
-            onClick={handleUpload}
-            disabled={uploadLoading}
-            className="flex items-center gap-2 px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-sm font-bold transition-all disabled:opacity-60"
-          >
-            {uploadLoading ? (
-              <><LogoIcon className="w-4 h-4 text-indigo-400 animate-spin" />Parsing...</>
-            ) : (
-              <><Upload className="w-4 h-4 text-indigo-400" />Upload & Parse Invoice</>
-            )}
-          </button>
-          <button
-            onClick={() => addToast('New manual entry opened.', 'info')}
-            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20"
-          >
-            <Plus className="w-4 h-4" />
-            Add Entry
-          </button>
-        </div>
-      </div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-10">
+      <DashboardSectionHeader
+        icon={CreditCard}
+        iconColor="text-indigo-400"
+        title="Financial Ledger"
+        subtitle="Real-time profitability tracking, change orders, and vendor payouts."
+        actions={
+          <>
+            <button
+              onClick={handleExportCSV}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-200 border border-white/10 rounded-lg text-xs font-bold transition-all"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              Export CSV
+            </button>
+            <button
+              onClick={handleUpload}
+              disabled={uploadLoading}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0b0b10] hover:bg-white/5 text-zinc-200 border border-white/10 rounded-lg text-xs font-bold transition-all disabled:opacity-60"
+            >
+              {uploadLoading ? (
+                <><LogoIcon className="w-3.5 h-3.5 text-indigo-400 animate-spin" />Parsing…</>
+              ) : (
+                <><Upload className="w-3.5 h-3.5 text-indigo-400" />Upload Invoice</>
+              )}
+            </button>
+            <button
+              onClick={() => addToast('New manual entry opened.', 'info')}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Entry
+            </button>
+          </>
+        }
+      />
 
       {/* Margin Warning */}
       <AnimatePresence>

@@ -4,7 +4,7 @@ import { isAgencyPlanner, resolveTenantContext, tenantScopeOr } from '@/lib/tena
 import { z } from 'zod';
 
 const musicRequestSchema = z.object({
-  event_id: z.string().uuid(),
+  event_id: z.string().min(1).max(120),
   song: z.string().min(1, 'Song is required'),
   artist: z.string().min(1, 'Artist is required'),
   requested_by: z.string().optional().or(z.literal('')),
