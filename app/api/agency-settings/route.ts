@@ -39,6 +39,42 @@ const knowledgePackSchema = z
   })
   .strict();
 
+const calendarSyncModeSchema = z.enum(['two_way', 'one_way_push', 'one_way_pull', 'one_time']);
+
+const calendarProviderSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    sync_mode: calendarSyncModeSchema.optional(),
+    access_token: str(2000).optional(),
+    refresh_token: str(2000).optional(),
+    calendar_id: str(200).optional(),
+    account_label: str(200).optional(),
+    apple_id: str(200).optional(),
+    caldav_url: str(500).optional(),
+    include_tentative: z.boolean().optional(),
+    conflict_blocking: z.boolean().optional(),
+    last_synced_at: str(60).optional(),
+  })
+  .optional();
+
+const companyProfileSchema = z
+  .object({
+    planner_mode: z.enum(['solo', 'company']).optional(),
+    legal_name: str(200).optional(),
+    dba_name: str(200).optional(),
+    ein_tax_id: str(80).optional(),
+    billing_email: str(200).optional(),
+    phone: str(80).optional(),
+    address: str(400).optional(),
+    website: str(300).optional(),
+    default_payment_terms: str(80).optional(),
+    tax_rate: z.number().min(0).max(50).optional(),
+    currency: str(20).optional(),
+    invoice_prefix: str(30).optional(),
+  })
+  .optional()
+  .nullable();
+
 const agencySettingsSchema = z.object({
   knowledge_pack: knowledgePackSchema.optional().nullable(),
   automations: z.record(z.string(), z.any()).optional().nullable(),
@@ -50,6 +86,7 @@ const agencySettingsSchema = z.object({
     })
     .optional()
     .nullable(),
+  company_profile: companyProfileSchema,
   iq_company_id: str(120).optional().nullable(),
   iq_api_key_ref: str(120).optional().nullable(),
   min_budget: z.number().min(0).optional().nullable(),
@@ -73,32 +110,23 @@ const agencySettingsSchema = z.object({
         .object({
           enabled: z.boolean().optional(),
           realm_id: str(120).optional(),
+          company_name: str(200).optional(),
           access_token: str(2000).optional(),
           refresh_token: str(2000).optional(),
           token_expires_at: str(60).optional(),
           sandbox: z.boolean().optional(),
         })
         .optional(),
-      google_calendar: z
-        .object({
-          enabled: z.boolean().optional(),
-          access_token: str(2000).optional(),
-          refresh_token: str(2000).optional(),
-          calendar_id: str(200).optional(),
-        })
-        .optional(),
-      microsoft_calendar: z
-        .object({
-          enabled: z.boolean().optional(),
-          access_token: str(2000).optional(),
-          refresh_token: str(2000).optional(),
-          calendar_id: str(200).optional(),
-        })
-        .optional(),
+      google_calendar: calendarProviderSchema,
+      microsoft_calendar: calendarProviderSchema,
+      apple_calendar: calendarProviderSchema,
       ics_feed: z
         .object({
           enabled: z.boolean().optional(),
           token: str(120).optional(),
+          sync_mode: calendarSyncModeSchema.optional(),
+          include_tentative: z.boolean().optional(),
+          last_synced_at: str(60).optional(),
         })
         .optional(),
       mailchimp: z
@@ -107,6 +135,19 @@ const agencySettingsSchema = z.object({
           audience_id: str(120).optional(),
           server_prefix: str(20).optional(),
           api_key_ref: str(120).optional(),
+        })
+        .optional(),
+      twilio: z
+        .object({
+          enabled: z.boolean().optional(),
+          phone_number: str(60).optional(),
+          account_sid_ref: str(120).optional(),
+        })
+        .optional(),
+      zapier: z
+        .object({
+          enabled: z.boolean().optional(),
+          webhook_url: str(500).optional(),
         })
         .optional(),
     })
@@ -126,12 +167,29 @@ function redactIntegrationSecrets(integrations: unknown): Record<string, unknown
     if (!cfg || typeof cfg !== 'object') continue;
     safe[provider] = {
       enabled: Boolean(cfg.enabled),
+      sync_mode: cfg.sync_mode,
       sandbox: cfg.sandbox,
       realm_id: cfg.realm_id,
+      company_name: cfg.company_name,
       calendar_id: cfg.calendar_id,
+      account_label: cfg.account_label,
+      apple_id: cfg.apple_id,
+      include_tentative: cfg.include_tentative,
+      conflict_blocking: cfg.conflict_blocking,
+      last_synced_at: cfg.last_synced_at,
       audience_id: cfg.audience_id,
       server_prefix: cfg.server_prefix,
-      connected: Boolean(cfg.access_token || cfg.refresh_token || cfg.token || cfg.client_id),
+      phone_number: cfg.phone_number,
+      connected: Boolean(
+        cfg.enabled ||
+          cfg.access_token ||
+          cfg.refresh_token ||
+          cfg.token ||
+          cfg.client_id ||
+          cfg.realm_id ||
+          cfg.apple_id ||
+          cfg.webhook_url
+      ),
     };
   }
   return safe;
@@ -211,6 +269,7 @@ export async function POST(req: Request) {
     upsertPayload.voice_config = parsed.data.voice_config;
   }
   const optionalFields = [
+    'company_profile',
     'iq_company_id',
     'iq_api_key_ref',
     'min_budget',

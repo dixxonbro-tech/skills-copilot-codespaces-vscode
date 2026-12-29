@@ -58,6 +58,21 @@ const diaryEntrySchema = z.object({
   mood: z.enum(['😊', '😌', '😍', '🎉', '😅', '🥂', '✨']),
 });
 
+const onboardingIntakeSchema = z.object({
+  confirmed_event_details: z.boolean(),
+  confirmed_name: z.string().max(240),
+  confirmed_date: z.string().max(120),
+  event_type: z.string().max(120).optional(),
+  correction_note: z.string().max(1000).optional(),
+  guest_count: z.number().int().min(1).max(50000).optional(),
+  venue_status: z.string().max(120).optional(),
+  vibe: z.array(z.string().max(80)).max(20).optional(),
+  priorities: z.array(z.string().max(80)).max(20).optional(),
+  special_notes: z.string().max(2000).optional(),
+  submitted_at: z.string().max(60).optional(),
+  submitted_by: z.string().max(120).optional(),
+});
+
 const portalPatchSchema = z.object({
   eventId: z.string().min(1).max(120),
   portal_theme: z.enum(['indigo_aurora', 'champagne_rose', 'emerald_sage', 'obsidian_gold']).optional(),
@@ -70,6 +85,7 @@ const portalPatchSchema = z.object({
   approvals: z.array(approvalSchema).max(50).optional(),
   messages: z.array(messageSchema).max(200).optional(),
   diary_entries: z.array(diaryEntrySchema).max(200).optional(),
+  onboarding_intake: onboardingIntakeSchema.optional(),
   sign_contract: z
     .object({
       contractId: z.string().min(1).max(120),
@@ -119,7 +135,7 @@ export async function GET(req: NextRequest) {
 
     const scope = { $or: [{ agency_id: String(ev.agency_id ?? ctx.agencyId) }, { owner_id: String(ev.owner_id ?? ctx.ownerId) }] };
 
-    const [portalDoc, invoices, contracts, rosCues, cues, guests, musicRequests] = await Promise.all([
+    const [portalDoc, invoices, contracts, rosCues, cues, guests, musicRequests, agencyDoc, settingsDoc] = await Promise.all([
       db.collection('event_portals').findOne({ event_id: eventId }),
       db.collection('invoices').find({ event_id: eventId, ...scope }).limit(50).toArray(),
       db.collection('contracts').find({ event_id: eventId, ...scope }).limit(30).toArray(),
@@ -127,7 +143,17 @@ export async function GET(req: NextRequest) {
       db.collection('cues').find({ event_id: eventId, ...scope }).limit(80).toArray(),
       db.collection('event_guests').find({ event_id: eventId, ...scope }).limit(500).toArray(),
       db.collection('music_requests').find({ event_id: eventId, ...scope }).limit(100).toArray(),
+      db.collection('agencies').findOne({ $or: [{ id: String(ev.agency_id ?? '') }, { owner_id: String(ev.owner_id ?? '') }] }),
+      db.collection('agency_settings').findOne({ owner_id: String(ev.owner_id ?? ctx.ownerId) }),
     ]);
+
+    const companyProfile = (settingsDoc?.company_profile ?? null) as Record<string, unknown> | null;
+    const companyName = String(
+      companyProfile?.dba_name ||
+        companyProfile?.legal_name ||
+        agencyDoc?.name ||
+        'upQue Event Studio'
+    );
 
     const safeEvent = {
       id: ev.id,
@@ -143,6 +169,7 @@ export async function GET(req: NextRequest) {
       pipeline_stage: ev.pipeline_stage ?? 'prospect',
       client_name: ev.client_name ?? null,
       client_email: ev.client_email ?? null,
+      company_name: companyName,
       coordinator_name: ev.coordinator_name ?? 'Lead Coordinator',
       coordinator_email: ev.coordinator_email ?? null,
       portal_enabled: Boolean(ev.portal_enabled ?? true),
@@ -245,6 +272,13 @@ export async function PATCH(req: NextRequest) {
     if (data.approvals !== undefined) updateSet.approvals = data.approvals;
     if (data.messages !== undefined) updateSet.messages = data.messages;
     if (data.diary_entries !== undefined) updateSet.diary_entries = data.diary_entries;
+    if (data.onboarding_intake !== undefined) {
+      updateSet.onboarding_intake = {
+        ...data.onboarding_intake,
+        submitted_at: data.onboarding_intake.submitted_at || now,
+        submitted_by: data.onboarding_intake.submitted_by || ctx.userEmail || ctx.userId,
+      };
+    }
 
     await db.collection('event_portals').updateOne(
       { event_id: data.eventId },
@@ -260,6 +294,20 @@ export async function PATCH(req: NextRequest) {
       },
       { upsert: true }
     );
+
+    if (data.onboarding_intake) {
+      await db.collection('activity_log').insertOne({
+        id: crypto.randomUUID(),
+        agency_id: String(ev.agency_id ?? ctx.agencyId),
+        owner_id: String(ev.owner_id ?? ctx.ownerId),
+        event_id: data.eventId,
+        type: 'client_intake_submitted',
+        title: data.onboarding_intake.confirmed_event_details
+          ? `Client confirmed "${data.onboarding_intake.confirmed_name}" details & sent planning preferences`
+          : `Client flagged correction for "${ev.name}": ${data.onboarding_intake.correction_note ?? 'See intake'}`,
+        created_at: now,
+      });
+    }
 
     if (data.sign_contract) {
       await db.collection('contracts').updateOne(

@@ -3,11 +3,14 @@
 import { LogoIcon } from '@/components/ui/LogoIcon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Clock, MapPin, Users, Link2, CheckCircle2, RefreshCw, ExternalLink, Calendar as CalIcon, Filter, Eye } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
 import { useEvents } from '@/hooks/useEvents';
 import { NewProspectModal, type CreateEventPayload } from '@/components/events/NewProspectModal';
 import DashboardSectionHeader from '@/components/ui/DashboardSectionHeader';
+import CalendarSyncModal, { type CalendarProviderId, type ProviderSyncState } from '@/components/calendar/CalendarSyncModal';
+import { supabase } from '@/lib/supabase';
+import { isDemoModeClient } from '@/lib/demo-data';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,51 +60,111 @@ function formatDate(year: number, month: number, day: number) {
 
 // ── Sync Status Component ────────────────────────────────────────────────────
 
-function SyncPanel({ onSync }: { onSync: () => void }) {
+const INITIAL_CALENDAR_STATES: Record<CalendarProviderId, ProviderSyncState> = {
+  google: {
+    provider: 'google',
+    enabled: true,
+    syncMode: 'two_way',
+    calendarId: 'primary',
+    accountLabel: 'coordinator@gmail.com',
+    includeTentative: true,
+    conflictBlocking: true,
+    lastSyncedAt: null,
+  },
+  microsoft: {
+    provider: 'microsoft',
+    enabled: false,
+    syncMode: 'one_way_push',
+    calendarId: 'Calendar',
+    accountLabel: 'ops@outlook.com',
+    includeTentative: false,
+    conflictBlocking: true,
+    lastSyncedAt: null,
+  },
+  apple: {
+    provider: 'apple',
+    enabled: false,
+    syncMode: 'one_time',
+    calendarId: 'Events',
+    accountLabel: 'planner@icloud.com',
+    includeTentative: true,
+    conflictBlocking: true,
+    lastSyncedAt: null,
+  },
+};
+
+function syncModeBadge(mode: ProviderSyncState['syncMode']) {
+  if (mode === 'two_way') return '2-Way';
+  if (mode === 'one_way_push') return '1-Way Push';
+  if (mode === 'one_way_pull') return '1-Way Pull';
+  return '1-Time';
+}
+
+function SyncPanel({
+  states,
+  onOpenModal,
+  onSyncAll,
+}: {
+  states: Record<CalendarProviderId, ProviderSyncState>;
+  onOpenModal: (p: CalendarProviderId) => void;
+  onSyncAll: () => Promise<void>;
+}) {
   const [syncing, setSyncing] = useState(false);
 
   const handleSync = async () => {
     setSyncing(true);
-    await new Promise(r => setTimeout(r, 2000));
+    await onSyncAll();
     setSyncing(false);
-    onSync();
   };
 
+  const rows: { id: CalendarProviderId; name: string; icon: string }[] = [
+    { id: 'google', name: 'Google Calendar', icon: 'G' },
+    { id: 'microsoft', name: 'Microsoft 365 / Outlook', icon: '⊞' },
+    { id: 'apple', name: 'Apple Calendar', icon: '' },
+  ];
+
   return (
-    <div className="p-5 border border-white/10 rounded-2xl bg-white/5 space-y-4">
-      <h3 className="text-sm font-bold text-white uppercase tracking-widest flex items-center gap-2">
-        <Link2 className="w-4 h-4 text-indigo-400" /> Calendar Integrations
+    <div className="p-4 border border-white/10 rounded-2xl bg-[#0b0b10] space-y-3">
+      <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">
+        <Link2 className="w-3.5 h-3.5 text-indigo-400" /> Calendar Sync Modes
       </h3>
       <div className="space-y-2">
-        {[
-          { name: 'Google Calendar', connected: true, icon: '📅', count: 6 },
-          { name: 'Outlook Calendar', connected: false, icon: '📧', count: 0 },
-          { name: 'Apple Calendar', connected: false, icon: '🍎', count: 0 },
-        ].map(cal => (
-          <div key={cal.name} className="flex items-center justify-between p-3 bg-black/30 rounded-xl border border-white/5">
-            <div className="flex items-center gap-3">
-              <span className="text-lg">{cal.icon}</span>
-              <div>
-                <p className="text-xs font-bold text-white">{cal.name}</p>
-                {cal.connected && <p className="text-[9px] text-zinc-500">{cal.count} events synced</p>}
+        {rows.map((cal) => {
+          const st = states[cal.id];
+          return (
+            <div key={cal.id} className="flex items-center justify-between p-2.5 bg-black/40 rounded-xl border border-white/10 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-xs font-black text-zinc-200 shrink-0">
+                  {cal.icon}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">{cal.name}</p>
+                  <p className="text-[10px] text-zinc-500">
+                    {st.enabled ? `Active • ${syncModeBadge(st.syncMode)}` : `Paused • ${syncModeBadge(st.syncMode)}`}
+                  </p>
+                </div>
               </div>
-            </div>
-            {cal.connected ? (
-              <span className="text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <CheckCircle2 className="w-2.5 h-2.5" /> Connected
-              </span>
-            ) : (
-              <button className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-lg hover:bg-indigo-500/20 transition-all">
-                Connect
+              <button
+                onClick={() => onOpenModal(cal.id)}
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all shrink-0 ${
+                  st.enabled
+                    ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25 hover:bg-emerald-500/20'
+                    : 'text-indigo-300 bg-indigo-500/10 border-indigo-500/25 hover:bg-indigo-500/20'
+                }`}
+              >
+                {st.enabled ? 'Configure' : 'Connect'}
               </button>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
-      <button onClick={handleSync} disabled={syncing}
-        className="w-full flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all">
+      <button
+        onClick={() => void handleSync()}
+        disabled={syncing}
+        className="w-full flex items-center justify-center gap-2 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all"
+      >
         <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-        {syncing ? 'Syncing…' : 'Sync All Calendars'}
+        {syncing ? 'Syncing…' : 'Sync Connected Calendars'}
       </button>
     </div>
   );
@@ -118,6 +181,71 @@ export default function CalendarPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [catFilter, setCatFilter]       = useState<CalendarEvent['category'] | 'all'>('all');
   const [view, setView]                 = useState<'month' | 'list'>('month');
+  const [calStates, setCalStates]       = useState<Record<CalendarProviderId, ProviderSyncState>>(INITIAL_CALENDAR_STATES);
+  const [icsFeedUrl, setIcsFeedUrl]     = useState<string | null>(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [syncModalProvider, setSyncModalProvider] = useState<CalendarProviderId>('google');
+
+  const loadCalStates = useCallback(async () => {
+    const isDemo = isDemoModeClient();
+    const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (isDemo || !session?.access_token) {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('upque_demo_calendar_sync');
+          if (saved) setCalStates(JSON.parse(saved) as Record<CalendarProviderId, ProviderSyncState>);
+        } catch { /* ignore */ }
+      }
+      return;
+    }
+    try {
+      const res = await fetch('/api/calendar/sync', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.icsFeedUrl) setIcsFeedUrl(data.icsFeedUrl);
+      if (data.providers) {
+        setCalStates((prev) => ({
+          google: { ...prev.google, ...(data.providers.google ?? {}), provider: 'google' },
+          microsoft: { ...prev.microsoft, ...(data.providers.microsoft ?? {}), provider: 'microsoft' },
+          apple: { ...prev.apple, ...(data.providers.apple ?? {}), provider: 'apple' },
+        }));
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (active) await loadCalStates();
+    })();
+    return () => { active = false; };
+  }, [loadCalStates]);
+
+  const handleSyncAllCalendars = async () => {
+    const isDemo = isDemoModeClient();
+    const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (isDemo || !session?.access_token) {
+      await new Promise((r) => setTimeout(r, 600));
+      addToast('Connected calendars synced in Demo Sandbox!', 'success');
+      return;
+    }
+    const enabledProviders = (['google', 'microsoft', 'apple'] as const).filter((p) => calStates[p].enabled);
+    const res = await fetch('/api/calendar/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({
+        action: 'sync',
+        providers: enabledProviders.length > 0 ? enabledProviders : ['google'],
+      }),
+    });
+    if (res.ok) {
+      addToast('All enabled calendars synced cleanly!', 'success');
+    } else {
+      addToast('Could not complete calendar sync.', 'error');
+    }
+  };
 
   const EVENTS = useMemo(() => {
     const COLORS: EventColor[] = ['indigo', 'rose', 'emerald', 'amber', 'purple', 'sky'];
@@ -353,9 +481,37 @@ export default function CalendarPage() {
           </div>
 
           {/* Sync Panel */}
-          <SyncPanel onSync={() => addToast('📅 All calendars synced successfully!', 'success')} />
+          <SyncPanel
+            states={calStates}
+            onOpenModal={(p) => {
+              setSyncModalProvider(p);
+              setSyncModalOpen(true);
+            }}
+            onSyncAll={handleSyncAllCalendars}
+          />
         </div>
       </div>
+
+      <CalendarSyncModal
+        key={`${syncModalProvider}-${syncModalOpen}`}
+        open={syncModalOpen}
+        initialProvider={syncModalProvider}
+        states={calStates}
+        icsFeedUrl={icsFeedUrl}
+        onClose={() => setSyncModalOpen(false)}
+        onSaved={(next, nextIcs) => {
+          setCalStates((prev) => {
+            const updated = { ...prev, [next.provider]: next };
+            if (typeof window !== 'undefined') {
+              try {
+                localStorage.setItem('upque_demo_calendar_sync', JSON.stringify(updated));
+              } catch { /* ignore */ }
+            }
+            return updated;
+          });
+          if (nextIcs) setIcsFeedUrl(nextIcs);
+        }}
+      />
 
       {showAddModal && (
         <NewProspectModal

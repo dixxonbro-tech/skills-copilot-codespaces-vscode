@@ -386,13 +386,47 @@ export function detectEscalations(message: string): IQueEscalationCategory[] {
   return found;
 }
 
+export type CalendarSyncMode = 'two_way' | 'one_way_push' | 'one_way_pull' | 'one_time';
+
+export interface CalendarProviderConfig {
+  enabled?: boolean;
+  sync_mode?: CalendarSyncMode;
+  access_token?: string;
+  refresh_token?: string;
+  calendar_id?: string;
+  account_label?: string;
+  apple_id?: string;
+  caldav_url?: string;
+  include_tentative?: boolean;
+  conflict_blocking?: boolean;
+  last_synced_at?: string;
+}
+
+export interface TenantCompanyProfile {
+  planner_mode?: 'solo' | 'company';
+  legal_name?: string;
+  dba_name?: string;
+  ein_tax_id?: string;
+  billing_email?: string;
+  phone?: string;
+  address?: string;
+  website?: string;
+  default_payment_terms?: string;
+  tax_rate?: number;
+  currency?: string;
+  invoice_prefix?: string;
+}
+
 export interface TenantIntegrationConfig {
   paypal?: { enabled?: boolean; client_id?: string; client_secret_ref?: string; webhook_id?: string; sandbox?: boolean };
-  quickbooks?: { enabled?: boolean; realm_id?: string; access_token?: string; refresh_token?: string; token_expires_at?: string; sandbox?: boolean };
-  google_calendar?: { enabled?: boolean; access_token?: string; refresh_token?: string; calendar_id?: string };
-  microsoft_calendar?: { enabled?: boolean; access_token?: string; refresh_token?: string; calendar_id?: string };
-  ics_feed?: { enabled?: boolean; token?: string };
+  quickbooks?: { enabled?: boolean; realm_id?: string; access_token?: string; refresh_token?: string; token_expires_at?: string; sandbox?: boolean; company_name?: string };
+  google_calendar?: CalendarProviderConfig;
+  microsoft_calendar?: CalendarProviderConfig;
+  apple_calendar?: CalendarProviderConfig;
+  ics_feed?: { enabled?: boolean; token?: string; sync_mode?: CalendarSyncMode; include_tentative?: boolean; last_synced_at?: string };
   mailchimp?: { enabled?: boolean; audience_id?: string; server_prefix?: string; api_key_ref?: string };
+  twilio?: { enabled?: boolean; phone_number?: string; account_sid_ref?: string };
+  zapier?: { enabled?: boolean; webhook_url?: string };
 }
 
 export interface TenantKnowledgePack {

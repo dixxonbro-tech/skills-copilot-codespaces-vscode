@@ -121,7 +121,19 @@ export interface PortalEventSummary {
   guest_count: number;
   budget: number;
   pipeline_stage: string;
+  company_name?: string;
   coordinator_name?: string;
+}
+
+interface OnboardingIntakeSummary {
+  confirmed_event_details: boolean;
+  confirmed_name: string;
+  confirmed_date: string;
+  correction_note?: string;
+  vibe?: string[];
+  priorities?: string[];
+  special_notes?: string;
+  submitted_at?: string;
 }
 
 interface ClientExperiencePortalProps {
@@ -247,6 +259,7 @@ export default function ClientExperiencePortal({
   const [publishStatus, setPublishStatus] = useState<'draft' | 'published'>('draft');
 
   const [eventData, setEventData] = useState<PortalEventSummary>(eventFallback ?? DEFAULT_EVENT);
+  const [onboardingIntake, setOnboardingIntake] = useState<OnboardingIntakeSummary | null>(null);
   const [draftItems, setDraftItems] = useState<BoardItem[]>(MOODBOARD_PRESETS[0].items);
   const [showcaseItems, setShowcaseItems] = useState<BoardItem[]>(MOODBOARD_PRESETS[0].items.slice(0, 6));
   const [boardSettings, setBoardSettings] = useState<BoardSettings>({
@@ -311,6 +324,8 @@ export default function ClientExperiencePortal({
             if (Array.isArray(parsed.messages)) setMessages(parsed.messages as PortalMessage[]);
             if (Array.isArray(parsed.diary)) setDiary(parsed.diary as PortalDiaryEntry[]);
           }
+          const localIntake = localStorage.getItem(`upque_portal_intake_${effectiveEventId}`);
+          if (localIntake) setOnboardingIntake(JSON.parse(localIntake) as OnboardingIntakeSummary);
         }
 
         const { data: { session } } = await supabase.auth.getSession();
@@ -341,6 +356,7 @@ export default function ClientExperiencePortal({
           if (Array.isArray(p.approvals) && p.approvals.length > 0) setApprovals(p.approvals);
           if (Array.isArray(p.messages) && p.messages.length > 0) setMessages(p.messages);
           if (Array.isArray(p.diary_entries) && p.diary_entries.length > 0) setDiary(p.diary_entries);
+          if (p.onboarding_intake) setOnboardingIntake(p.onboarding_intake as OnboardingIntakeSummary);
         }
       } catch {
         // Non-blocking fallback to seed/local state
@@ -639,7 +655,8 @@ export default function ClientExperiencePortal({
                   {(eventData.coordinator_name || 'AR').slice(0, 2).toUpperCase()}
                 </div>
                 <span className="text-zinc-300 font-semibold">
-                  Lead Coordinator: <strong className="text-white">{eventData.coordinator_name || 'Alex Rivera'}</strong>
+                  {eventData.company_name ? `${eventData.company_name} · ` : ''}Lead Coordinator:{' '}
+                  <strong className="text-white">{eventData.coordinator_name || 'Alex Rivera'}</strong>
                 </span>
               </div>
               <button
@@ -707,7 +724,31 @@ export default function ClientExperiencePortal({
           {/* 1. OVERVIEW */}
           {tab === 'overview' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 space-y-5">
+              <div className="lg:col-span-2 space-y-4">
+                <div className="p-4 rounded-2xl border border-indigo-500/25 bg-[#0b0b10] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-black text-white flex items-center gap-2">
+                      <CheckCircle2 className={`w-4 h-4 ${onboardingIntake?.confirmed_event_details ? 'text-emerald-400' : 'text-indigo-400'}`} />
+                      {onboardingIntake
+                        ? onboardingIntake.confirmed_event_details
+                          ? `Confirmed for ${onboardingIntake.confirmed_name} (${onboardingIntake.confirmed_date})`
+                          : `Date/Name Correction Sent: "${onboardingIntake.correction_note ?? 'Pending review'}"`
+                        : `Confirm Event Details for ${eventData.name} & Send Vision Notes`}
+                    </p>
+                    <p className="text-[11px] text-zinc-400 mt-1">
+                      {onboardingIntake
+                        ? `Submitted to ${eventData.coordinator_name || 'your coordinator'}${onboardingIntake.vibe?.length ? ` · Vibes: ${onboardingIntake.vibe.join(', ')}` : ''}`
+                        : `Pre-populated by ${eventData.company_name || 'your planning studio'} (${eventData.coordinator_name || 'Coordinator'}). Confirm the name & date and share your detail preferences.`}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/dashboard/events/${effectiveEventId}/onboarding`}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold whitespace-nowrap shrink-0 shadow-lg shadow-indigo-500/20"
+                  >
+                    {onboardingIntake ? 'Update Detail Answers' : 'Confirm & Answer Details'}
+                  </Link>
+                </div>
+
                 <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.03] space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-white flex items-center gap-2">

@@ -46,6 +46,8 @@ import { GET as portalGET, PATCH as portalPATCH } from '@/app/api/portal/route';
 import { GET as floorPlanGET, PUT as floorPlanPUT } from '@/app/api/floor-plan/route';
 import { POST as guestsPOST } from '@/app/api/guests/route';
 import { parseGuestUploadText } from '@/lib/guest-import';
+import { GET as calendarSyncGET, POST as calendarSyncPOST } from '@/app/api/calendar/sync/route';
+import { GET as agencySettingsGET, POST as agencySettingsPOST } from '@/app/api/agency-settings/route';
 
 type Doc = Record<string, unknown>;
 
@@ -144,11 +146,31 @@ function createMemoryDb(seed: Record<string, Doc[]> = {}) {
         return { insertedCount: docs.length, insertedIds };
       },
       async updateOne(filter: Doc, update: { $set?: Doc; $setOnInsert?: Doc }, opts?: { upsert?: boolean }) {
+        const applyDotSet = (base: Doc, patch: Doc): Doc => {
+          const out: Doc = { ...base };
+          for (const [k, v] of Object.entries(patch)) {
+            if (!k.includes('.')) {
+              out[k] = v;
+            } else {
+              const parts = k.split('.');
+              let cur: Doc = out;
+              for (let p = 0; p < parts.length - 1; p++) {
+                const seg = parts[p];
+                const next = cur[seg];
+                cur[seg] = next && typeof next === 'object' && !Array.isArray(next) ? { ...(next as Doc) } : {};
+                cur = cur[seg] as Doc;
+              }
+              cur[parts[parts.length - 1]] = v;
+            }
+          }
+          return out;
+        };
         const idx = rows.findIndex((r) => matchesFilter(r, filter));
         if (idx >= 0) {
-          rows[idx] = { ...rows[idx], ...(update.$set ?? {}) };
+          rows[idx] = applyDotSet(rows[idx], update.$set ?? {});
         } else if (opts?.upsert) {
-          rows.push({ _id: `id_${rows.length + 1}`, ...filter, ...(update.$setOnInsert ?? {}), ...(update.$set ?? {}) });
+          const seedRow = applyDotSet({ _id: `id_${rows.length + 1}`, ...filter }, update.$setOnInsert ?? {});
+          rows.push(applyDotSet(seedRow, update.$set ?? {}));
         }
         return { modifiedCount: idx >= 0 ? 1 : 0 };
       },
@@ -1659,6 +1681,179 @@ test('Guest import parser & bulk POST /api/guests + GET/PUT /api/floor-plan isol
       })
     );
     assert.equal(forbiddenFpGet.status, 403);
+  } finally {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
+    globalThis.fetch = originalFetch;
+    globalThis.__upqueTestDb = undefined;
+  }
+});
+
+test('Calendar two-way/one-way/one-time sync, company profile + QuickBooks settings, and pre-populated Client Portal intake', async () => {
+  const originalBypass = process.env.NEXT_PUBLIC_DEV_BYPASS;
+  const originalFetch = globalThis.fetch;
+
+  try {
+    process.env.NEXT_PUBLIC_DEV_BYPASS = 'false';
+    const { db } = createMemoryDb({
+      agencies: [{ id: 'ag_cal_1', owner_id: 'own_cal_1', name: 'Lumiere Weddings Co.' }],
+      profiles: [
+        { id: 'own_cal_1', email: 'planner@lumiere.co', agency_id: 'ag_cal_1', role: 'Mastermind' },
+        { id: 'cli_cal_1', email: 'bride@lumiere.co', agency_id: 'ag_cal_1', role: 'Client' },
+      ],
+      events: [
+        {
+          id: 'evt_cal_1',
+          agency_id: 'ag_cal_1',
+          owner_id: 'own_cal_1',
+          name: 'Aria & Leo Botanical Wedding',
+          event_type: 'Wedding',
+          date: '2026-11-14',
+          location: 'Conservatory Hall',
+          guest_count: 140,
+          client_email: 'bride@lumiere.co',
+          coordinator_name: 'Maya Chen',
+        },
+      ],
+    });
+    globalThis.__upqueTestDb = db;
+
+    // Authenticate as agency owner
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'own_cal_1', email: 'planner@lumiere.co' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    // 1. Configure Apple (one_time), Microsoft (one_way_push), Google (two_way)
+    for (const cfg of [
+      { provider: 'apple', syncMode: 'one_time', appleId: 'maya@icloud.com' },
+      { provider: 'microsoft', syncMode: 'one_way_push', accountLabel: 'ops@lumiere.onmicrosoft.com' },
+      { provider: 'google', syncMode: 'two_way', accountLabel: 'maya@gmail.com' },
+    ] as const) {
+      const res = await calendarSyncPOST(
+        new Request('https://upque.app/api/calendar/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner-jwt' },
+          body: JSON.stringify({ action: 'configure', ...cfg }),
+        })
+      );
+      assert.equal(res.status, 200);
+    }
+
+    const calGetRes = await calendarSyncGET(
+      new Request('https://upque.app/api/calendar/sync', {
+        headers: { Authorization: 'Bearer owner-jwt' },
+      })
+    );
+    assert.equal(calGetRes.status, 200);
+    const calBody = (await calGetRes.json()) as {
+      appleEnabled: boolean;
+      icsFeedUrl: string | null;
+      providers: { apple: { syncMode: string }; microsoft: { syncMode: string }; google: { syncMode: string } };
+    };
+    assert.equal(calBody.appleEnabled, true);
+    assert.ok(calBody.icsFeedUrl?.includes('/api/calendar/ics/'));
+    assert.equal(calBody.providers.apple.syncMode, 'one_time');
+    assert.equal(calBody.providers.microsoft.syncMode, 'one_way_push');
+    assert.equal(calBody.providers.google.syncMode, 'two_way');
+
+    // 2. Save Company / Solo Planner Profile + QuickBooks & verify secrets redacted on GET
+    const saveSettingsRes = await agencySettingsPOST(
+      new Request('https://upque.app/api/agency-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner-jwt' },
+        body: JSON.stringify({
+          company_profile: {
+            planner_mode: 'solo',
+            legal_name: 'Maya Chen Productions',
+            dba_name: 'Lumiere Weddings Co.',
+            ein_tax_id: '88-1234567',
+            billing_email: 'billing@lumiere.co',
+            tax_rate: 7.5,
+          },
+          integrations: {
+            quickbooks: {
+              enabled: true,
+              realm_id: '9341450001',
+              company_name: 'Lumiere Weddings Co.',
+              access_token: 'secret-qbo-token',
+              sandbox: true,
+            },
+          },
+        }),
+      })
+    );
+    assert.equal(saveSettingsRes.status, 200);
+
+    const getSettingsRes = await agencySettingsGET(
+      new Request('https://upque.app/api/agency-settings', {
+        headers: { Authorization: 'Bearer owner-jwt' },
+      })
+    );
+    assert.equal(getSettingsRes.status, 200);
+    const settingsBody = (await getSettingsRes.json()) as {
+      settings: {
+        company_profile: { planner_mode: string; legal_name: string };
+        integrations: { quickbooks: { realm_id: string; access_token?: string; connected: boolean } };
+      };
+    };
+    assert.equal(settingsBody.settings.company_profile.planner_mode, 'solo');
+    assert.equal(settingsBody.settings.integrations.quickbooks.realm_id, '9341450001');
+    assert.equal(settingsBody.settings.integrations.quickbooks.connected, true);
+    assert.equal(settingsBody.settings.integrations.quickbooks.access_token, undefined);
+
+    // 3. Client opens pre-populated portal, sees company & coordinator, confirms event name/date + sends detail answers
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ $id: 'cli_cal_1', email: 'bride@lumiere.co' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as typeof fetch;
+
+    const clientPortalGet = await portalGET(
+      new NextRequest('https://upque.app/api/portal?eventId=evt_cal_1', {
+        headers: { Authorization: 'Bearer client-jwt' },
+      })
+    );
+    assert.equal(clientPortalGet.status, 200);
+    const portalGetBody = (await clientPortalGet.json()) as {
+      event: { name: string; event_type: string; date: string; company_name: string; coordinator_name: string };
+    };
+    assert.equal(portalGetBody.event.name, 'Aria & Leo Botanical Wedding');
+    assert.equal(portalGetBody.event.event_type, 'Wedding');
+    assert.equal(portalGetBody.event.date, '2026-11-14');
+    assert.equal(portalGetBody.event.company_name, 'Lumiere Weddings Co.');
+    assert.equal(portalGetBody.event.coordinator_name, 'Maya Chen');
+
+    const intakePatch = await portalPATCH(
+      new NextRequest('https://upque.app/api/portal', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer client-jwt' },
+        body: JSON.stringify({
+          eventId: 'evt_cal_1',
+          onboarding_intake: {
+            confirmed_event_details: true,
+            confirmed_name: 'Aria & Leo Botanical Wedding',
+            confirmed_date: '2026-11-14',
+            guest_count: 145,
+            venue_status: 'booked',
+            vibe: ['elegant', 'intimate'],
+            priorities: ['food', 'music', 'decor'],
+            special_notes: 'Candlelit courtyard ceremony with vegan tasting menu.',
+          },
+        }),
+      })
+    );
+    assert.equal(intakePatch.status, 200);
+    const intakeBody = (await intakePatch.json()) as {
+      ok: boolean;
+      portal: { onboarding_intake: { confirmed_event_details: boolean; guest_count: number } };
+    };
+    assert.equal(intakeBody.ok, true);
+    assert.equal(intakeBody.portal.onboarding_intake.confirmed_event_details, true);
+    assert.equal(intakeBody.portal.onboarding_intake.guest_count, 145);
+
+    const logged = await db.collection('activity_log').findOne({ event_id: 'evt_cal_1', type: 'client_intake_submitted' });
+    assert.ok(logged, 'Expected coordinator notification activity_log entry on client intake submission');
   } finally {
     process.env.NEXT_PUBLIC_DEV_BYPASS = originalBypass;
     globalThis.fetch = originalFetch;

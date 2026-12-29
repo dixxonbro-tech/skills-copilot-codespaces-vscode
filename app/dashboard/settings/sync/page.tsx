@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { RefreshCw, AlertTriangle, Zap, Calendar, Mail, MessageSquare, Database, ShieldCheck, Sparkles, HardDrive } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { RefreshCw, AlertTriangle, Zap, Calendar, Mail, MessageSquare, Database, ShieldCheck, Sparkles, HardDrive, BookOpen, DollarSign } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { isDemoModeClient } from '@/lib/demo-data';
 
 interface SyncService {
   id: string;
@@ -61,6 +63,24 @@ const INITIAL_SERVICES: SyncService[] = [
     color: 'text-indigo-400',
   },
   {
+    id: 'quickbooks',
+    name: 'QuickBooks Online',
+    description: 'Sync invoices, settled deposits, and 1099 vendor payouts',
+    icon: BookOpen,
+    connected: false,
+    status: 'disconnected',
+    color: 'text-emerald-400',
+  },
+  {
+    id: 'paypal',
+    name: 'PayPal Checkout',
+    description: 'Parallel deposit & installment checkout links',
+    icon: DollarSign,
+    connected: false,
+    status: 'disconnected',
+    color: 'text-sky-400',
+  },
+  {
     id: 'twilio',
     name: 'Twilio SMS',
     description: 'SMS notifications for day-of dispatch reminders',
@@ -88,9 +108,12 @@ interface StackDiagnostics {
 }
 
 export default function SyncPage() {
+  const router = useRouter();
   const { addToast } = useAppStore();
   const [services, setServices] = useState(INITIAL_SERVICES);
   const [syncing, setSyncing] = useState<string | null>(null);
+  const [connectTarget, setConnectTarget] = useState<SyncService | null>(null);
+  const [connectValue, setConnectValue] = useState('');
   const [diag, setDiag] = useState<StackDiagnostics>({
     appwriteStatus: 'dev-mock-active',
     mongoStatus: 'dev-mock-active',
@@ -105,16 +128,39 @@ export default function SyncPage() {
         const { data: { session } } = await supabase.auth.getSession();
         const headers: Record<string, string> = {};
         if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
-        const res = await fetch('/api/db', { headers });
-        if (!res.ok || !active) return;
-        const data = await res.json();
-        if (!active) return;
-        setDiag({
-          appwriteStatus: data.appwrite?.status ?? 'dev-mock-active',
-          mongoStatus: data.mongodb?.status ?? 'dev-mock-active',
-          mongoLatencyMs: data.mongodb?.latencyMs ?? null,
-          vectorIndex: data.mongodb?.vectorIndex ?? 'ique_vector_index',
-        });
+        const [dbRes, settingsRes] = await Promise.all([
+          fetch('/api/db', { headers }),
+          session?.access_token ? fetch('/api/agency-settings', { headers }) : Promise.resolve(null),
+        ]);
+        if (dbRes.ok && active) {
+          const data = await dbRes.json();
+          if (active) {
+            setDiag({
+              appwriteStatus: data.appwrite?.status ?? 'dev-mock-active',
+              mongoStatus: data.mongodb?.status ?? 'dev-mock-active',
+              mongoLatencyMs: data.mongodb?.latencyMs ?? null,
+              vectorIndex: data.mongodb?.vectorIndex ?? 'ique_vector_index',
+            });
+          }
+        }
+        if (settingsRes?.ok && active) {
+          const sData = await settingsRes.json();
+          const integ = (sData.settings?.integrations ?? {}) as Record<string, { enabled?: boolean; connected?: boolean }>;
+          setServices((prev) =>
+            prev.map((svc) => {
+              const key = svc.id === 'google' ? 'google_calendar' : svc.id;
+              const matched = integ[key];
+              if (!matched) return svc;
+              const isConn = Boolean(matched.enabled || matched.connected);
+              return {
+                ...svc,
+                connected: isConn,
+                status: isConn ? 'synced' : 'disconnected',
+                lastSync: isConn ? svc.lastSync ?? 'Connected' : undefined,
+              };
+            })
+          );
+        }
       } catch {
         // ignore
       }
@@ -141,11 +187,74 @@ export default function SyncPage() {
     addToast('✅ Sync complete.', 'success');
   };
 
-  const handleDisconnect = (id: string) => {
+  const handleDisconnect = async (id: string) => {
+    const key = id === 'google' ? 'google_calendar' : id;
+    const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (session?.access_token && !isDemoModeClient() && ['google_calendar', 'quickbooks', 'paypal', 'twilio', 'zapier'].includes(key)) {
+      await fetch('/api/agency-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ integrations: { [key]: { enabled: false } } }),
+      });
+    }
     setServices(prev =>
       prev.map(s => (s.id === id ? { ...s, connected: false, status: 'disconnected', lastSync: undefined } : s))
     );
     addToast('Service disconnected.', 'success');
+  };
+
+  const handleConnectService = async (svc: SyncService) => {
+    if (svc.id === 'google') {
+      router.push('/dashboard/settings/calendar-sync');
+      return;
+    }
+    if (svc.id === 'quickbooks') {
+      const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+      if (session?.access_token && !isDemoModeClient()) {
+        const res = await fetch('/api/integrations/quickbooks/oauth', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.authUrl) {
+          window.location.assign(data.authUrl);
+          return;
+        }
+      }
+      router.push('/dashboard/financials?tab=quickbooks');
+      return;
+    }
+    if (svc.id === 'sendgrid') {
+      router.push('/dashboard/settings/email');
+      return;
+    }
+    setConnectValue('');
+    setConnectTarget(svc);
+  };
+
+  const handleSaveConnectModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!connectTarget) return;
+    const id = connectTarget.id;
+    const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+    const integrationsPatch: Record<string, unknown> =
+      id === 'paypal'
+        ? { paypal: { enabled: true, client_id: connectValue.trim() || 'paypal-client-id', sandbox: true } }
+        : id === 'twilio'
+        ? { twilio: { enabled: true, phone_number: connectValue.trim() || '+15550190000' } }
+        : { zapier: { enabled: true, webhook_url: connectValue.trim() || 'https://hooks.zapier.com/hooks/catch/upque' } };
+
+    if (session?.access_token && !isDemoModeClient()) {
+      await fetch('/api/agency-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ integrations: integrationsPatch }),
+      });
+    }
+    setServices((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, connected: true, status: 'synced', lastSync: 'Just now' } : s))
+    );
+    addToast(`${connectTarget.name} connected cleanly!`, 'success');
+    setConnectTarget(null);
   };
 
   const STATUS_CONFIG = {
@@ -280,7 +389,7 @@ export default function SyncPage() {
                       </div>
                     ) : (
                       <button
-                        onClick={() => addToast(`Redirecting to ${svc.name} OAuth…`, 'info')}
+                        onClick={() => void handleConnectService(svc)}
                         className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[11px] font-bold transition-all"
                       >
                         Connect
@@ -300,6 +409,51 @@ export default function SyncPage() {
           Paste your Appwrite Pro (`NEXT_PUBLIC_APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`) and MongoDB Atlas (`MONGODB_URI`) keys in `.env.local` to switch from local Dev Mock to live cloud sync.
         </p>
       </div>
+
+      {connectTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveConnectModal}
+            className="w-full max-w-md bg-[#0b0b10] border border-white/15 rounded-2xl p-5 space-y-4 shadow-2xl"
+          >
+            <div>
+              <h3 className="text-sm font-black text-white">Connect {connectTarget.name}</h3>
+              <p className="text-xs text-zinc-400 mt-0.5">{connectTarget.description}</p>
+            </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase text-zinc-400 block mb-1">
+                {connectTarget.id === 'paypal'
+                  ? 'PayPal Client ID'
+                  : connectTarget.id === 'twilio'
+                  ? 'Twilio Phone Number'
+                  : 'Zapier Webhook URL'}
+              </label>
+              <input
+                type="text"
+                value={connectValue}
+                onChange={(e) => setConnectValue(e.target.value)}
+                placeholder="Enter connection identifier or URL…"
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500/50"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConnectTarget(null)}
+                className="px-3.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs font-bold text-zinc-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white"
+              >
+                Save &amp; Connect
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
